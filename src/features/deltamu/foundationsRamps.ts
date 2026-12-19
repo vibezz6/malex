@@ -208,6 +208,10 @@ export function createFoundationsRamps(tools: FoundationsTools): FoundationsRamp
       const a = randInt(rng, 12, 99);
       const b = randInt(rng, 2, 9);
       const prod = a * b;
+      const aTens = Math.floor(a / 10) * 10;
+      const aOnes = a % 10;
+      const tensProd = aTens * b;
+      const onesProd = aOnes * b;
       const ans = String(prod);
       return attachMentor(
         "multi-digit-multiply-small",
@@ -216,10 +220,10 @@ export function createFoundationsRamps(tools: FoundationsTools): FoundationsRamp
           answer: ans,
           acceptableAnswers: [ans],
           choices: makeChoices(rng, ans, [String(a * (b - 1)), String(a + b), String(a * (b + 1))]),
-          hint: `Multiply $${a}$ by $${b}$ in one step.`,
+          hint: `Split $${a}$ into $${aTens} + ${aOnes}$, multiply each part by $${b}$, and add.`,
           steps: [
-            `$${a} \\times ${b}$ is $${a}$ added $${b}$ times.`,
-            `$${a} \\times ${b} = ${prod}$.`,
+            `Split $${a} = ${aTens} + ${aOnes}$: $${aTens} \\times ${b} = ${tensProd}$ and $${aOnes} \\times ${b} = ${onesProd}$.`,
+            `Add partial products: $${tensProd} + ${onesProd} = ${prod}$.`,
           ],
           formatConstraint: "evaluated-integer",
         },
@@ -303,6 +307,19 @@ export function createFoundationsRamps(tools: FoundationsTools): FoundationsRamp
     const b = bHundreds * 100 + bTens * 10 + bOnes;
     const diff = a - b;
     const ans = String(diff);
+    const onesVal = 10 + aOnes - bOnes;
+    const tensAfterOnesBorrow = aTens === 0 ? 9 : aTens - 1;
+    const hundredsAfterOnesBorrow = aTens === 0 ? aHundreds - 1 : aHundreds;
+    const needsTensBorrow = tensAfterOnesBorrow < bTens;
+    const finalTens = needsTensBorrow ? tensAfterOnesBorrow + 10 - bTens : tensAfterOnesBorrow - bTens;
+    const finalHundreds = (needsTensBorrow ? hundredsAfterOnesBorrow - 1 : hundredsAfterOnesBorrow) - bHundreds;
+    const borrowNote =
+      aTens === 0
+        ? `Borrow across zero from $${aHundreds}$ hundreds: tens become $9$, ones become $${10 + aOnes}$, so $${10 + aOnes} - ${bOnes} = ${onesVal}$.`
+        : `Borrow $1$ ten from $${aTens}$ tens: ones become $${10 + aOnes}$, so $${10 + aOnes} - ${bOnes} = ${onesVal}$.`;
+    const tensStep = needsTensBorrow
+      ? `Borrow $1$ hundred for the tens column: $${tensAfterOnesBorrow + 10} - ${bTens} = ${finalTens}$ tens and $${finalHundreds}$ hundreds.`
+      : `Subtract remaining columns: $${tensAfterOnesBorrow} - ${bTens} = ${finalTens}$ tens and $${hundredsAfterOnesBorrow} - ${bHundreds} = ${finalHundreds}$ hundreds.`;
     return attachMentor(
       "multi-digit-subtract-regroup",
       {
@@ -310,10 +327,11 @@ export function createFoundationsRamps(tools: FoundationsTools): FoundationsRamp
         answer: ans,
         acceptableAnswers: [ans],
         choices: makeChoices(rng, ans, [String(diff + 10), String(diff + 100), String(a + b)]),
-        hint: `The ones digit of $${a}$ is smaller than the ones digit of $${b}$, so regroup before subtracting.`,
+        hint: `Compare the ones digits first ($${aOnes}$ vs $${bOnes}$). Regroup from the next column whenever a top digit is smaller.`,
         steps: [
-          `Regroup: the ones column $${aOnes}$ cannot cover $${bOnes}$ without borrowing.`,
-          `$${a} - ${b} = ${diff}$ (check: $${diff} + ${b} = ${a}$).`,
+          borrowNote,
+          tensStep,
+          `Result: $${a} - ${b} = ${diff}$ (check: $${diff} + ${b} = ${a}$).`,
         ],
         formatConstraint: "evaluated-integer",
       },
@@ -415,7 +433,7 @@ export function createFoundationsRamps(tools: FoundationsTools): FoundationsRamp
 
   function integersWarmup(rng: Rng): ProblemDraft {
     const start = randInt(rng, 0, 6);
-    const move = randInt(rng, 1, 5);
+    const move = randInt(rng, 2, 6);
     const end = start + move;
     const ans = String(end);
     const wrongWay = String(start - move);
@@ -489,6 +507,12 @@ export function createFoundationsRamps(tools: FoundationsTools): FoundationsRamp
           answer: wrongWay,
           diagnosis:
             "The move went right, which adds. Moving left means subtracting the given number of units from the starting point, even when the path crosses zero.",
+        },
+        {
+          id: "dropped-negative-sign",
+          answer: String(Math.abs(end)),
+          diagnosis:
+            "The distance past zero is right, but the negative sign was dropped. Because the leftward move is larger than the starting value, the path crosses zero and lands on a negative integer.",
         },
       ],
     );

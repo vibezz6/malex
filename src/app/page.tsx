@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, Compass, Layers, Sparkles } from "lucide-react";
+import { ArrowRight, Compass, Layers, Sparkles } from "lucide-react";
 import { QuickThemeButton } from "@/lib/theme/QuickThemeButton";
-import { MathText } from "@/features/stem/desk/StemMath";
+import { LandingWarmupCard } from "@/features/deltamu/LandingWarmupCard";
 import { CALCULUS_TRACK_TIERS, KNOWLEDGE_GRAPH, TIER_LABELS } from "@/features/deltamu/graph";
 
 const NODE_COUNT = KNOWLEDGE_GRAPH.length;
@@ -87,63 +87,8 @@ export default function LandingPage() {
             </div>
           </section>
 
-          {/* Friendly, inviting live-looking studio preview */}
-          <aside
-            aria-label="Live studio preview"
-            className="min-w-0 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-5 shadow-[var(--sheet-shadow)] sm:p-6"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--muted)]">
-                Warm-up · Linear Equations
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--accent-text)]">
-                Adaptive placement · Zero judgment
-              </span>
-            </div>
-
-            <div className="mt-4 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-4 py-5 text-center">
-              <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--muted)]">
-                Solve for x
-              </p>
-              <div className="mt-2 max-w-full overflow-x-auto text-2xl text-[var(--ink)]">
-                <MathText text={"$3x - 7 = 14$"} />
-              </div>
-            </div>
-
-            <ol className="mt-4 space-y-2 text-sm">
-              <li className="flex items-center justify-between gap-3 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3.5 py-2.5">
-                <span className="flex min-w-0 items-baseline gap-2.5">
-                  <span className="font-mono text-[11px] font-medium text-[var(--accent-text)]">
-                    01
-                  </span>
-                  <span className="truncate text-[var(--muted)]">Add 7 to both sides</span>
-                </span>
-                <span className="shrink-0 text-[var(--ink)]">
-                  <MathText text={"$3x = 21$"} />
-                </span>
-              </li>
-
-              <li className="flex items-center justify-between gap-3 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3.5 py-2.5">
-                <span className="flex min-w-0 items-baseline gap-2.5">
-                  <span className="font-mono text-[11px] font-medium text-[var(--accent-text)]">
-                    02
-                  </span>
-                  <span className="truncate text-[var(--muted)]">Divide both sides by 3</span>
-                </span>
-                <span className="shrink-0 font-medium text-[var(--ink)]">
-                  <MathText text={"$x = 7$"} />
-                </span>
-              </li>
-            </ol>
-
-            <div className="mt-4 flex items-center justify-between gap-2 rounded-[var(--radius)] bg-[var(--surface-2)] px-3.5 py-2.5 text-xs">
-              <span className="inline-flex items-center gap-1.5 font-medium text-[var(--ok)]">
-                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                <span>Cleanly solved</span>
-              </span>
-              <span className="text-[var(--muted)]">Frontier advances automatically</span>
-            </div>
-          </aside>
+          {/* Live <5s 1-move warm-up hook (+5 XP into placement) */}
+          <LandingWarmupCard />
         </div>
 
         {/* Concise 3-pillar summary */}

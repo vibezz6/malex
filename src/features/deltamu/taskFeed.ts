@@ -8,6 +8,7 @@ import {
   TIER_LABELS,
 } from "./graph";
 import {
+  computeFireLeverage,
   DEFAULT_DAILY_GOAL_XP,
   REVIEW_RETRIEVABILITY_FLOOR,
   retrievability,
@@ -681,5 +682,124 @@ export function summarizeEventsAccuracy(events: StudyEvent[]): {
   return {
     attempts: events.length,
     accuracyPct: Math.round((correct / events.length) * 100),
+  };
+}
+
+export interface ComebackPlan {
+  active: boolean;
+  daysAway: number;
+  dueCount: number;
+  /** Up to 3 highest-FIRe-leverage due topics for a fast Comeback Reset. */
+  nodeIds: string[];
+  /** Total distinct decaying skills refreshed by those 3 problems (selected + encompassed ancestors). */
+  totalSkillsRefreshed: number;
+  estMinutes: number;
+}
+
+const COMEBACK_RESET_CAP = 3;
+
+/**
+ * Pick up to 3 highest-FIRe-leverage due topics for a zero-guilt 2-minute Comeback Reset.
+ * Uses greedy set-cover over due ancestors so 3 high-leverage problems clear 6-9+ decaying skills.
+ */
+export function pickComebackReviewNodeIds(
+  state: DeltaMuState,
+  now = Date.now(),
+): string[] {
+  const due = getDueReviewNodes(state, now);
+  if (due.length === 0) return [];
+
+  const covered = new Set<string>();
+  const picked: string[] = [];
+  const remaining = new Map(
+    due.map((item) => [
+      item.node.id,
+      {
+        item,
+        leverage: computeFireLeverage(state, item.node.id, now),
+      },
+    ]),
+  );
+
+  while (picked.length < COMEBACK_RESET_CAP && remaining.size > 0) {
+    let bestId: string | null = null;
+    let bestGain = -1;
+    let bestTier = -1;
+    let bestR = 2;
+
+    for (const [id, entry] of remaining) {
+      const newlyCoveredAncestors = entry.leverage.dueAncestorsCovered.filter(
+        (ancId) => !covered.has(ancId),
+      ).length;
+      const selfBonus = covered.has(id) ? 0 : 1;
+      const gain = selfBonus + newlyCoveredAncestors + entry.leverage.score * 0.25;
+      const tier = entry.item.node.tier;
+      const r = entry.item.retrievability;
+
+      if (
+        gain > bestGain ||
+        (gain === bestGain && tier > bestTier) ||
+        (gain === bestGain && tier === bestTier && r < bestR)
+      ) {
+        bestId = id;
+        bestGain = gain;
+        bestTier = tier;
+        bestR = r;
+      }
+    }
+
+    if (!bestId) break;
+    const chosen = remaining.get(bestId)!;
+    picked.push(bestId);
+    covered.add(bestId);
+    for (const ancId of chosen.leverage.dueAncestorsCovered) {
+      covered.add(ancId);
+    }
+    remaining.delete(bestId);
+  }
+
+  return picked;
+}
+
+/**
+ * Zero-Guilt Comeback Protocol:
+ * Activates calmly when a returning learner has been away >= 3 days OR faces >= 6 due reviews
+ * (with at least 3 mastered topics), offering a 3-problem FIRe Reset instead of backlog dread.
+ */
+export function buildComebackPlan(
+  state: DeltaMuState,
+  now = Date.now(),
+): ComebackPlan | null {
+  const masteredCount = KNOWLEDGE_GRAPH.filter(
+    (node) => state.mastery[node.id]?.status === "mastered",
+  ).length;
+  if (masteredCount < 3) return null;
+
+  const due = getDueReviewNodes(state, now);
+  if (due.length === 0) return null;
+
+  const latestEventAt = state.events.reduce((max, ev) => Math.max(max, ev.createdAt), 0);
+  const daysAway = latestEventAt > 0 ? Math.floor(Math.max(0, now - latestEventAt) / DAY_MS) : 0;
+
+  if (daysAway < 3 && due.length < 6) return null;
+
+  const nodeIds = pickComebackReviewNodeIds(state, now);
+  if (nodeIds.length === 0) return null;
+
+  const refreshed = new Set<string>(nodeIds);
+  for (const id of nodeIds) {
+    const lev = computeFireLeverage(state, id, now);
+    for (const ancId of lev.dueAncestorsCovered) {
+      refreshed.add(ancId);
+    }
+  }
+
+  return {
+    active: true,
+    daysAway,
+    dueCount: due.length,
+    nodeIds,
+    totalSkillsRefreshed: refreshed.size,
+    estMinutes: Math.max(2, nodeIds.length),
   };
 }

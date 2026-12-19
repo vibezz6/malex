@@ -1,0 +1,395 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import Link from "next/link";
+import { ArrowUpRight, BookmarkCheck, BookmarkPlus, Send, ShieldCheck, Sparkles } from "lucide-react";
+import { MathText } from "@/features/stem/desk/StemMath";
+import { pinNote, saveNote } from "@/features/prep/study";
+import {
+  buildCopilotInlineActions,
+  buildProposedCodexPin,
+  CODEX_PIN_XP,
+  COPILOT_PERSONAS,
+  sanitizeStreamingMath,
+  type CopilotHintTier,
+  type CopilotPersona,
+} from "./copilotEngine";
+import { playCorrectChime } from "./soundEngine";
+import type { GeneratedProblem, KnowledgeNode } from "./types";
+
+export interface CopilotSessionContext {
+  node: KnowledgeNode;
+  problem: GeneratedProblem;
+  userDraft: string;
+  matchedSlipDiagnosis?: string;
+  consecutiveMisses: number;
+}
+
+interface CopilotMessage {
+  id: string;
+  role: "user" | "assistant";
+  text: string;
+  tier?: CopilotHintTier;
+  persona?: CopilotPersona;
+  streaming?: boolean;
+  mode?: "gateway" | "deterministic";
+}
+
+const LADDER_ACTIONS: ReadonlyArray<{
+  tier: CopilotHintTier;
+  label: string;
+  question: string;
+  assistNote: string;
+}> = [
+  {
+    tier: 1,
+    label: "1 · Nudge",
+    question: "Give me a Tier 1 conceptual nudge without spoiling the steps.",
+    assistNote: "Unassisted",
+  },
+  {
+    tier: 2,
+    label: "2 · Guided Step",
+    question: "Walk me through just Step 1 cleanly without revealing the final answer.",
+    assistNote: "Marks assisted",
+  },
+  {
+    tier: 3,
+    label: "3 · Analogous Twin",
+    question: "Show me a worked analogous twin with different numbers using the same method.",
+    assistNote: "Marks assisted",
+  },
+];
+
+export function CopilotPad({
+  context,
+  onAssist,
+  onCodexPin,
+}: {
+  context: CopilotSessionContext;
+  onAssist?: (tier: CopilotHintTier) => void;
+  onCodexPin?: (pinText: string, pinKey: string) => void;
+}) {
+  const [persona, setPersona] = useState<CopilotPersona>("coach");
+  const [messages, setMessages] = useState<CopilotMessage[]>([]);
+  const [question, setQuestion] = useState("");
+  const [streaming, setStreaming] = useState(false);
+  const [errorText, setErrorText] = useState<string | null>(null);
+  const [pinnedIds, setPinnedIds] = useState<Record<string, boolean>>({});
+  const abortRef = useRef<AbortController | null>(null);
+  const threadEndRef = useRef<HTMLDivElement | null>(null);
+
+  const inlineActions = useMemo(
+    () => buildCopilotInlineActions(context.node.id),
+    [context.node.id],
+  );
+
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort();
+    };
+  }, []);
+
+  useEffect(() => {
+    threadEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [messages]);
+
+  async function askCopilot(promptText: string, hintTier: CopilotHintTier, displayLabel?: string) {
+    const trimmed = promptText.trim();
+    if (!trimmed || streaming) return;
+
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    if (hintTier >= 2) {
+      onAssist?.(hintTier);
+    }
+
+    const userMsgId = `u-${Date.now().toString(36)}`;
+    const assistantMsgId = `a-${(Date.now() + 1).toString(36)}`;
+
+    setErrorText(null);
+    setStreaming(true);
+    setMessages((prev) => [
+      ...prev,
+      { id: userMsgId, role: "user", text: displayLabel ?? trimmed, tier: hintTier },
+      { id: assistantMsgId, role: "assistant", text: "", tier: hintTier, persona, streaming: true },
+    ]);
+
+    try {
+      const response = await fetch("/api/mentor/stream", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify({
+          nodeId: context.node.id,
+          problemPrompt: context.problem.prompt,
+          problemHint: context.problem.hint,
+          firstStep: context.problem.steps[0],
+          userDraft: context.userDraft.trim() || undefined,
+          matchedSlipDiagnosis: context.matchedSlipDiagnosis,
+          consecutiveMisses: context.consecutiveMisses,
+          hintTier,
+          persona,
+          question: trimmed,
+        }),
+      });
+
+      if (!response.ok) {
+        const errPayload = (await response.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(errPayload?.error || `Request failed (${response.status})`);
+      }
+
+      const modeHeader = response.headers.get("X-Malex-Copilot-Mode");
+      const mode: "gateway" | "deterministic" =
+        modeHeader === "gateway" ? "gateway" : "deterministic";
+
+      if (!response.body) {
+        const fullText = await response.text();
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === assistantMsgId ? { ...m, text: fullText, streaming: false, mode } : m,
+          ),
+        );
+        return;
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let accumulated = "";
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        accumulated += decoder.decode(value, { stream: true });
+        const snap = accumulated;
+        setMessages((prev) =>
+          prev.map((m) => (m.id === assistantMsgId ? { ...m, text: snap, mode } : m)),
+        );
+      }
+      accumulated += decoder.decode();
+
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === assistantMsgId
+            ? { ...m, text: accumulated.trim(), streaming: false, mode }
+            : m,
+        ),
+      );
+    } catch (err) {
+      if ((err as { name?: string })?.name === "AbortError") return;
+      setErrorText(err instanceof Error ? err.message : "Could not reach Co-Pilot right now.");
+      setMessages((prev) => prev.filter((m) => m.id !== assistantMsgId));
+    } finally {
+      setStreaming(false);
+    }
+  }
+
+  function handleFormSubmit(e: FormEvent) {
+    e.preventDefault();
+    const q = question.trim();
+    if (!q || streaming) return;
+    setQuestion("");
+    // Free-form questions use Tier 2 (guided coaching) and mark assisted so mastery stays honest
+    void askCopilot(q, 2);
+  }
+
+  function handlePinAha(msg: CopilotMessage) {
+    if (pinnedIds[msg.id]) return;
+    const pinText = buildProposedCodexPin(
+      context.node.id,
+      msg.text,
+      context.matchedSlipDiagnosis,
+    );
+    const saved = saveNote(pinText, null, context.node.id);
+    pinNote(saved);
+    setPinnedIds((prev) => ({ ...prev, [msg.id]: true }));
+    playCorrectChime(3, true);
+    onCodexPin?.(pinText, msg.id);
+  }
+
+  return (
+    <div className="flex min-w-0 flex-col gap-3" aria-label="Socratic AI Co-Pilot">
+      {/* Header + anti-spoiler guarantee */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--ink)]">
+          <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden />
+          <span>Socratic Co-Pilot</span>
+        </span>
+        <span className="inline-flex items-center gap-1 rounded-full border border-[var(--hairline)] bg-[var(--surface-2)] px-2 py-0.5 font-mono text-[10px] text-[var(--muted)]">
+          <ShieldCheck className="h-3 w-3 text-[var(--ok)]" aria-hidden />
+          <span>No final answers</span>
+        </span>
+      </div>
+
+      {/* 4 zero-condescension personas */}
+      <div
+        role="group"
+        aria-label="Co-Pilot persona"
+        className="grid grid-cols-4 gap-1 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-1"
+      >
+        {COPILOT_PERSONAS.map((item) => {
+          const active = persona === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              aria-pressed={active}
+              title={item.tagline}
+              onClick={() => setPersona(item.id)}
+              className={
+                active
+                  ? "min-h-8 rounded-[calc(var(--radius)-2px)] border border-[color-mix(in_srgb,var(--accent)_35%,var(--hairline))] bg-[var(--surface)] px-1.5 text-[11px] font-semibold text-[var(--accent-text)] shadow-2xs"
+                  : "min-h-8 rounded-[calc(var(--radius)-2px)] border border-transparent px-1.5 text-[11px] font-medium text-[var(--muted)] hover:text-[var(--ink)]"
+              }
+            >
+              {item.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Anti-spoiler 3-tier ladder */}
+      <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Hint ladder">
+        {LADDER_ACTIONS.map((action) => (
+          <button
+            key={action.tier}
+            type="button"
+            disabled={streaming}
+            onClick={() => void askCopilot(action.question, action.tier, action.label)}
+            className="flex min-h-11 flex-col items-start justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-2.5 py-1.5 text-left transition-colors hover:border-[var(--accent)] hover:bg-[var(--surface)] disabled:cursor-not-allowed disabled:opacity-55"
+          >
+            <span className="text-[11px] font-semibold text-[var(--ink)]">{action.label}</span>
+            <span className="font-mono text-[9px] uppercase tracking-[0.08em] text-[var(--muted)]">
+              {action.assistNote}
+            </span>
+          </button>
+        ))}
+      </div>
+
+      {/* Streaming message thread */}
+      <div className="max-h-[19rem] min-h-[7.5rem] space-y-2.5 overflow-y-auto rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)]/70 p-3">
+        {messages.length === 0 ? (
+          <div className="space-y-1.5 py-2 text-xs leading-relaxed text-[var(--muted)]">
+            <p className="font-medium text-[var(--ink)]">
+              Grounded on {context.node.shortTitle} (Tier {context.node.tier})
+            </p>
+            <p>
+              Tap <strong className="text-[var(--ink)]">1 · Nudge</strong> for an unassisted
+              conceptual push, or step up the ladder if you want Step 1 or a worked twin.
+            </p>
+          </div>
+        ) : (
+          messages.map((msg) => {
+            if (msg.role === "user") {
+              return (
+                <div key={msg.id} className="flex justify-end">
+                  <span className="max-w-[88%] rounded-[var(--radius)] bg-[var(--accent-soft)] px-3 py-1.5 text-xs font-medium text-[var(--accent-text)]">
+                    {msg.text}
+                  </span>
+                </div>
+              );
+            }
+            const isPinned = Boolean(pinnedIds[msg.id]);
+            const lines = msg.text.split("\n").filter((line) => line.trim().length > 0);
+            return (
+              <div
+                key={msg.id}
+                className="space-y-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] p-3 text-xs leading-relaxed text-[var(--ink)]"
+              >
+                {lines.length === 0 && msg.streaming ? (
+                  <p className="font-mono text-[11px] text-[var(--muted)]">Thinking...</p>
+                ) : (
+                  <div className="space-y-1.5">
+                    {lines.map((line, idx) => (
+                      <p key={idx} className="break-words">
+                        <MathText text={sanitizeStreamingMath(line)} />
+                      </p>
+                    ))}
+                  </div>
+                )}
+
+                {!msg.streaming && msg.text.length > 0 ? (
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hairline)] pt-2">
+                    <button
+                      type="button"
+                      onClick={() => handlePinAha(msg)}
+                      disabled={isPinned}
+                      className={
+                        isPinned
+                          ? "inline-flex min-h-8 items-center gap-1 rounded-[var(--radius)] bg-[color-mix(in_srgb,var(--ok)_12%,var(--surface))] px-2.5 text-[11px] font-medium text-[var(--ok)]"
+                          : "inline-flex min-h-8 items-center gap-1 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-2.5 text-[11px] font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+                      }
+                    >
+                      {isPinned ? (
+                        <>
+                          <BookmarkCheck className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                          <span>Pinned to Codex</span>
+                        </>
+                      ) : (
+                        <>
+                          <BookmarkPlus className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                          <span>Pin Aha! to Codex (+{CODEX_PIN_XP} XP)</span>
+                        </>
+                      )}
+                    </button>
+                    {msg.mode === "gateway" ? (
+                      <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--muted)]">
+                        Live AI
+                      </span>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
+            );
+          })
+        )}
+        <div ref={threadEndRef} />
+      </div>
+
+      {errorText ? (
+        <p role="alert" className="text-xs text-[var(--warn)]">
+          {errorText}
+        </p>
+      ) : null}
+
+      {/* Inline contextual tools: Concept Lab + Prerequisite */}
+      {inlineActions.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-1.5">
+          {inlineActions.map((act) => (
+            <Link
+              key={act.href}
+              href={act.href}
+              className="inline-flex min-h-8 items-center gap-1 rounded-full border border-[var(--hairline)] bg-[var(--surface-2)] px-2.5 text-[11px] font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)]"
+            >
+              <span>{act.label}</span>
+              <ArrowUpRight className="h-3 w-3 shrink-0" aria-hidden />
+            </Link>
+          ))}
+        </div>
+      ) : null}
+
+      {/* Free-form Socratic input */}
+      <form onSubmit={handleFormSubmit} className="flex items-center gap-1.5">
+        <input
+          type="text"
+          value={question}
+          onChange={(e) => setQuestion(e.target.value)}
+          disabled={streaming}
+          placeholder="Ask why a step works..."
+          aria-label="Ask Co-Pilot a question"
+          className="min-h-10 min-w-0 flex-1 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 text-xs text-[var(--ink)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:bg-[var(--surface)] focus:outline-none"
+        />
+        <button
+          type="submit"
+          disabled={streaming || !question.trim()}
+          aria-label="Send question to Co-Pilot"
+          className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-[var(--radius)] bg-[var(--accent)] px-3 text-xs font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-45"
+        >
+          <Send className="h-3.5 w-3.5" aria-hidden />
+        </button>
+      </form>
+    </div>
+  );
+}

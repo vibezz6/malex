@@ -190,6 +190,14 @@ describe("readWorkbenchPrefs / writeWorkbenchPrefs", () => {
     expect(resolveWorkbenchTab("steps", false)).toBe("steps");
     expect(resolveWorkbenchTab("tools", false)).toBe("tools");
     expect(resolveWorkbenchTab("draw", false)).toBe("draw");
+    expect(resolveWorkbenchTab("copilot", true, false)).toBe("draw");
+    expect(resolveWorkbenchTab("copilot", false, true)).toBe("copilot");
+  });
+
+  it("round-trips the copilot tab cleanly", () => {
+    const store = memoryStorage({ [STATE_KEY]: "{\"version\":1}" });
+    writeWorkbenchPrefs({ open: true, paper: "blank", tab: "copilot" }, store);
+    expect(readWorkbenchPrefs(store)).toEqual({ open: true, paper: "blank", tab: "copilot" });
   });
 });
 

@@ -1989,7 +1989,7 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     domain: "algebra-2",
     targetSeconds: 30,
     xpValue: 28,
-    prerequisites: ["exponentials-logarithms", "algebra-expressions"],
+    prerequisites: ["exponentials-logarithms", "algebra-expressions", "integer-exponents"],
     idea: "An arithmetic sequence adds the same difference each step. A geometric sequence multiplies by the same ratio. A series is the sum of the terms, and the arithmetic-sum formula averages the first and last terms.",
     calculusBridge:
       "A Riemann sum is a series of rectangle areas, and the integral is the limit of those sums as the widths tend to $0$.",
@@ -2229,7 +2229,7 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     domain: "trig-precalc",
     targetSeconds: 32,
     xpValue: 32,
-    prerequisites: ["rational-radical-expressions", "function-composition-inverses"],
+    prerequisites: ["rational-radical-expressions", "function-composition-inverses", "factoring-quadratics"],
     idea: "A rational function breaks where its denominator hits zero, producing a vertical asymptote unless that factor cancels into a hole. As $x$ grows large, the ratio of leading terms sets the horizontal asymptote, and a square root requires a nonnegative input.",
     calculusBridge:
       "Limits at infinity formalize horizontal asymptotes via $\\lim_{x\\to\\infty}\\frac{ax+b}{cx+d}=\\frac{a}{c}$, while vertical asymptotes mark infinite one-sided limits.",
@@ -2396,7 +2396,7 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     domain: "calculus",
     targetSeconds: 36,
     xpValue: 36,
-    prerequisites: ["limits-continuity", "derivatives-power-chain"],
+    prerequisites: ["limits-continuity", "derivatives-power-chain", "exponentials-logarithms"],
     idea: "When a quotient approaches $0/0$ or $\\infty/\\infty$, L'Hôpital's rule lets you replace the limit with the limit of $f'(x)/g'(x)$. Always test direct substitution first — if the form is not indeterminate, L'Hôpital's rule gives the wrong answer.",
     formula: "\\lim_{x\\to a}\\frac{f(x)}{g(x)} = \\lim_{x\\to a}\\frac{f'(x)}{g'(x)} \\quad \\left(\\frac{0}{0}\\text{ or }\\frac{\\infty}{\\infty}\\right)",
     workedExamples: [
@@ -2525,7 +2525,7 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     domain: "calculus",
     targetSeconds: 38,
     xpValue: 38,
-    prerequisites: ["definite-integrals"],
+    prerequisites: ["definite-integrals", "derivatives-power-chain"],
     idea: "$u$-substitution reverses the chain rule. Choose an inner expression $u = g(x)$, replace $g'(x)\\,dx$ with $du$ (watching any constant scaling factor), and transform both definite bounds into $u$-values before subtracting.",
     formula: "\\int_a^b f(g(x))\\,g'(x)\\,dx = \\int_{g(a)}^{g(b)} f(u)\\,du",
     workedExamples: [

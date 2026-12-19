@@ -12,10 +12,20 @@ import {
   Lightbulb,
   MoreHorizontal,
   PenTool,
+  Shield,
   Sparkles,
   Timer,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
+import { readNotes } from "@/features/prep/study";
 import { MathText } from "@/features/stem/desk/StemMath";
+import {
+  awardCodexPinXp,
+  CODEX_PIN_XP,
+  sanitizeStreamingMath,
+  type CopilotHintTier,
+} from "./copilotEngine";
 import { checkMathAnswer } from "./answerCheck";
 import { ConceptLab } from "./ConceptLab";
 import { hasConceptLab } from "./conceptLabMath";
@@ -26,8 +36,22 @@ import { generateProblem } from "./generators";
 import { LESSON_TRANSFER_PATTERNS } from "./lessonTransfer";
 import { QuickCheck } from "./QuickCheck";
 import { drillProblemSeed } from "./quickCheckSeeds";
+import { getKnowledgePoints } from "./curriculumEnrichment";
+import {
+  advanceFlowCombo,
+  computeFlowBonusXp,
+  INITIAL_FLOW_COMBO,
+  type FlowComboState,
+} from "./flowCombo";
 import { DOMAIN_LABELS, getDependents, getNode } from "./graph";
 import { MASTERY_THRESHOLD, recordAttempt } from "./mastery";
+import {
+  isSoundMuted,
+  playCorrectChime,
+  playMasteryArpeggio,
+  playMissSoft,
+  setSoundMuted,
+} from "./soundEngine";
 import { formatQuizCountdown, quizCountdown, quizQuestionLimitMs } from "./quizClock";
 import { diagnoseMistake, generateFreshTwin } from "./mentor";
 import { activeMistakeSlips, decrementMistakeSlip, listSlipRepairTargets, recordMistakeSlip } from "./storage";
@@ -58,17 +82,19 @@ import {
   aggregateQuizDiagnostics,
   formatFireCreditSummary,
   getDueReviewNodes,
+  pickComebackReviewNodeIds,
   pickInterleavedReviewNodeIds,
   pickMixedQuizNodeIds,
   type QuizTopicDiagnostic,
 } from "./taskFeed";
-import type { FluencyBand, GeneratedProblem } from "./types";
+import type { CommonTrapNote, FireCreditDetail, FluencyBand, GeneratedProblem } from "./types";
 import { useDeltaMuState } from "./useDeltaMuState";
 
 interface SessionPlayerProps {
   mode: "lesson" | "review" | "quiz" | "slips";
   nodeId?: string;
   tier?: number;
+  comeback?: boolean;
 }
 
 interface FeedbackState {
@@ -80,6 +106,8 @@ interface FeedbackState {
   userAnswer: string;
   fireCredited: string[];
   assisted: boolean;
+  reclaimed?: boolean;
+  shieldAbsorbed?: boolean;
   rescuedTitles?: string[];
   timedOut?: boolean;
   scheduledForReview?: boolean;
@@ -234,6 +262,8 @@ interface StudioMobileAction {
 
 function StudioHud({
   progressPct,
+  segmentedKp = false,
+  flowBadge,
   exitHref = "/today",
   exitLabel = "← Today",
   exitAria = "Today",
@@ -242,6 +272,8 @@ function StudioHud({
   mobileActions,
 }: {
   progressPct: number;
+  segmentedKp?: boolean;
+  flowBadge?: ReactNode;
   exitHref?: string;
   exitLabel?: string;
   exitAria?: string;
@@ -291,16 +323,29 @@ function StudioHud({
           aria-valuenow={clampedPct}
           aria-valuemin={0}
           aria-valuemax={100}
-          className="h-1.5 min-w-16 flex-1 overflow-hidden rounded-full bg-[var(--sunken)]"
+          className="relative h-2 min-w-16 flex-1 overflow-hidden rounded-full bg-[var(--sunken)]"
         >
           <div
             className="h-full rounded-full bg-[var(--ok)] transition-[width] duration-300 ease-out"
             style={{ width: `${Math.max(clampedPct > 0 ? 6 : 0, clampedPct)}%` }}
           />
+          {segmentedKp ? (
+            <>
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-y-0 left-[35%] w-0.5 bg-[var(--bg)]/80"
+              />
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-y-0 left-[75%] w-0.5 bg-[var(--bg)]/80"
+              />
+            </>
+          ) : null}
         </div>
         <span className="tabular shrink-0 font-mono text-xs text-[var(--muted)]">
           {clampedPct}%
         </span>
+        {flowBadge}
         {timerBadge}
       </div>
 
@@ -373,17 +418,77 @@ function refreshedMemoryLine(nodeIds: string[]): string | null {
   return `Refreshed earlier memory: ${titles.join(", ")}.`;
 }
 
-function FireCreditNote({ nodeIds }: { nodeIds: string[] }) {
+function CommonTrapCallout({ trap }: { trap?: CommonTrapNote }) {
+  if (!trap) return null;
+  return (
+    <div className="mt-4 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--ochre)_35%,var(--hairline))] bg-[var(--surface-2)]/70 p-3.5">
+      <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--ochre)]">
+        Common Trap · {trap.title}
+      </p>
+      <p className="mt-1.5 text-xs leading-relaxed text-[var(--ink)]">
+        <span className="font-semibold">Watch out: </span>
+        <MathText text={trap.wrongMove} /> — <MathText text={trap.whyItFails} />
+      </p>
+      <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">
+        <span className="font-semibold text-[var(--ok)]">Fix: </span>
+        <MathText text={trap.fix} />
+      </p>
+    </div>
+  );
+}
+
+function FireCreditNote({
+  nodeIds,
+  details,
+}: {
+  nodeIds: string[];
+  details?: FireCreditDetail[];
+}) {
   const titles = refreshedMemoryTitles(nodeIds);
   const credit = formatFireCreditSummary(nodeIds.length);
-  if (titles.length === 0 && !credit) return null;
+  const validDetails = details && details.length > 0 ? details : [];
+  if (titles.length === 0 && validDetails.length === 0 && !credit) return null;
+
+  const totalSavedMin = Math.round(
+    validDetails.reduce((sum, item) => sum + item.savedReviewMinutes, 0),
+  );
+  const clearedCount = validDetails.filter((item) => item.clearedFromDue).length;
+
   return (
     <div className="mt-5 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface-2)]/80 p-4">
-      <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--muted)]">
-        <Flame className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" aria-hidden />
-        <span>FIRe memory refreshed</span>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--ink)]">
+          <Flame className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" aria-hidden />
+          <span>FIRe Chain-Reaction Cascade</span>
+        </div>
+        {totalSavedMin > 0 ? (
+          <span className="tabular rounded-full border border-[color-mix(in_srgb,var(--ok)_30%,var(--hairline))] bg-[var(--surface)] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[var(--ok)]">
+            Saved ~{totalSavedMin} min{clearedCount > 0 ? ` · ${clearedCount} due cleared` : ""}
+          </span>
+        ) : null}
       </div>
-      {titles.length > 0 ? (
+      {validDetails.length > 0 ? (
+        <ul className="mt-3 space-y-1.5">
+          {validDetails.slice(0, 6).map((item) => (
+            <li
+              key={item.nodeId}
+              className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 py-1.5 text-xs"
+            >
+              <span className="font-medium text-[var(--ink)]">{item.title}</span>
+              <span className="tabular flex items-center gap-2 font-mono text-[11px] text-[var(--muted)]">
+                {item.deltaDays > 0 ? (
+                  <span className="text-[var(--ok)]">+{item.deltaDays}d stability</span>
+                ) : null}
+                {item.clearedFromDue ? (
+                  <span className="rounded-full bg-[color-mix(in_srgb,var(--ok)_12%,var(--surface))] px-2 py-0.5 text-[10px] font-semibold text-[var(--ok)]">
+                    Cleared
+                  </span>
+                ) : null}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : titles.length > 0 ? (
         <div className="mt-2.5 flex flex-wrap gap-1.5">
           {titles.map((title) => (
             <span
@@ -460,7 +565,7 @@ function QuizDiagnosticBreakdown({
   );
 }
 
-export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
+export function SessionPlayer({ mode, nodeId, tier, comeback = false }: SessionPlayerProps) {
   const { state, ready, commitState } = useDeltaMuState();
   const {
     open: scratchpadOpen,
@@ -502,11 +607,19 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
   const [sessionCorrect, setSessionCorrect] = useState(0);
   const [sessionTotal, setSessionTotal] = useState(0);
   const [fireSummary, setFireSummary] = useState<string[]>([]);
+  const [fireDetailsSummary, setFireDetailsSummary] = useState<FireCreditDetail[]>([]);
+  const [flowCombo, setFlowCombo] = useState<FlowComboState>(INITIAL_FLOW_COMBO);
+  const [soundMuted, setSoundMutedState] = useState<boolean>(() => isSoundMuted());
+  const [pendingReclaim, setPendingReclaim] = useState(false);
   const [seedBase] = useState(() => Math.floor(Math.random() * 100000) + 1);
   const [twin, setTwin] = useState<GeneratedProblem | null>(null);
   const [pinnedPatternId, setPinnedPatternId] = useState<string | null>(null);
   const [stepCursor, setStepCursor] = useState(1);
   const [guideCursor, setGuideCursor] = useState(0);
+  const [copilotAssisted, setCopilotAssisted] = useState(false);
+  const [consecutiveMisses, setConsecutiveMisses] = useState(0);
+  const [codexAhaText, setCodexAhaText] = useState<string | null>(null);
+  const [showCodexAha, setShowCodexAha] = useState(true);
   const [flaggedIds, setFlaggedIds] = useState<Set<string>>(() => new Set());
   const [flagNoteDraft, setFlagNoteDraft] = useState("");
   const [flagNoteStatus, setFlagNoteStatus] = useState<string | null>(null);
@@ -540,9 +653,14 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
   );
 
   const reviewNodes = useMemo(
-    () => (isInterleaved ? pickInterleavedReviewNodeIds(state) : []),
+    () =>
+      isInterleaved
+        ? comeback
+          ? pickComebackReviewNodeIds(state)
+          : pickInterleavedReviewNodeIds(state)
+        : [],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [isInterleaved, ready],
+    [comeback, isInterleaved, ready],
   );
 
   const slipTargets = useMemo(
@@ -687,15 +805,44 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
       const priorScore = state.mastery[activeNodeId]?.masteryScore ?? 0;
       const wasMastered = state.mastery[activeNodeId]?.status === "mastered";
       priorScoreRef.current = priorScore;
-      const assisted = isQuiz ? false : guideCursor > 0;
+      const assisted = isQuiz ? false : guideCursor > 0 || copilotAssisted;
       const isSingleNodeReview = isReview && !isInterleaved;
+      const estFluency: FluencyBand =
+        responseMs <= Math.max(5, problem.targetSeconds) * 1000
+          ? "fast"
+          : responseMs <= Math.max(5, problem.targetSeconds) * 1800
+            ? "steady"
+            : "slow";
+      const nextFlow = advanceFlowCombo(flowCombo, {
+        correct,
+        assisted,
+        fluency: estFluency,
+      });
+      const baseProblemXp = isReview || isSlips ? 6 : 4;
+      const flowBonusXp =
+        correct && !assisted && !isQuiz
+          ? computeFlowBonusXp(baseProblemXp, nextFlow.multiplier)
+          : 0;
       const outcome = recordAttempt(state, activeNodeId, {
         correct,
         responseMs,
         kind: isQuiz ? "quiz" : isReview || isSlips ? "review" : "lesson",
         assisted,
         reviewWeight: isSingleNodeReview ? 1 / 3 : 1,
+        softFloor: mode === "lesson" && !assisted,
+        reclaimBonus: pendingReclaim && correct && !assisted,
+        flowBonusXp,
       });
+      setFlowCombo(nextFlow);
+      if (pendingReclaim) setPendingReclaim(false);
+
+      if (outcome.newlyMastered) {
+        playMasteryArpeggio();
+      } else if (correct) {
+        playCorrectChime(Math.max(1, nextFlow.streak), Boolean(outcome.reclaimed));
+      } else {
+        playMissSoft(nextFlow.shieldAbsorbed);
+      }
 
       let persisted = outcome.state;
       if (!correct && rawInput.trim()) {
@@ -718,11 +865,39 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
 
       setSessionXp((x) => x + outcome.xpEarned);
       setSessionTotal((t) => t + 1);
-      if (correct) setSessionCorrect((c) => c + 1);
+      if (correct) {
+        setSessionCorrect((c) => c + 1);
+        setConsecutiveMisses(0);
+      } else {
+        setConsecutiveMisses((n) => n + 1);
+      }
       if (outcome.fireCreditedNodeIds.length > 0) {
         setFireSummary((prev) =>
           Array.from(new Set([...prev, ...outcome.fireCreditedNodeIds])),
         );
+      }
+      if (outcome.fireDetails.length > 0) {
+        setFireDetailsSummary((prev) => {
+          const map = new Map(prev.map((d) => [d.nodeId, d]));
+          for (const d of outcome.fireDetails) {
+            const existing = map.get(d.nodeId);
+            if (!existing) {
+              map.set(d.nodeId, d);
+            } else {
+              map.set(d.nodeId, {
+                ...d,
+                stabilityBefore: existing.stabilityBefore,
+                deltaDays: Number((d.stabilityAfter - existing.stabilityBefore).toFixed(1)),
+                wasDueBefore: existing.wasDueBefore || d.wasDueBefore,
+                clearedFromDue: existing.clearedFromDue || d.clearedFromDue,
+                savedReviewMinutes: Number(
+                  Math.max(existing.savedReviewMinutes, d.savedReviewMinutes).toFixed(1),
+                ),
+              });
+            }
+          }
+          return Array.from(map.values());
+        });
       }
       if (isQuiz) {
         setQuizOutcomes((prev) => [
@@ -754,12 +929,14 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
         userAnswer: rawInput,
         fireCredited: outcome.fireCreditedNodeIds,
         assisted,
+        ...(outcome.reclaimed ? { reclaimed: true } : {}),
+        ...(nextFlow.shieldAbsorbed ? { shieldAbsorbed: true } : {}),
         ...(rescuedTitles.length > 0 ? { rescuedTitles } : {}),
         ...(timedOut ? { timedOut: true } : {}),
         ...(isQuiz && !correct && wasMastered ? { scheduledForReview: true } : {}),
       });
     },
-    [activeNodeId, commitState, feedback, guideCursor, isInterleaved, isQuiz, isReview, isSlips, problem, state],
+    [activeNodeId, commitState, copilotAssisted, feedback, flowCombo, guideCursor, isInterleaved, isQuiz, isReview, isSlips, mode, pendingReclaim, problem, state],
   );
 
   useEffect(() => {
@@ -796,6 +973,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
     if (advance.kind === "complete") {
       setPinnedPatternId(null);
       setGuideCursor(0);
+      setCopilotAssisted(false);
       setPhase("complete");
       return;
     }
@@ -810,6 +988,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
 
     setPinnedPatternId(null);
     setGuideCursor(0);
+    setCopilotAssisted(false);
     setTwin(null);
     setStepCursor(1);
     setFeedback(null);
@@ -836,6 +1015,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
     setTyped("");
     setStepCursor(1);
     setGuideCursor(0);
+    setCopilotAssisted(false);
     setQuestionIndex((i) => i + 1);
     setPhase("drill");
   }, [activeNodeId, clearSubmitGesture, interludeStage, mode]);
@@ -863,6 +1043,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
 
   const handleFreshTwin = useCallback(() => {
     clearSubmitGesture();
+    setPendingReclaim(Boolean(feedback && !feedback.correct));
     twinSalt.current += 1;
     const next = generateFreshTwin(
       problem,
@@ -870,11 +1051,59 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
     );
     setTwin(next);
     setGuideCursor(0);
+    setCopilotAssisted(false);
     setStepCursor(1);
     setFeedback(null);
     setShowHint(false);
     setTyped("");
-  }, [clearSubmitGesture, problem, questionIndex, seedBase]);
+  }, [clearSubmitGesture, feedback, problem, questionIndex, seedBase]);
+
+  const toggleSoundMute = useCallback(() => {
+    setSoundMutedState((prev) => {
+      const next = !prev;
+      setSoundMuted(next);
+      return next;
+    });
+  }, []);
+
+  // Resurface learner's own pinned Codex Aha! note for the active node (hidden in timed quizzes)
+  useEffect(() => {
+    if (isQuiz || !activeNodeId) {
+      setCodexAhaText(null);
+      return;
+    }
+    const latest = readNotes().find((item) => item.topicId === activeNodeId);
+    setCodexAhaText(latest?.text ?? null);
+    setShowCodexAha(true);
+  }, [activeNodeId, isQuiz]);
+
+  const openCopilotDrawer = useCallback(() => {
+    if (isQuiz) return;
+    setScratchpadOpen(true);
+    setWorkbenchTab("copilot");
+  }, [isQuiz, setScratchpadOpen, setWorkbenchTab]);
+
+  const handleCopilotAssist = useCallback(
+    (tier: CopilotHintTier) => {
+      if (!isQuiz && tier >= 2) setCopilotAssisted(true);
+    },
+    [isQuiz],
+  );
+
+  const handleCodexPin = useCallback(
+    (pinText: string, pinKey: string) => {
+      if (!activeNodeId) return;
+      const outcome = awardCodexPinXp(state, activeNodeId, pinKey);
+      if (outcome.awarded) {
+        const latestEvent = outcome.state.events[0];
+        commitState(outcome.state, latestEvent ? [latestEvent] : []);
+        setSessionXp((x) => x + CODEX_PIN_XP);
+      }
+      setCodexAhaText(pinText);
+      setShowCodexAha(true);
+    },
+    [activeNodeId, commitState, state],
+  );
 
   useEffect(() => {
     if (isInterleaved && reviewNodes.length === 0) return;
@@ -1069,9 +1298,11 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
   }
 
   // =========================================================================
-  // PHASE 1: LEARN CARD (Core Idea + 2 Worked Examples)
+  // PHASE 1: LEARN CARD (Focused KP 1 Warm-up — KP 2 & KP 3 unlock in flow)
   // =========================================================================
   if (phase === "learn" && node) {
+    const kps = getKnowledgePoints(node.id);
+    const kp1 = kps?.[0];
     const learnMobileActions: StudioMobileAction[] = [
       {
         id: "scratchpad",
@@ -1158,17 +1389,21 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
           </div>
 
           <div className="mt-6 space-y-3.5">
-            <h2 className="text-xs font-medium uppercase tracking-[0.12em] text-[var(--muted)]">
-              Worked Examples
-            </h2>
-            {node.workedExamples.map((ex, i) => (
-              <WorkedExampleCard
-                key={ex.title}
-                example={ex}
-                kicker={`Example ${i + 1} · ${ex.title}`}
-                initialView="step"
-              />
-            ))}
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-xs font-medium uppercase tracking-[0.12em] text-[var(--muted)]">
+                Point 1 of 3 · Warm-up Example
+              </h2>
+              <span className="font-mono text-[11px] text-[var(--muted)]">
+                Points 2 &amp; 3 unlock as you drill
+              </span>
+            </div>
+            <WorkedExampleCard
+              key={kp1?.workedExample.title ?? node.workedExamples[0].title}
+              example={kp1?.workedExample ?? node.workedExamples[0]}
+              kicker={`Point 1 · ${kp1?.title ?? node.workedExamples[0].title}`}
+              initialView="step"
+            />
+            <CommonTrapCallout trap={kp1?.commonTrap} />
           </div>
 
           <QuickCheck key={node.id} nodeId={node.id} />
@@ -1210,7 +1445,10 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
   // LESSON INTERLUDE (Knowledge Point 2 or 3)
   // =========================================================================
   if (phase === "interlude" && node) {
-    const example = node.workedExamples[1];
+    const kps = getKnowledgePoints(node.id);
+    const kp2 = kps?.[1];
+    const kp3 = kps?.[2];
+    const example = kp2?.workedExample ?? node.workedExamples[1];
     const interludeMobileActions: StudioMobileAction[] = [
       {
         id: "scratchpad",
@@ -1250,46 +1488,42 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
         <section className="mx-auto w-full min-w-0 max-w-[660px] rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-6 shadow-[var(--sheet-shadow)] sm:p-8">
           {interludeStage === 2 ? (
             <>
-              <p className="text-xs font-medium text-[var(--muted)]">Checkpoint · Worked Example</p>
+              <p className="text-xs font-medium text-[var(--muted)]">Point 2 of 3 · Core</p>
               <h1 className="atelier-serif mt-1.5 text-2xl font-normal tracking-tight text-[var(--ink)] sm:text-3xl">
-                Worked Example 2
+                {kp2?.title ?? "Core Worked Example"}
               </h1>
-              <p className="mt-1 text-sm text-[var(--muted)]">{node.title}</p>
-              <div className="mt-5 min-w-0">
-                <WorkedExampleCard example={example} kicker={example.title} initialView="step" />
-              </div>
-              <p className="mt-4 text-sm leading-relaxed text-[var(--muted)]">
-                Take one calm pass through this example. The next problems use the same move.
+              <p className="mt-1 text-sm text-[var(--muted)]">
+                <MathText text={kp2?.intuition ?? node.title} />
               </p>
+              <div className="mt-5 min-w-0">
+                <WorkedExampleCard example={example} kicker={`Point 2 · ${example.title}`} initialView="step" />
+              </div>
+              <CommonTrapCallout trap={kp2?.commonTrap} />
             </>
           ) : (
             <>
-              <p className="text-xs font-medium text-[var(--muted)]">Final Stretch · Key Takeaway</p>
+              <p className="text-xs font-medium text-[var(--muted)]">Point 3 of 3 · Mastery</p>
               <h1 className="atelier-serif mt-1.5 text-2xl font-normal tracking-tight text-[var(--ink)] sm:text-3xl">
-                Key Takeaway
+                {kp3?.title ?? "Final Mastery Check"}
               </h1>
-              <p className="mt-1 text-sm text-[var(--muted)]">{node.title}</p>
-              <div className="mt-5 min-w-0 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface-2)]/70 p-4 sm:p-5">
-                <p className="text-xs font-medium uppercase tracking-[0.12em] text-[var(--muted)]">
-                  Idea
-                </p>
-                <p className="mt-1.5 text-base leading-relaxed text-[var(--ink)]">
-                  <MathText text={node.idea} />
-                </p>
-                {node.formula ? (
-                  <div className="mt-3 min-w-0 max-w-full overflow-x-auto border-t border-[var(--hairline)] pt-3">
-                    <p className="text-xs font-medium uppercase tracking-[0.12em] text-[var(--muted)]">
-                      Formula
-                    </p>
-                    <div className="mt-1.5 text-base text-[var(--ink)]">
-                      <MathText text={`$$${node.formula}$$`} />
-                    </div>
-                  </div>
-                ) : null}
-              </div>
-              <p className="mt-4 text-sm leading-relaxed text-[var(--muted)]">
-                Hold this idea, then prove it on fresh problems.
+              <p className="mt-1 text-sm text-[var(--muted)]">
+                <MathText text={kp3?.intuition ?? node.idea} />
               </p>
+              {kp3?.workedExample ? (
+                <div className="mt-5 min-w-0">
+                  <WorkedExampleCard
+                    example={kp3.workedExample}
+                    kicker={`Point 3 · ${kp3.workedExample.title}`}
+                    initialView="step"
+                  />
+                </div>
+              ) : null}
+              <CommonTrapCallout trap={kp3?.commonTrap} />
+              {node.formula ? (
+                <div className="mt-4 min-w-0 max-w-full overflow-x-auto rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)]/60 px-4 py-3 text-center text-base text-[var(--ink)]">
+                  <MathText text={`$${node.formula}$`} />
+                </div>
+              ) : null}
             </>
           )}
           <div className="mt-7 flex flex-wrap items-center justify-end gap-3">
@@ -1349,7 +1583,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
               </div>
             </div>
           </div>
-          <FireCreditNote nodeIds={fireSummary} />
+          <FireCreditNote nodeIds={fireSummary} details={fireDetailsSummary} />
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <Link
               href="/today"
@@ -1384,10 +1618,23 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
     const nextSkill = !isQuiz && !isReview && unlocked.length > 0 ? unlocked[0] : null;
     const stillMastered = node ? state.mastery[node.id]?.status === "mastered" : true;
     const quizTopics = isQuiz ? aggregateQuizDiagnostics(quizOutcomes) : [];
-    const nextDueReviews =
-      isReview && !isInterleaved
-        ? getDueReviewNodes(state).filter((d) => d.node.id !== node?.id)
-        : [];
+    const allDueReviews = getDueReviewNodes(state).filter((d) => d.node.id !== node?.id);
+    const nextDueReviews = isReview && !isInterleaved ? allDueReviews : [];
+    const openSlipCount = activeMistakeSlips(state).length;
+    const secondaryRun =
+      !isQuiz && nextSkill
+        ? openSlipCount > 0
+          ? {
+              href: "/session/slips",
+              label: `Clear ${openSlipCount} Open ${openSlipCount === 1 ? "Slip" : "Slips"} (+15 XP)`,
+            }
+          : allDueReviews.length >= 2
+            ? {
+                href: "/session/review",
+                label: `3-Min FIRe Sweep (${Math.min(5, allDueReviews.length)} due)`,
+              }
+            : null
+        : null;
     const hasCustomPrimaryCta = isInterleaved || nextDueReviews.length > 0 || nextSkill !== null;
 
     return (
@@ -1442,7 +1689,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
             </div>
           </div>
 
-          <FireCreditNote nodeIds={fireSummary} />
+          <FireCreditNote nodeIds={fireSummary} details={fireDetailsSummary} />
           <QuizDiagnosticBreakdown topics={quizTopics} />
 
           {!isQuiz && !isReview && unlocked.length > 0 ? (
@@ -1500,12 +1747,21 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
               </Link>
             )}
 
+            {secondaryRun ? (
+              <Link
+                href={secondaryRun.href}
+                className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--accent)_35%,var(--hairline))] bg-[var(--accent-soft)] px-4 py-2.5 text-sm font-medium text-[var(--accent-text)] transition-colors hover:border-[var(--accent)]"
+              >
+                <span>{secondaryRun.label}</span>
+              </Link>
+            ) : null}
+
             {hasCustomPrimaryCta ? (
               <Link
                 href="/today"
                 className="inline-flex min-h-11 items-center px-3 py-2 text-sm font-medium text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
               >
-                <span>Back to Today</span>
+                <span>Bank Progress &amp; Today</span>
               </Link>
             ) : null}
 
@@ -1580,6 +1836,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
     : null;
 
   const canViewExamples = !isQuiz && !isReview && Boolean(node) && !feedback;
+  const canUseCopilot = !isQuiz && Boolean(activeNode) && problem.id !== EMPTY_PROBLEM.id;
   const canFlagProblem =
     Boolean(activeNodeId) && problem.id !== EMPTY_PROBLEM.id && !flaggedIds.has(problem.id);
 
@@ -1591,6 +1848,17 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
       active: scratchpadOpen,
       onClick: toggleScratchpad,
     },
+    ...(canUseCopilot
+      ? [
+          {
+            id: "copilot",
+            label: "Socratic Co-Pilot",
+            icon: <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden />,
+            active: scratchpadOpen && workbenchTab === "copilot",
+            onClick: openCopilotDrawer,
+          },
+        ]
+      : []),
     ...(canViewExamples
       ? [
           {
@@ -1630,6 +1898,22 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
           onUseAnswer={applyStepAnswer}
           reference={isQuiz ? undefined : activeNode}
           graphPreset={isQuiz ? undefined : problem.graphPreset}
+          copilot={
+            canUseCopilot && activeNode
+              ? {
+                  node: activeNode,
+                  problem,
+                  userDraft: typed,
+                  matchedSlipDiagnosis:
+                    feedback && !feedback.correct
+                      ? diagnoseMistake(problem, feedback.userAnswer)?.diagnosis
+                      : undefined,
+                  consecutiveMisses,
+                }
+              : null
+          }
+          onCopilotAssist={handleCopilotAssist}
+          onCodexPin={handleCodexPin}
           examMode={isQuiz}
         />
       }
@@ -1637,6 +1921,18 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
       header={
         <StudioHud
           progressPct={progressValue}
+          segmentedKp={mode === "lesson"}
+          flowBadge={
+            !isQuiz && flowCombo.multiplier > 1 ? (
+              <span
+                aria-label={`Flow combo ${flowCombo.multiplier}x${flowCombo.shieldActive ? ", Flow Shield active" : ""}`}
+                className="tabular inline-flex shrink-0 items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--ochre)_45%,var(--hairline))] bg-[color-mix(in_srgb,var(--ochre)_12%,var(--surface))] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--ochre)]"
+              >
+                <span>×{flowCombo.multiplier}</span>
+                {flowCombo.shieldActive ? <Shield className="h-3 w-3" aria-hidden /> : null}
+              </span>
+            ) : undefined
+          }
           timerBadge={
             isQuiz ? (
               <span
@@ -1668,7 +1964,35 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
                   Examples
                 </button>
               ) : null}
+              {canUseCopilot ? (
+                <button
+                  type="button"
+                  onClick={openCopilotDrawer}
+                  aria-label="Open Co-Pilot"
+                  className={
+                    scratchpadOpen && workbenchTab === "copilot"
+                      ? "inline-flex min-h-9 shrink-0 items-center gap-1 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--accent)_40%,var(--hairline))] bg-[var(--accent-soft)] px-2.5 text-xs font-medium text-[var(--accent-text)] transition-colors"
+                      : "inline-flex min-h-9 shrink-0 items-center gap-1 rounded-[var(--radius)] px-2.5 text-xs font-medium text-[var(--muted)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)]"
+                  }
+                >
+                  <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                  <span>Co-Pilot</span>
+                </button>
+              ) : null}
               <ScratchpadToggle pressed={scratchpadOpen} onClick={toggleScratchpad} />
+              <button
+                type="button"
+                onClick={toggleSoundMute}
+                aria-label={soundMuted ? "Unmute studio audio" : "Mute studio audio"}
+                title={soundMuted ? "Unmute chimes" : "Mute chimes"}
+                className="inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-[var(--radius)] px-2 text-[var(--muted)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)]"
+              >
+                {soundMuted ? (
+                  <VolumeX className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                ) : (
+                  <Volume2 className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                )}
+              </button>
               {canFlagProblem ? (
                 <button
                   type="button"
@@ -1735,6 +2059,27 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
             </div>
           ) : null}
         </div>
+
+        {!isQuiz && codexAhaText && showCodexAha ? (
+          <div
+            aria-label="Pinned Codex Aha recall"
+            className="mt-4 flex items-start justify-between gap-2 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--ok)_35%,var(--hairline))] bg-[color-mix(in_srgb,var(--ok)_7%,var(--surface))] px-3.5 py-2 text-xs leading-relaxed text-[var(--ink)]"
+          >
+            <div className="min-w-0">
+              <span className="mr-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--ok)]">
+                ★ Your Codex Aha!
+              </span>
+              <MathText text={sanitizeStreamingMath(codexAhaText)} />
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowCodexAha(false)}
+              className="shrink-0 font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--muted)] hover:text-[var(--ink)]"
+            >
+              Hide
+            </button>
+          </div>
+        ) : null}
 
         <div className="mt-7 mb-7 min-w-0 max-w-full overflow-x-auto text-center text-2xl font-medium leading-snug tracking-tight text-[var(--ink)] sm:mt-9 sm:mb-8 sm:text-3xl">
           <MathText text={problem.prompt} />
@@ -1996,6 +2341,20 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
                 </div>
               </div>
 
+              {feedback.reclaimed ? (
+                <p className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-[color-mix(in_srgb,var(--ok)_35%,var(--hairline))] bg-[var(--surface)] px-3 py-1 text-xs font-semibold text-[var(--ok)]">
+                  <Sparkles className="h-3.5 w-3.5" aria-hidden />
+                  <span>Reclaimed on fresh twin (+4 XP Recovery)</span>
+                </p>
+              ) : null}
+
+              {feedback.shieldAbsorbed ? (
+                <p className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-[color-mix(in_srgb,var(--ochre)_35%,var(--hairline))] bg-[var(--surface)] px-3 py-1 text-xs font-medium text-[var(--ochre)]">
+                  <Shield className="h-3.5 w-3.5" aria-hidden />
+                  <span>Flow Shield absorbed the hit — combo cushioned</span>
+                </p>
+              ) : null}
+
               {attemptMemoryLine ? (
                 <p className="mt-3 text-sm leading-relaxed text-[var(--ink)]">{attemptMemoryLine}</p>
               ) : null}
@@ -2082,17 +2441,25 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
 
             <div className="flex max-w-full flex-wrap items-center justify-between gap-x-3 gap-y-2 pt-1">
               {!isQuiz && (!feedback.correct || feedback.assisted) ? (
-                <button
-                  type="button"
-                  onClick={handleFreshTwin}
-                  className={
-                    feedback.correct && feedback.assisted
-                      ? "inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)]"
-                      : "inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
-                  }
-                >
-                  <span>Try a fresh twin</span>
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleFreshTwin}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)]"
+                  >
+                    <span>{feedback.correct ? "Try a fresh twin" : "Try a fresh twin to reclaim"}</span>
+                  </button>
+                  {!feedback.correct && consecutiveMisses >= 2 && canUseCopilot ? (
+                    <button
+                      type="button"
+                      onClick={openCopilotDrawer}
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--accent)]/45 bg-[var(--accent-soft)]/70 px-3.5 py-2 text-xs font-semibold text-[var(--accent-text)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--accent-fg)]"
+                    >
+                      <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                      <span>Ask Co-Pilot</span>
+                    </button>
+                  ) : null}
+                </div>
               ) : (
                 <span className="font-mono text-[11px] text-[var(--muted)]">
                   Enter continues

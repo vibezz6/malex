@@ -4,7 +4,7 @@ import { getNode } from "@/features/deltamu/graph";
 
 interface SessionPageProps {
   params: Promise<{ nodeId: string }>;
-  searchParams: Promise<{ mode?: string; tier?: string | string[] }>;
+  searchParams: Promise<{ mode?: string; tier?: string | string[]; comeback?: string }>;
 }
 
 function parseQuizTier(value: string | string[] | undefined): number | undefined {
@@ -33,14 +33,14 @@ export default async function SessionPage({
   searchParams,
 }: SessionPageProps) {
   const { nodeId } = await params;
-  const { mode, tier } = await searchParams;
+  const { mode, tier, comeback } = await searchParams;
 
   if (nodeId === "quiz") {
     return <SessionPlayer mode="quiz" tier={parseQuizTier(tier)} />;
   }
 
   if (nodeId === "review") {
-    return <SessionPlayer mode="review" />;
+    return <SessionPlayer mode="review" comeback={comeback === "1"} />;
   }
 
   if (nodeId === "slips") {

@@ -170,6 +170,7 @@ describe("DeltaMu Knowledge Graph", () => {
     expect(getNode("sequences-series")?.prerequisites).toEqual([
       "exponentials-logarithms",
       "algebra-expressions",
+      "integer-exponents",
     ]);
     expect(getNode("unit-circle-radians")?.prerequisites).toEqual([
       "right-triangle-trig",
@@ -190,6 +191,7 @@ describe("DeltaMu Knowledge Graph", () => {
     expect(getNode("domain-range-asymptotes")?.prerequisites).toEqual([
       "rational-radical-expressions",
       "function-composition-inverses",
+      "factoring-quadratics",
     ]);
     expect(getNode("limits-continuity")?.prerequisites).toEqual([
       "rational-radical-expressions",
@@ -210,6 +212,7 @@ describe("DeltaMu Knowledge Graph", () => {
     expect(getNode("lhopital-indeterminate-limits")?.prerequisites).toEqual([
       "limits-continuity",
       "derivatives-power-chain",
+      "exponentials-logarithms",
     ]);
     expect(getNode("derivative-applications")?.prerequisites).toEqual([
       "derivatives-power-chain",
@@ -222,6 +225,7 @@ describe("DeltaMu Knowledge Graph", () => {
     ]);
     expect(getNode("u-substitution-integrals")?.prerequisites).toEqual([
       "definite-integrals",
+      "derivatives-power-chain",
     ]);
     expect(getNode("related-rates-optimization")?.prerequisites).toEqual([
       "implicit-logarithmic-diff",

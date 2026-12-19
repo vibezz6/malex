@@ -41,3 +41,6 @@ yarn-error.log*
 .cursor/debug*.log
 .cursor/*.bak
 .cursor/.cursor.bak/
+
+# Colab subagent batch job & result artifacts
+scripts/colab-factory/out/

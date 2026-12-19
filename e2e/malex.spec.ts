@@ -48,4 +48,88 @@ test.describe("Malex core UI", () => {
       await expect(page.locator(".katex-error")).toHaveCount(0);
     }
   });
+
+  test("landing <5s warm-up banks +5 XP into placement and reveals Fog-of-War constellation", async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    const pageErrors: string[] = [];
+    page.on("pageerror", (err) => pageErrors.push(err.message));
+
+    await page.goto("/");
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    // Wrong tap shows calm mentor diagnosis without blocking retry
+    await page.getByRole("button", { name: "Try x equals 5" }).click();
+    await expect(page.getByRole("status")).toContainText(/add/i);
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    // Correct tap banks +5 XP and opens placement carry-in link
+    await page.getByRole("button", { name: "Try x equals 7" }).click();
+    await expect(page.getByText("+5 XP banked")).toBeVisible();
+    const carryLink = page.getByRole("link", { name: /carry \+5 xp into placement/i });
+    await expect(carryLink).toHaveAttribute("href", "/diagnostic?warmup=1");
+
+    await carryLink.click();
+    await expect(page).toHaveURL(/\/diagnostic\?warmup=1/, { timeout: 15_000 });
+    await expect(page.getByText(/Move 01 · \+5 XP/i)).toBeVisible({ timeout: 10_000 });
+
+    // Walk placement cleanly via "I haven't learned this yet" until Fog-of-War Reveal renders
+    for (let i = 0; i < 10; i += 1) {
+      const reveal = page.getByLabel("Fog of war frontier map");
+      if (await reveal.isVisible().catch(() => false)) break;
+      const skipBtn = page.getByRole("button", { name: /haven.?t learned this yet/i });
+      await expect(skipBtn).toBeVisible({ timeout: 10_000 });
+      await skipBtn.click();
+      await page.waitForTimeout(280);
+    }
+
+    await expect(page.getByLabel("Fog of war frontier map")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("link", { name: /ignite first frontier run/i })).toBeVisible();
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test("in-session Socratic AI Co-Pilot streams nudges, pins Aha! to Codex, and locks in quizzes", async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    const pageErrors: string[] = [];
+    page.on("pageerror", (err) => pageErrors.push(err.message));
+
+    await page.goto("/session/two-step-equations");
+    const jumpBtn = page.getByRole("button", { name: /jump to practice|start mastery practice|start practice/i }).first();
+    if (await jumpBtn.isVisible({ timeout: 5_000 }).catch(() => false)) {
+      await jumpBtn.click();
+    }
+
+    const openCopilotBtn = page.getByRole("button", { name: "Open Co-Pilot" });
+    await expect(openCopilotBtn).toBeVisible({ timeout: 15_000 });
+    await openCopilotBtn.click();
+
+    const copilotPanel = page.getByLabel("Socratic AI Co-Pilot");
+    await expect(copilotPanel).toBeVisible({ timeout: 10_000 });
+
+    await copilotPanel.getByRole("button", { name: "Speedrun" }).click();
+    await copilotPanel.getByRole("button", { name: /1 · Nudge/i }).click();
+
+    const pinBtn = copilotPanel.getByRole("button", { name: /Pin Aha! to Codex/i });
+    await expect(pinBtn).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    await pinBtn.click();
+    await expect(copilotPanel.getByRole("button", { name: /Pinned to Codex/i })).toBeVisible();
+    await expect(page.getByLabel("Pinned Codex Aha recall")).toBeVisible();
+
+    await page.goto("/session/quiz");
+    await expect(page.getByRole("button", { name: "Open Co-Pilot" })).toHaveCount(0);
+    const scratchBtn = page.getByRole("button", { name: "Scratchpad" });
+    await expect(scratchBtn).toBeVisible({ timeout: 15_000 });
+    if ((await scratchBtn.getAttribute("aria-pressed")) !== "true") {
+      await scratchBtn.click();
+    }
+    await expect(page.getByRole("tab", { name: "Co-Pilot" })).toBeDisabled();
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    expect(pageErrors).toEqual([]);
+  });
 });

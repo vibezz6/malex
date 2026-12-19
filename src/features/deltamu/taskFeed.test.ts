@@ -16,6 +16,8 @@ import {
   pickInterleavedReviewNodeIds,
   pickMixedQuizNodeIds,
   summarizeDailyQueue,
+  buildComebackPlan,
+  pickComebackReviewNodeIds,
 } from "./taskFeed";
 import type { DeltaMuState, NodeMastery, StudyEvent } from "./types";
 
@@ -894,5 +896,56 @@ describe("quiz diagnostic breakdown and repair elevation", () => {
     expect(formatFireCreditSummary(-2)).toBeNull();
     expect(formatFireCreditSummary(1)).toBe("Also refreshed 1 prerequisite topic via FIRe");
     expect(formatFireCreditSummary(3)).toBe("Also refreshed 3 prerequisite topics via FIRe");
+  });
+});
+
+describe("Zero-Guilt Comeback Protocol (FIRe Reset)", () => {
+  it("activates after 3+ days away and picks up to 3 high-leverage FIRe nodes covering due ancestors", () => {
+    const now = 200_000_000_000;
+    const fiveDaysAgo = now - 5 * 86_400_000;
+    const state = createInitialState(fiveDaysAgo);
+    const ids = [
+      "place-value",
+      "multi-digit-ops",
+      "order-of-ops",
+      "factors-multiples",
+      "integers-negatives",
+      "fraction-meaning",
+      "fraction-add-sub",
+    ];
+    for (const id of ids) {
+      state.mastery[id] = {
+        nodeId: id,
+        status: "mastered",
+        masteryScore: 100,
+        stabilityDays: 2,
+        reps: 4,
+        lapses: 0,
+        lastReviewedAt: fiveDaysAgo,
+        dueAt: now - 86_400_000,
+        avgResponseMs: 10_000,
+        updatedAt: fiveDaysAgo,
+      };
+    }
+    state.events = [
+      {
+        id: "ev-old",
+        nodeId: "fraction-add-sub",
+        kind: "lesson",
+        correct: true,
+        responseMs: 10_000,
+        fluency: "fast",
+        xpEarned: 15,
+        createdAt: fiveDaysAgo,
+      },
+    ];
+
+    const plan = buildComebackPlan(state, now);
+    expect(plan).not.toBeNull();
+    expect(plan?.active).toBe(true);
+    expect(plan?.daysAway).toBe(5);
+    expect(plan?.nodeIds.length).toBeLessThanOrEqual(3);
+    expect(plan?.totalSkillsRefreshed).toBeGreaterThan(plan?.nodeIds.length ?? 0);
+    expect(pickComebackReviewNodeIds(state, now)).toEqual(plan?.nodeIds);
   });
 });
