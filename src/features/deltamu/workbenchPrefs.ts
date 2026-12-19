@@ -6,7 +6,7 @@ import { isScratchPaper, type ScratchPaper } from "./scratchpad";
 /** Separate from mastery state (`deltamu_state_v1`). */
 export const DELTAMU_WORKBENCH_KEY = "deltamu_workbench_v1";
 
-export type WorkbenchTab = "draw" | "steps" | "tools" | "reference";
+export type WorkbenchTab = "draw" | "steps" | "tools" | "reference" | "copilot";
 
 export interface WorkbenchPrefs {
   open: boolean;
@@ -41,7 +41,10 @@ function sanitizeWorkbenchPrefs(value: unknown): WorkbenchPrefs {
     open: record.open === true,
     paper: isScratchPaper(record.paper) ? record.paper : "blank",
     tab:
-      record.tab === "steps" || record.tab === "tools" || record.tab === "reference"
+      record.tab === "steps" ||
+      record.tab === "tools" ||
+      record.tab === "reference" ||
+      record.tab === "copilot"
         ? record.tab
         : "draw",
   };
@@ -64,8 +67,10 @@ function workbenchPrefsJson(prefs: WorkbenchPrefs): string {
 export function resolveWorkbenchTab(
   tab: WorkbenchTab,
   referenceAvailable: boolean,
+  copilotAvailable = false,
 ): WorkbenchTab {
   if (tab === "reference" && !referenceAvailable) return "draw";
+  if (tab === "copilot" && !copilotAvailable) return "draw";
   return tab;
 }
 

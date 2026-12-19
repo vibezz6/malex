@@ -31,6 +31,16 @@ import { MathKeypad } from "./MathKeypad";
 import { MathWorkbench, ScratchpadToggle, WorkbenchLayout } from "./MathWorkbench";
 import type { DiagnosticResult } from "./types";
 import { isTextEntryTarget, type SessionKeyTarget } from "./sessionKeys";
+import { FogOfWarReveal } from "./FogOfWarReveal";
+import {
+  bankWarmupHookXp,
+  buildCalibrationPulse,
+  LANDING_WARMUP_FLAG,
+  WARMUP_HOOK_EVENT_ID,
+  WARMUP_HOOK_XP,
+  type CalibrationPulse,
+} from "./fogOfWar";
+import { playCorrectChime, playMasteryArpeggio, playMissSoft } from "./soundEngine";
 import { useDeltaMuState } from "./useDeltaMuState";
 import { useWorkbenchPrefs } from "./workbenchPrefs";
 
@@ -54,7 +64,7 @@ function diagnosticKeyTarget(target: EventTarget | null): SessionKeyTarget | nul
 }
 
 export function DiagnosticClient() {
-  const { state, commitState } = useDeltaMuState();
+  const { state, ready, commitState } = useDeltaMuState();
   const {
     open: scratchpadOpen,
     paper: scratchpadPaper,
@@ -71,10 +81,15 @@ export function DiagnosticClient() {
   const [functionsPinned, setFunctionsPinned] = useState<boolean | null>(null);
   const [typed, setTyped] = useState("");
   const [result, setResult] = useState<DiagnosticResult | null>(null);
+  const [warmupBanked, setWarmupBanked] = useState(false);
+  const [calibrationPulse, setCalibrationPulse] = useState<CalibrationPulse | null>(null);
   const questionStartRef = useRef<number>(Date.now());
   const lastSubmitAtRef = useRef<number>(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const stepAnswerRef = useRef<string | null>(null);
+  const warmupHandledRef = useRef(false);
+  const streakRef = useRef(0);
+  const pulseTimerRef = useRef<number | null>(null);
 
   const currentNodeId = useMemo(
     () => (result ? null : pickNextDiagnosticNodeId(engine)),
@@ -104,6 +119,37 @@ export function DiagnosticClient() {
     },
     [answerMode],
   );
+
+  // Carry Move 01 (+5 XP) from the landing warm-up hook idempotently on entry
+  useEffect(() => {
+    if (!ready || warmupHandledRef.current) return;
+    warmupHandledRef.current = true;
+    let fromWarmup = false;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("warmup") === "1") fromWarmup = true;
+      if (window.sessionStorage.getItem(LANDING_WARMUP_FLAG) === "1") {
+        fromWarmup = true;
+        window.sessionStorage.removeItem(LANDING_WARMUP_FLAG);
+      }
+    } catch {
+      // ignore unavailable window/storage
+    }
+    if (!fromWarmup) return;
+
+    const alreadyHas = state.events.some((ev) => ev.id === WARMUP_HOOK_EVENT_ID);
+    if (!alreadyHas) {
+      const banked = bankWarmupHookXp(state);
+      if (banked.awarded) commitState(banked.state);
+    }
+    setWarmupBanked(true);
+  }, [commitState, ready, state]);
+
+  useEffect(() => {
+    return () => {
+      if (pulseTimerRef.current !== null) window.clearTimeout(pulseTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     const carried = stepAnswerRef.current;
@@ -137,6 +183,7 @@ export function DiagnosticClient() {
             problem.formatConstraint,
           );
 
+      const prevTier = currentNode?.tier ?? engine.currentTier;
       const nextEngine = advanceDiagnostic(engine, currentNodeId, {
         correct,
         skipped: opts.skipped,
@@ -144,13 +191,35 @@ export function DiagnosticClient() {
       });
       setEngine(nextEngine);
 
-      if (nextEngine.done || !pickNextDiagnosticNodeId(nextEngine)) {
+      const lastRec = nextEngine.records[nextEngine.records.length - 1];
+      const finished = nextEngine.done || !pickNextDiagnosticNodeId(nextEngine);
+
+      if (lastRec) {
+        const nextPulse = buildCalibrationPulse(prevTier, nextEngine.currentTier, lastRec.outcome);
+        setCalibrationPulse(nextPulse);
+        if (pulseTimerRef.current !== null) window.clearTimeout(pulseTimerRef.current);
+        pulseTimerRef.current = window.setTimeout(() => {
+          setCalibrationPulse(null);
+        }, 1800);
+
+        if (finished) {
+          playMasteryArpeggio();
+        } else if (lastRec.outcome === "correct-fast" || lastRec.outcome === "correct-slow") {
+          streakRef.current += 1;
+          playCorrectChime(streakRef.current);
+        } else {
+          streakRef.current = 0;
+          playMissSoft(false);
+        }
+      }
+
+      if (finished) {
         const applied = applyDiagnosticToState(state, nextEngine.records);
         commitState(applied.state);
         setResult(applied.result);
       }
     },
-    [commitState, currentNodeId, engine, problem, state, typed],
+    [commitState, currentNode?.tier, currentNodeId, engine, problem, state, typed],
   );
 
   useEffect(() => {
@@ -188,6 +257,8 @@ export function DiagnosticClient() {
     setSeedNonce((n) => n + 1);
     setResult(null);
     setTyped("");
+    setCalibrationPulse(null);
+    streakRef.current = 0;
   };
 
   if (result) {
@@ -248,8 +319,11 @@ export function DiagnosticClient() {
             <p className="mt-2.5 text-sm leading-relaxed text-[var(--muted)]">
               {summary.creditedCount > 0
                 ? `You're credited with ${summary.creditedCount} mastered ${summary.creditedCount === 1 ? "foundation" : "foundations"} so you can skip the review and begin right at your growing edge.`
-                : "We've set a clear, pressure-free starting point at Tier 1 so every new concept builds smoothly from the ground up."}
+                : "We've breached your starting frontier at Tier 1 — every new skill illuminates the constellation ahead."}
             </p>
+
+            {/* Fog-of-War Constellation Breach Reveal */}
+            <FogOfWarReveal result={result} />
 
             {/* Two encouraging summary tiles */}
             <div className="mt-6 grid gap-3 sm:grid-cols-2">
@@ -361,7 +435,7 @@ export function DiagnosticClient() {
                   href={`/session/${firstLesson.id}`}
                   className="inline-flex min-h-12 items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-6 py-2.5 text-sm font-semibold text-[var(--accent-fg)] shadow-[var(--sheet-shadow)] transition-colors hover:bg-[var(--accent-hover)]"
                 >
-                  <span>Start First Lesson</span>
+                  <span>Ignite First Frontier Run</span>
                   <ArrowRight className="h-4 w-4" aria-hidden />
                 </Link>
               ) : (
@@ -442,7 +516,14 @@ export function DiagnosticClient() {
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            <span className="hidden text-xs text-[var(--muted)] sm:inline">Skip anytime</span>
+            {warmupBanked ? (
+              <span className="hidden items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--ok)_14%,var(--surface))] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[var(--ok)] sm:inline-flex">
+                <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden />
+                <span>Move 01 · +{WARMUP_HOOK_XP} XP</span>
+              </span>
+            ) : (
+              <span className="hidden text-xs text-[var(--muted)] sm:inline">Skip anytime</span>
+            )}
             <ScratchpadToggle pressed={scratchpadOpen} onClick={toggleScratchpad} />
           </div>
         </div>
@@ -451,6 +532,33 @@ export function DiagnosticClient() {
       {problem && currentNode ? (
         <div className="mx-auto w-full min-w-0 max-w-2xl py-2 sm:py-6">
           <section className="min-w-0 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-6 shadow-[var(--sheet-shadow)] sm:p-8">
+            {calibrationPulse ? (
+              <div
+                role="status"
+                aria-live="polite"
+                className={
+                  calibrationPulse.tone === "ok"
+                    ? "mb-4 flex items-center justify-between gap-2 rounded-[var(--radius)] border border-[var(--ok)]/35 bg-[color-mix(in_srgb,var(--ok)_8%,var(--surface))] px-3 py-1.5 text-xs"
+                    : calibrationPulse.tone === "accent"
+                      ? "mb-4 flex items-center justify-between gap-2 rounded-[var(--radius)] border border-[var(--accent)]/35 bg-[var(--accent-soft)]/60 px-3 py-1.5 text-xs"
+                      : "mb-4 flex items-center justify-between gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 py-1.5 text-xs"
+                }
+              >
+                <span
+                  className={
+                    calibrationPulse.tone === "ok"
+                      ? "font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--ok)]"
+                      : calibrationPulse.tone === "accent"
+                        ? "font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--accent-text)]"
+                        : "font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--muted)]"
+                  }
+                >
+                  {calibrationPulse.label}
+                </span>
+                <span className="truncate text-[var(--ink)]">{calibrationPulse.detail}</span>
+              </div>
+            ) : null}
+
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--muted)]">
                 Tier {currentNode.tier} · {DOMAIN_LABELS[currentNode.domain]} ·{" "}

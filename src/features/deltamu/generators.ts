@@ -261,6 +261,18 @@ function orderOfOpsMastery(rng: () => number): ProblemDraft {
         answer: String(squaredSeparately),
         diagnosis: `Only $${a}$ was squared, and $${b}$ was added afterward. The parentheses group $${a} + ${b}$ first, and that whole sum of $${sum}$ is what gets squared.`,
       },
+      {
+        id: "squared-second-term-only",
+        answer: String(a + b * b - c),
+        diagnosis:
+          "Only the second number inside the parentheses was squared. Add both terms inside the parentheses first, then square that entire sum before subtracting.",
+      },
+      {
+        id: "subtracted-before-squaring",
+        answer: String((sum - c) * (sum - c)),
+        diagnosis:
+          "Subtraction happened before the exponent. Simplify inside the parentheses first, then evaluate the exponent before subtracting the trailing term.",
+      },
     ],
   );
 }

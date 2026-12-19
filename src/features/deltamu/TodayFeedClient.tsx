@@ -5,11 +5,11 @@ import { MathText } from "@/features/stem/desk/StemMath";
 import { TopicPreview } from "./CommandVisuals";
 import { getFrontierNodes, getNode } from "./graph";
 import { activeMistakeSlips } from "./storage";
-import { buildTaskFeed, getDailyStats, summarizeDailyQueue } from "./taskFeed";
+import { buildComebackPlan, buildTaskFeed, getDailyStats, summarizeDailyQueue } from "./taskFeed";
 import type { KnowledgeNode, TaskItem } from "./types";
 import { useDeltaMuState } from "./useDeltaMuState";
 
-const DAILY_XP_GOALS = [30, 50, 75, 100] as const;
+const DAILY_XP_GOALS = [15, 30, 50, 75, 100] as const;
 
 interface HeroMission {
   eyebrow: string;
@@ -196,11 +196,12 @@ export function TodayFeedClient() {
   const stats = getDailyStats(state, now);
   const tasks = buildTaskFeed(state, now);
   const summary = summarizeDailyQueue(state, now);
+  const comeback = buildComebackPlan(state, now);
   const frontier = getFrontierNodes(state.mastery);
   const openSlips = activeMistakeSlips(state);
   const firstSlipNode = openSlips[0] ? getNode(openSlips[0].nodeId) : undefined;
 
-  const hero = resolveHeroMission(
+  const baseHero = resolveHeroMission(
     tasks,
     frontier,
     summary.openSlipCount,
@@ -208,6 +209,26 @@ export function TodayFeedClient() {
     summary.focus,
     Boolean(state.diagnosticCompletedAt),
   );
+  const hero: HeroMission =
+    comeback && summary.focus !== "slip-repair"
+      ? {
+          eyebrow:
+            comeback.daysAway >= 3
+              ? `WELCOME BACK · ${comeback.daysAway}D AWAY`
+              : "2-MIN FIRE RESET",
+          tone: "accent",
+          title: "2-Minute FIRe Reset",
+          subtitle: `No backlog wall — ${comeback.nodeIds.length} high-leverage problems implicitly refresh ${comeback.totalSkillsRefreshed} decaying ${comeback.totalSkillsRefreshed === 1 ? "skill" : "skills"} at once.`,
+          estMinutes: comeback.estMinutes,
+          visualNode: getNode(comeback.nodeIds[0]!) ?? baseHero.visualNode,
+          href: "/session/review?comeback=1",
+          ctaLabel: "Start 2-Min Reset →",
+          secondaryHref: baseHero.href !== "/session/review" ? baseHero.href : "/review",
+          secondaryLabel: baseHero.href !== "/session/review" ? baseHero.title : "Inspect Review Queue",
+          taskId: "task-interleaved-review",
+          nodeId: comeback.nodeIds[0] ?? null,
+        }
+      : baseHero;
   const laterTasks = buildLaterQueue(tasks, hero);
 
   const dotToneClass =
@@ -309,7 +330,7 @@ export function TodayFeedClient() {
           className="tabular shrink-0 rounded-md px-2 py-1 font-mono text-xs text-[var(--muted)] transition-colors hover:bg-[var(--accent-soft)] hover:text-[var(--accent-text)]"
         >
           <span className="font-semibold text-[var(--ink)]">{summary.todayXp}</span>
-          <span> / {summary.dailyGoalXp} XP</span>
+          <span> / {summary.dailyGoalXp} XP{summary.dailyGoalXp === 15 ? " · Spark" : ""}</span>
         </button>
       </section>
 

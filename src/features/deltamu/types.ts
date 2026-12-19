@@ -29,8 +29,56 @@ export interface WorkedExample {
   prompt: string;
   steps: string[];
   answer: string;
+  /** Short active-recall prediction cue shown before revealing the answer. */
+  revealPrompt?: string;
   /** Inline figure for this example. */
   diagram?: TeachVisualSpec;
+}
+
+/** Weighted FIRe encompassing edge: solving the parent node implicitly exercises targetNodeId. */
+export interface EncompassingLink {
+  targetNodeId: string;
+  /** Weight in (0, 1] reflecting how heavily this skill exercises targetNodeId. */
+  weight: number;
+}
+
+/** Concise misconception callout paired with a Knowledge Point. */
+export interface CommonTrapNote {
+  title: string;
+  wrongMove: string;
+  whyItFails: string;
+  fix: string;
+}
+
+/** Optional 1-question check attached to a Knowledge Point. */
+export interface KnowledgePointQuickCheck {
+  prompt: string;
+  answer: string;
+  hint?: string;
+}
+
+/** One progressive Knowledge Point (Warm-up -> Core -> Mastery) inside a lesson. */
+export interface KnowledgePointSpec {
+  kp: 1 | 2 | 3;
+  label: "Warm-up" | "Core" | "Mastery";
+  title: string;
+  intuition: string;
+  workedExample: WorkedExample;
+  commonTrap?: CommonTrapNote;
+  quickCheck?: KnowledgePointQuickCheck;
+}
+
+/** Structured FIRe reinforcement detail surfaced on Session Complete. */
+export interface FireCreditDetail {
+  nodeId: string;
+  title: string;
+  weight: number;
+  stabilityBefore: number;
+  stabilityAfter: number;
+  deltaDays: number;
+  wasDueBefore: boolean;
+  clearedFromDue: boolean;
+  savedReviewMinutes: number;
 }
 
 export interface KnowledgeNode {

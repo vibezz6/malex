@@ -44,6 +44,12 @@ export function WorkedExampleCard({
           </li>
         ))}
       </ol>
+      {!answerVisible && example.revealPrompt ? (
+        <p className="mt-3 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--accent)_25%,var(--hairline))] bg-[var(--surface)] px-3 py-2 text-xs leading-relaxed text-[var(--ink)]">
+          <span className="font-semibold text-[var(--accent-text)]">Predict first: </span>
+          <MathText text={example.revealPrompt} />
+        </p>
+      ) : null}
       {answerVisible ? (
         <p className="mt-3.5 min-w-0 max-w-full overflow-x-auto rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--ok)_28%,var(--hairline))] bg-[var(--surface)] px-3 py-2 font-mono text-xs font-semibold text-[var(--ok)]">
           Answer: <MathText text={formatChoiceToMath(example.answer)} />

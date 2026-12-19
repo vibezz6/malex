@@ -1,6 +1,11 @@
+import {
+  getTransitiveEncompassing,
+  REVIEW_MINUTES_PER_NODE,
+} from "./curriculumEnrichment";
 import { getAncestors, getNode } from "./graph";
 import type {
   DeltaMuState,
+  FireCreditDetail,
   FluencyBand,
   NodeMastery,
   StudyEvent,
@@ -10,6 +15,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 export const MASTERY_THRESHOLD = 100;
 export const DEFAULT_DAILY_GOAL_XP = 50;
+export const RECLAIM_RECOVERY_XP = 4;
 /** Single unified retention floor shared by mastery scheduling, due queues, and FireHorizon. */
 export const REVIEW_RETRIEVABILITY_FLOOR = 0.75;
 
@@ -17,6 +23,13 @@ export const REVIEW_RETRIEVABILITY_FLOOR = 0.75;
 export function dueAtFromStability(lastReviewedAt: number, stabilityDays: number): number {
   const daysUntilDue = -Math.max(1, stabilityDays) * Math.log(REVIEW_RETRIEVABILITY_FLOOR);
   return Math.round(lastReviewedAt + Math.max(0.25, daysUntilDue) * DAY_MS);
+}
+
+/** KP soft floor for learning drills: never drop backward across an unlocked Knowledge Point boundary. */
+export function softFloorForScore(score: number): number {
+  if (score >= 75) return 75;
+  if (score >= 35) return 35;
+  return 0;
 }
 
 export function createInitialState(now = Date.now()): DeltaMuState {
@@ -57,51 +70,130 @@ export function retrievability(
   return Math.exp(-elapsedDays / stability);
 }
 
+export interface FireLeverageSummary {
+  nodeId: string;
+  score: number;
+  dueAncestorsCovered: string[];
+  estimatedMinutesSaved: number;
+}
+
+/**
+ * Score how much decaying review debt a single clean review of `nodeId`
+ * implicitly rescues via weighted transitive FIRe.
+ */
+export function computeFireLeverage(
+  state: DeltaMuState,
+  nodeId: string,
+  now = Date.now(),
+): FireLeverageSummary {
+  const ancestors = getTransitiveEncompassing(nodeId);
+  const dueAncestorsCovered: string[] = [];
+  let score = 0;
+
+  for (const anc of ancestors) {
+    const rec = state.mastery[anc.nodeId];
+    if (!rec || rec.status !== "mastered") continue;
+    const r = retrievability(rec, now);
+    const isDue =
+      (rec.dueAt !== null && rec.dueAt <= now) ||
+      r < REVIEW_RETRIEVABILITY_FLOOR ||
+      Boolean(rec.needsRepair);
+    if (isDue) {
+      dueAncestorsCovered.push(anc.nodeId);
+      score += anc.weight * (1 + (1 - r));
+    } else if (r < 0.9) {
+      score += anc.weight * 0.25;
+    }
+  }
+
+  return {
+    nodeId,
+    score: Number(score.toFixed(3)),
+    dueAncestorsCovered,
+    estimatedMinutesSaved: Math.round(
+      dueAncestorsCovered.length * REVIEW_MINUTES_PER_NODE * 0.65,
+    ),
+  };
+}
+
 /**
  * FIRe (Fractional Implicit Repetition):
- * Mastering or reviewing a downstream skill gives fractional memory reinforcement
- * to already-mastered prerequisite ancestors within hop depth 2.
+ * Mastering or reviewing a downstream skill gives weighted transitive memory
+ * reinforcement across the encompassing graph (no hop-2 cutoff).
  * Advances `lastReviewedAt` fractionally so deeply decayed ancestors get genuine lift
- * without snapping blindly to 100%.
+ * without snapping blindly to 100%, and returns structured details for the FIRe Cascade.
  */
 export function applyFireCredit(
   masteryMap: Record<string, NodeMastery>,
   nodeId: string,
   now = Date.now(),
   creditWeight = 1,
-): { mastery: Record<string, NodeMastery>; creditedNodeIds: string[] } {
+): {
+  mastery: Record<string, NodeMastery>;
+  creditedNodeIds: string[];
+  fireDetails: FireCreditDetail[];
+} {
   const weight = Math.min(1, Math.max(0.1, creditWeight));
-  const ancestors = getAncestors(nodeId, 2);
+  const ancestors = getTransitiveEncompassing(nodeId);
   const next = { ...masteryMap };
   const creditedNodeIds: string[] = [];
+  const fireDetails: FireCreditDetail[] = [];
 
-  for (const { nodeId: ancId, depth } of ancestors) {
+  for (const { nodeId: ancId, weight: ancWeight } of ancestors) {
     const rec = next[ancId];
     if (!rec || rec.status !== "mastered") continue;
 
-    const baseFactor = depth === 1 ? 1.4 : 1.2;
-    const factor = 1 + (baseFactor - 1) * weight;
-    const newStability = Number(Math.min(180, Math.max(1, rec.stabilityDays) * factor).toFixed(2));
+    const rBefore = retrievability(rec, now);
+    const wasDueBefore =
+      (rec.dueAt !== null && rec.dueAt <= now) ||
+      rBefore < REVIEW_RETRIEVABILITY_FLOOR ||
+      Boolean(rec.needsRepair);
+
+    const stabilityBefore = Math.max(1, rec.stabilityDays);
+    const factor = 1 + 0.55 * ancWeight * weight;
+    const newStability = Number(Math.min(180, stabilityBefore * factor).toFixed(2));
 
     const prevReviewed = rec.lastReviewedAt ?? now;
     const elapsed = Math.max(0, now - prevReviewed);
-    const refreshFraction = (depth === 1 ? 0.65 : 0.4) * weight;
+    const refreshFraction = Math.min(0.85, 0.9 * ancWeight * weight);
     const nextLastReviewedAt =
       elapsed > 0 ? Math.round(prevReviewed + elapsed * refreshFraction) : now;
     const computedDue = dueAtFromStability(nextLastReviewedAt, newStability);
     const currentDue = rec.dueAt ?? now;
+    const nextDue = Math.max(currentDue, computedDue);
 
-    next[ancId] = {
+    const updatedRec: NodeMastery = {
       ...rec,
       stabilityDays: newStability,
       lastReviewedAt: nextLastReviewedAt,
-      dueAt: Math.max(currentDue, computedDue),
+      dueAt: nextDue,
       updatedAt: now,
     };
+    const rAfter = retrievability(updatedRec, now);
+    const clearedFromDue =
+      wasDueBefore &&
+      !rec.needsRepair &&
+      nextDue > now &&
+      rAfter >= REVIEW_RETRIEVABILITY_FLOOR;
+
+    next[ancId] = updatedRec;
     creditedNodeIds.push(ancId);
+    fireDetails.push({
+      nodeId: ancId,
+      title: getNode(ancId)?.shortTitle ?? ancId,
+      weight: ancWeight,
+      stabilityBefore: Number(stabilityBefore.toFixed(1)),
+      stabilityAfter: Number(newStability.toFixed(1)),
+      deltaDays: Number((newStability - stabilityBefore).toFixed(1)),
+      wasDueBefore,
+      clearedFromDue,
+      savedReviewMinutes: clearedFromDue
+        ? REVIEW_MINUTES_PER_NODE
+        : Number((REVIEW_MINUTES_PER_NODE * Math.min(0.8, ancWeight * weight)).toFixed(1)),
+    });
   }
 
-  return { mastery: next, creditedNodeIds };
+  return { mastery: next, creditedNodeIds, fireDetails };
 }
 
 export interface AttemptOutcome {
@@ -111,8 +203,11 @@ export interface AttemptOutcome {
   fluency: FluencyBand;
   xpEarned: number;
   fireCreditedNodeIds: string[];
+  fireDetails: FireCreditDetail[];
   /** Direct prerequisites pulled due after an unassisted lapse. Empty otherwise. */
   rescuedNodeIds: string[];
+  /** True when an unassisted Fresh Twin solve earned the +4 XP Recovery reclaim bonus. */
+  reclaimed?: boolean;
 }
 
 export function recordAttempt(
@@ -127,6 +222,12 @@ export function recordAttempt(
     assisted?: boolean;
     /** Weight for multi-question single-node reviews (e.g. 1/3) so stability doesn't explode 13.8x in 45s. */
     reviewWeight?: number;
+    /** Protect KP stage floor (0 / 35 / 75) on an unassisted lesson miss. */
+    softFloor?: boolean;
+    /** Award +4 XP Recovery bonus when reclaiming a missed problem via an unassisted Fresh Twin. */
+    reclaimBonus?: boolean;
+    /** Optional Flow Combo XP bonus calibrated from unassisted streak multiplier. */
+    flowBonusXp?: number;
   },
 ): AttemptOutcome {
   const now = params.now ?? Date.now();
@@ -203,7 +304,8 @@ export function recordAttempt(
       stabilityDays = 1;
       masteryScore = 80;
     } else {
-      masteryScore = Math.max(0, masteryScore - 15);
+      const floor = params.softFloor && !assisted ? softFloorForScore(masteryScore) : 0;
+      masteryScore = Math.max(floor, masteryScore - 15);
     }
   }
 
@@ -255,10 +357,12 @@ export function recordAttempt(
   };
 
   let fireCreditedNodeIds: string[] = [];
+  let fireDetails: FireCreditDetail[] = [];
   if (params.correct && !assisted && (newlyMastered || wasMastered)) {
     const fire = applyFireCredit(nextMastery, nodeId, now, reviewWeight);
     nextMastery = fire.mastery;
     fireCreditedNodeIds = fire.creditedNodeIds;
+    fireDetails = fire.fireDetails;
   }
 
   // Unassisted lapse: pull fresh direct prerequisites due without dropping mastery.
@@ -287,6 +391,7 @@ export function recordAttempt(
     }
   }
 
+  const reclaimed = Boolean(params.correct && !assisted && params.reclaimBonus);
   let xpEarned = 0;
   if (params.correct) {
     if (assisted) {
@@ -296,6 +401,12 @@ export function recordAttempt(
       if (fluency === "fast") xpEarned += 1;
       if (newlyMastered && !prev.everMastered) {
         xpEarned += nodeDef?.xpValue ?? 15;
+      }
+      if (reclaimed) {
+        xpEarned += RECLAIM_RECOVERY_XP;
+      }
+      if (params.flowBonusXp && params.flowBonusXp > 0) {
+        xpEarned += Math.min(6, Math.round(params.flowBonusXp));
       }
     }
   }
@@ -330,6 +441,8 @@ export function recordAttempt(
     fluency,
     xpEarned,
     fireCreditedNodeIds,
+    fireDetails,
     rescuedNodeIds,
+    ...(reclaimed ? { reclaimed: true } : {}),
   };
 }

@@ -1259,10 +1259,9 @@ describe("mentor mistake diagnosis", () => {
       const ans = problem.answer;
       expect(problem.formatConstraint).toBe("evaluated-integer");
       expect(describeExpectedFormat(problem)).toBe("Format: evaluated number");
-      expect(problem.mistakePatterns?.map((item) => item.id)).toEqual([
-        "expression-left-unevaluated",
-        pemdas.id,
-      ]);
+      const ids = problem.mistakePatterns?.map((item) => item.id) ?? [];
+      expect(ids[0]).toBe("expression-left-unevaluated");
+      expect(ids).toContain(pemdas.id);
       for (const accepted of [ans, `(${ans})`]) {
         expect(
           checkMathAnswer(accepted, ans, problem.acceptableAnswers, problem.formatConstraint),
@@ -2740,7 +2739,10 @@ describe("mentor mistake diagnosis", () => {
         const move = Number(match?.[2]);
         return {
           expressions: [`${start}-${move}`],
-          kept: [{ id: "moved-right", answer: String(start + move) }],
+          kept: [
+            { id: "moved-right", answer: String(start + move) },
+            { id: "dropped-negative-sign", answer: String(Math.abs(start - move)) },
+          ],
           currency: false,
         };
       }
