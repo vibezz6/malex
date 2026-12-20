@@ -26,7 +26,15 @@ export type ConceptLabKind =
   | "conics"
   | "taylor-approx"
   | "matrix-transform"
-  | "gradient-field";
+  | "gradient-field"
+  | "complex-plane"
+  | "parametric-polar"
+  | "law-sines-cosines"
+  | "binomial-dist"
+  | "area-volume-integral"
+  | "ode-slope-field"
+  | "infinite-series"
+  | "orthogonality-proj";
 
 const NODE_LAB_MAP: Readonly<Record<string, ConceptLabKind>> = {
   "slope-intercept": "slope",
@@ -66,17 +74,32 @@ const NODE_LAB_MAP: Readonly<Record<string, ConceptLabKind>> = {
   "completing-the-square": "area-tile-factor",
   "stats-probability": "probability-tree",
   "counting-permutations-combinations": "probability-tree",
-  "binomial-probability-theorem": "probability-tree",
   "conditional-probability-bayes": "probability-tree",
-  "expected-value-variance": "probability-tree",
   "conic-sections": "conics",
   "taylor-maclaurin-series": "taylor-approx",
-  "infinite-series-convergence": "taylor-approx",
   "matrix-operations": "matrix-transform",
   "determinants-inverses": "matrix-transform",
   "eigenvalues-transformations": "matrix-transform",
   "diagonalization-matrix-powers": "matrix-transform",
   "partial-derivatives-gradients": "gradient-field",
+  // Wave 6B Interactive Concept Labs (Tiers 7–10)
+  "complex-numbers": "complex-plane",
+  "parametric-polar-curves": "parametric-polar",
+  "vectors-polar-intro": "parametric-polar",
+  "law-of-sines-cosines": "law-sines-cosines",
+  "angles-triangles": "law-sines-cosines",
+  "similar-triangles": "law-sines-cosines",
+  "binomial-probability-theorem": "binomial-dist",
+  "expected-value-variance": "binomial-dist",
+  "area-between-curves-volumes": "area-volume-integral",
+  "improper-integrals": "area-volume-integral",
+  "separable-first-order-odes": "ode-slope-field",
+  "mean-value-theorem-curve-sketching": "ode-slope-field",
+  "infinite-series-convergence": "infinite-series",
+  "sequences-series": "infinite-series",
+  "orthogonality-projections": "orthogonality-proj",
+  "vector-spaces-span-basis": "orthogonality-proj",
+  "gaussian-elimination-rref": "orthogonality-proj",
 };
 
 export function getConceptLabKind(nodeId: string): ConceptLabKind | null {

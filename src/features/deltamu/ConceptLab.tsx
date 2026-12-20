@@ -53,6 +53,16 @@ import {
   ProbabilityTreeLab,
   TaylorApproxLab,
 } from "./Wave5ConceptLabs";
+import {
+  AreaVolumeIntegralLab,
+  BinomialDistLab,
+  ComplexPlaneLab,
+  InfiniteSeriesLab,
+  LawSinesCosinesLab,
+  OdeSlopeFieldLab,
+  OrthogonalityProjLab,
+  ParametricPolarLab,
+} from "./Wave6ConceptLabs";
 import { SLOPE_MISSIONS } from "./wave5Labs/slopeMissions";
 import { PARABOLA_MISSIONS } from "./wave5Labs/parabolaMissions";
 import { UNIT_CIRCLE_MISSIONS } from "./wave5Labs/unitCircleMissions";
@@ -132,6 +142,22 @@ export function ConceptLab({ nodeId }: { nodeId: string }) {
       return <MatrixTransformLab nodeId={nodeId} />;
     case "gradient-field":
       return <GradientFieldLab nodeId={nodeId} />;
+    case "complex-plane":
+      return <ComplexPlaneLab nodeId={nodeId} />;
+    case "parametric-polar":
+      return <ParametricPolarLab nodeId={nodeId} />;
+    case "law-sines-cosines":
+      return <LawSinesCosinesLab nodeId={nodeId} />;
+    case "binomial-dist":
+      return <BinomialDistLab nodeId={nodeId} />;
+    case "area-volume-integral":
+      return <AreaVolumeIntegralLab nodeId={nodeId} />;
+    case "ode-slope-field":
+      return <OdeSlopeFieldLab nodeId={nodeId} />;
+    case "infinite-series":
+      return <InfiniteSeriesLab nodeId={nodeId} />;
+    case "orthogonality-proj":
+      return <OrthogonalityProjLab nodeId={nodeId} />;
     default:
       return null;
   }

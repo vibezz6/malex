@@ -18,7 +18,7 @@ import type { MathTier } from "./types";
 const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"] as const;
 const PAGE_SIZE = 6;
 
-/** Curated instruments. Every id is a real Concept Lab node (23 interactive labs). */
+/** Curated instruments. Every id is a real Concept Lab node (31 interactive labs). */
 const LAB_IDS = [
   "integers-negatives",
   "fraction-meaning",
@@ -33,15 +33,23 @@ const LAB_IDS = [
   "quadratic-formula",
   "rational-radical-expressions",
   "exponentials-logarithms",
+  "complex-numbers",
+  "binomial-probability-theorem",
   "unit-circle-radians",
   "function-composition-inverses",
   "conic-sections",
+  "law-of-sines-cosines",
+  "parametric-polar-curves",
   "limits-continuity",
   "derivatives-power-chain",
   "derivative-applications",
   "definite-integrals",
+  "area-between-curves-volumes",
+  "separable-first-order-odes",
+  "infinite-series-convergence",
   "taylor-maclaurin-series",
   "matrix-operations",
+  "orthogonality-projections",
   "partial-derivatives-gradients",
 ] as const;
 
@@ -673,6 +681,117 @@ function LabPreview({ kind, muted = false }: { kind: ConceptLabKind; muted?: boo
           <line x1="110" y1="56" x2="146" y2="56" stroke={ok} strokeWidth="1.5" strokeDasharray="3 2" />
           <circle cx="110" cy="56" r="3.5" fill={ink} />
           <text x="158" y="28" fill={accent} fontSize="8.5" fontFamily={mono}>∇f</text>
+        </>
+      ) : null}
+      {kind === "complex-plane" ? (
+        <>
+          <line x1="24" y1="56" x2="196" y2="56" stroke="var(--hairline)" strokeWidth="1" />
+          <line x1="110" y1="14" x2="110" y2="98" stroke="var(--hairline)" strokeWidth="1" />
+          <line x1="110" y1="56" x2="150" y2="30" stroke={accent} strokeWidth="1.8" />
+          <circle cx="150" cy="30" r="3.2" fill={accent} />
+          <line x1="110" y1="56" x2="132" y2="72" stroke={ok} strokeWidth="1.6" />
+          <circle cx="132" cy="72" r="3" fill={ok} />
+          <line x1="110" y1="56" x2="174" y2="24" stroke={warn} strokeWidth="1.6" strokeDasharray="3 2" />
+          <circle cx="174" cy="24" r="3.2" fill={warn} />
+          <text x="156" y="42" fill={accent} fontSize="8.5" fontFamily={mono}>z₁·z₂</text>
+        </>
+      ) : null}
+      {kind === "parametric-polar" ? (
+        <>
+          <circle cx="110" cy="56" r="34" stroke="var(--hairline)" strokeWidth="1" strokeDasharray="2 3" />
+          <line x1="34" y1="56" x2="186" y2="56" stroke="var(--hairline)" strokeWidth="1" />
+          <line x1="110" y1="14" x2="110" y2="98" stroke="var(--hairline)" strokeWidth="1" />
+          <path d="M110 56 C138 22, 166 44, 144 56 C166 68, 138 90, 110 56 C82 90, 54 68, 76 56 C54 44, 82 22, 110 56" stroke={accent} strokeWidth="1.6" />
+          <circle cx="144" cy="56" r="3" fill={ok} />
+          <text x="154" y="30" fill={accent} fontSize="8.5" fontFamily={mono}>r(θ)</text>
+        </>
+      ) : null}
+      {kind === "law-sines-cosines" ? (
+        <>
+          <polygon points="44,86 164,86 122,26" fill={accent} fillOpacity="0.14" stroke={ink} strokeWidth="1.5" />
+          <line x1="122" y1="26" x2="164" y2="86" stroke={accent} strokeWidth="2" />
+          <text x="104" y="99" fill={ink} fontSize="8.5" fontFamily={mono} textAnchor="middle">a</text>
+          <text x="72" y="54" fill={ink} fontSize="8.5" fontFamily={mono}>b</text>
+          <text x="150" y="54" fill={accent} fontSize="8.5" fontFamily={mono}>c</text>
+          <text x="58" y="80" fill={ok} fontSize="8" fontFamily={mono}>C</text>
+        </>
+      ) : null}
+      {kind === "binomial-dist" ? (
+        <>
+          <line x1="28" y1="88" x2="192" y2="88" stroke={ink} strokeWidth="1.1" />
+          {[
+            [42, 14],
+            [64, 34],
+            [86, 56],
+            [108, 66],
+            [130, 52],
+            [152, 28],
+            [174, 12],
+          ].map(([x, h], idx) => (
+            <rect
+              key={x}
+              x={x - 7}
+              y={88 - h}
+              width="14"
+              height={h}
+              fill={idx === 3 ? accent : ok}
+              fillOpacity={idx === 3 ? 0.5 : 0.22}
+              stroke={idx === 3 ? accent : ok}
+              strokeWidth="1"
+            />
+          ))}
+          <text x="164" y="26" fill={accent} fontSize="8.5" fontFamily={mono}>B(n,p)</text>
+        </>
+      ) : null}
+      {kind === "area-volume-integral" ? (
+        <>
+          <line x1="26" y1="74" x2="194" y2="74" stroke="var(--hairline)" strokeWidth="1" />
+          <line x1="26" y1="90" x2="194" y2="90" stroke={warn} strokeWidth="1.3" strokeDasharray="3 2" />
+          <path d="M40 74 L164 26 Q112 66 40 74 Z" fill={accent} fillOpacity="0.22" stroke={accent} strokeWidth="1.5" />
+          <text x="166" y="86" fill={warn} fontSize="8" fontFamily={mono}>axis</text>
+          <text x="148" y="42" fill={accent} fontSize="8.5" fontFamily={mono}>∫(R²-r²)</text>
+        </>
+      ) : null}
+      {kind === "ode-slope-field" ? (
+        <>
+          {[44, 76, 108, 140, 172].map((x) =>
+            [30, 54, 78].map((y) => (
+              <line key={`${x}-${y}`} x1={x - 6} y1={y + 4} x2={x + 6} y2={y - 4} stroke="var(--muted)" strokeWidth="1.1" />
+            )),
+          )}
+          <path d="M36 86 Q108 70 182 22" stroke={accent} strokeWidth="2" />
+          <circle cx="108" cy="60" r="3.4" fill={ok} />
+          <text x="150" y="92" fill={accent} fontSize="8.5" fontFamily={mono}>dy/dx</text>
+        </>
+      ) : null}
+      {kind === "infinite-series" ? (
+        <>
+          <line x1="28" y1="88" x2="192" y2="88" stroke={ink} strokeWidth="1.1" />
+          <line x1="28" y1="30" x2="192" y2="30" stroke={ok} strokeWidth="1.2" strokeDasharray="3 2" />
+          <path d="M38 72 L66 52 L94 42 L122 36 L150 33 L178 31.5" stroke={accent} strokeWidth="1.75" />
+          {[
+            [38, 72],
+            [66, 52],
+            [94, 42],
+            [122, 36],
+            [150, 33],
+            [178, 31.5],
+          ].map(([x, y]) => (
+            <circle key={x} cx={x} cy={y} r="2.6" fill={accent} />
+          ))}
+          <text x="164" y="24" fill={ok} fontSize="8.5" fontFamily={mono}>Σ aₙ</text>
+        </>
+      ) : null}
+      {kind === "orthogonality-proj" ? (
+        <>
+          <line x1="26" y1="86" x2="194" y2="86" stroke="var(--hairline)" strokeWidth="1" />
+          <line x1="56" y1="16" x2="56" y2="96" stroke="var(--hairline)" strokeWidth="1" />
+          <line x1="56" y1="86" x2="178" y2="66" stroke="var(--muted)" strokeWidth="1.6" />
+          <line x1="56" y1="86" x2="146" y2="71" stroke={accent} strokeWidth="2.2" />
+          <line x1="146" y1="71" x2="136" y2="24" stroke={ok} strokeWidth="1.6" strokeDasharray="3 2" />
+          <line x1="56" y1="86" x2="136" y2="24" stroke={ink} strokeWidth="1.7" />
+          <circle cx="136" cy="24" r="3" fill={ink} />
+          <text x="148" y="34" fill={ok} fontSize="8.5" fontFamily={mono}>u⊥</text>
         </>
       ) : null}
     </svg>

@@ -105,7 +105,7 @@ describe("Lab Missions & Concept Lab Discovery Loop", () => {
     });
   });
 
-  it("surfaces per-lab X/3 Missions badges and total X / 69 Missions on ConceptLabsGalleryClient", async () => {
+  it("surfaces per-lab X/3 Missions badges and total X / 93 Missions on ConceptLabsGalleryClient", async () => {
     const base = createInitialState(1000);
     const banked = bankLabMissionXp(base, {
       missionId: "number-line-warm-up",
@@ -121,7 +121,7 @@ describe("Lab Missions & Concept Lab Discovery Loop", () => {
     render(<ConceptLabsGalleryClient />);
 
     await waitFor(() => {
-      expect(screen.getByTestId("labs-missions-total").textContent).toBe("2 / 69 Missions");
+      expect(screen.getByTestId("labs-missions-total").textContent).toBe("2 / 93 Missions");
     });
     expect(screen.getByTestId("lab-mission-badge-integers-negatives").textContent).toBe(
       "2/3 Missions",
