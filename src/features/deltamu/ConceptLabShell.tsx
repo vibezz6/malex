@@ -1,9 +1,24 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { RotateCcw } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ArrowRight, CheckCircle2, Lightbulb, RotateCcw, Sparkles } from "lucide-react";
+import { MathText } from "@/features/stem/desk/StemMath";
+import { useOptionalDeltaMuContext } from "./DeltaMuContext";
+import {
+  bankLabMissionXp,
+  LAB_MISSION_DEFAULT_XP,
+  labMissionBadgeKey,
+  labMissionEventId,
+  readCompletedLabMissionIds,
+  writeCompletedLabMissionIds,
+  type LabMission,
+} from "./labMission";
+import { playMasteryArpeggio } from "./soundEngine";
+import { readLocalDeltaMuState, writeLocalDeltaMuState } from "./storage";
 
-interface ConceptLabShellProps {
+export type { LabMission };
+
+interface ConceptLabShellProps<P = unknown> {
   title: string;
   statusText: string;
   statusTone?: "neutral" | "accent" | "ok" | "warn";
@@ -11,6 +26,16 @@ interface ConceptLabShellProps {
   visual: ReactNode;
   controls: ReactNode;
   readout: ReactNode;
+  /** Optional Wave 5 playable 30s missions for this lab. */
+  missions?: readonly LabMission<P>[];
+  /** Live lab parameters checked against active mission win condition. */
+  params?: P;
+  /** Applies a mission's starting parameters back into the host lab controls. */
+  onApplyParams?: (next: P) => void;
+  /** Optional anchor DeltaMu nodeId used when logging +15 Intuition XP events. */
+  missionNodeId?: string;
+  /** Optional callback fired when a mission transitions to solved. */
+  onMissionComplete?: (mission: LabMission<P>, xpAwarded: number) => void;
 }
 
 const TONE_CLASS: Record<NonNullable<ConceptLabShellProps["statusTone"]>, string> = {
@@ -20,11 +45,17 @@ const TONE_CLASS: Record<NonNullable<ConceptLabShellProps["statusTone"]>, string
   warn: "text-[var(--warn)]",
 };
 
+const MISSION_DIFFICULTY_LABEL: Record<1 | 2 | 3, string> = {
+  1: "Warm-up",
+  2: "Target",
+  3: "Mastery",
+};
+
 /**
  * Whisper-Clean Atelier container for DeltaMu's interactive Concept Labs.
  * Uses only semantic CSS variables and collapses cleanly down to 375px.
  */
-export function ConceptLabShell({
+export function ConceptLabShell<P = unknown>({
   title,
   statusText,
   statusTone = "neutral",
@@ -32,7 +63,106 @@ export function ConceptLabShell({
   visual,
   controls,
   readout,
-}: ConceptLabShellProps) {
+  missions,
+  params,
+  onApplyParams,
+  missionNodeId,
+  onMissionComplete,
+}: ConceptLabShellProps<P>) {
+  const deltaMuCtx = useOptionalDeltaMuContext();
+  const hasMissions = Boolean(missions && missions.length > 0 && params !== undefined);
+  const [activeMissionIdx, setActiveMissionIdx] = useState(0);
+  const [showMissionHint, setShowMissionHint] = useState(false);
+  const [completedIds, setCompletedIds] = useState<string[]>([]);
+  const [justAwardedId, setJustAwardedId] = useState<string | null>(null);
+  const lastWinKeyRef = useRef<string | null>(null);
+
+  const activeMission = hasMissions
+    ? missions![Math.min(activeMissionIdx, missions!.length - 1)]
+    : undefined;
+
+  useEffect(() => {
+    if (!hasMissions) return;
+    const stored = readCompletedLabMissionIds();
+    const fromState = new Set(stored);
+    if (deltaMuCtx?.state) {
+      for (const m of missions!) {
+        const evId = labMissionEventId(m.id);
+        const badgeKey = labMissionBadgeKey(m.id);
+        if (
+          deltaMuCtx.state.earnedBadges?.[badgeKey] ||
+          deltaMuCtx.state.events.some((ev) => ev.id === evId)
+        ) {
+          fromState.add(m.id);
+        }
+      }
+    }
+    setCompletedIds(Array.from(fromState));
+  }, [deltaMuCtx?.state, hasMissions, missions]);
+
+  const isLiveWin =
+    activeMission !== undefined && params !== undefined
+      ? Boolean(activeMission.checkWin(params))
+      : false;
+  const isCompleted = activeMission ? completedIds.includes(activeMission.id) || isLiveWin : false;
+
+  useEffect(() => {
+    if (!activeMission || !isLiveWin) {
+      lastWinKeyRef.current = null;
+      return;
+    }
+    if (lastWinKeyRef.current === activeMission.id) return;
+    lastWinKeyRef.current = activeMission.id;
+
+    const alreadyRecorded = completedIds.includes(activeMission.id);
+    if (!alreadyRecorded) {
+      const nextIds = Array.from(new Set([...completedIds, activeMission.id]));
+      setCompletedIds(nextIds);
+      writeCompletedLabMissionIds(nextIds);
+    }
+
+    const baseState = deltaMuCtx?.state ?? readLocalDeltaMuState();
+    const banked = bankLabMissionXp(baseState, {
+      missionId: activeMission.id,
+      nodeId: missionNodeId,
+      xpBonus: activeMission.xpBonus ?? LAB_MISSION_DEFAULT_XP,
+    });
+
+    if (banked.awarded) {
+      if (deltaMuCtx) {
+        deltaMuCtx.commitState(banked.state, banked.event ? [banked.event] : []);
+      } else {
+        writeLocalDeltaMuState(banked.state);
+      }
+      setJustAwardedId(activeMission.id);
+    }
+
+    playMasteryArpeggio();
+    onMissionComplete?.(activeMission, banked.xpAwarded);
+  }, [
+    activeMission,
+    completedIds,
+    deltaMuCtx,
+    isLiveWin,
+    missionNodeId,
+    onMissionComplete,
+  ]);
+
+  const selectMission = (idx: number) => {
+    if (!missions || idx < 0 || idx >= missions.length) return;
+    setActiveMissionIdx(idx);
+    setShowMissionHint(false);
+    setJustAwardedId(null);
+    lastWinKeyRef.current = null;
+    const chosen = missions[idx];
+    if (chosen && onApplyParams) {
+      onApplyParams(chosen.initialParams);
+    }
+  };
+
+  const nextMissionIdx =
+    missions && activeMissionIdx + 1 < missions.length ? activeMissionIdx + 1 : null;
+
   return (
     <div
       role="region"
@@ -63,6 +193,129 @@ export function ConceptLabShell({
           </button>
         </div>
       </div>
+
+      {activeMission && missions ? (
+        <div
+          role="region"
+          aria-label="Playable lab mission"
+          className={[
+            "mt-3.5 min-w-0 max-w-full rounded-[var(--radius)] border p-3.5 transition-colors",
+            isCompleted
+              ? "border-[color-mix(in_srgb,var(--ok)_40%,var(--hairline))] bg-[color-mix(in_srgb,var(--ok)_6%,var(--surface-2))]"
+              : "border-[color-mix(in_srgb,var(--accent)_30%,var(--hairline))] bg-[var(--surface-2)]",
+          ].join(" ")}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--accent-text)]">
+                <Sparkles className="h-3 w-3 shrink-0" aria-hidden />
+                <span>30s Mission</span>
+              </span>
+              {missions.map((m, idx) => {
+                const solved = completedIds.includes(m.id);
+                const selected = idx === activeMissionIdx;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => selectMission(idx)}
+                    className={[
+                      "inline-flex min-h-8 items-center gap-1 rounded-[var(--radius)] border px-2 py-0.5 font-mono text-[11px] font-medium transition-colors",
+                      selected
+                        ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]"
+                        : "border-[var(--hairline)] bg-[var(--surface)] text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--ink)]",
+                    ].join(" ")}
+                  >
+                    {solved ? (
+                      <CheckCircle2 className="h-3 w-3 text-[var(--ok)]" aria-hidden />
+                    ) : null}
+                    <span>
+                      M{m.difficulty} · {MISSION_DIFFICULTY_LABEL[m.difficulty]}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <span
+              className={[
+                "tabular inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold",
+                isCompleted
+                  ? "border-[color-mix(in_srgb,var(--ok)_35%,var(--hairline))] bg-[var(--surface)] text-[var(--ok)]"
+                  : "border-[var(--hairline)] bg-[var(--surface)] text-[var(--muted)]",
+              ].join(" ")}
+            >
+              {isCompleted
+                ? justAwardedId === activeMission.id
+                  ? `+${activeMission.xpBonus} Intuition XP banked`
+                  : `Solved · +${activeMission.xpBonus} Intuition XP`
+                : `+${activeMission.xpBonus} Intuition XP`}
+            </span>
+          </div>
+
+          <p className="mt-2 text-xs font-semibold text-[var(--ink)]">
+            <MathText text={activeMission.title} />
+          </p>
+          <p className="mt-0.5 text-xs leading-relaxed text-[var(--ink)]">
+            <MathText text={activeMission.prompt} />
+          </p>
+
+          <div className="mt-2.5 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowMissionHint((open) => !open)}
+              className="inline-flex min-h-8 items-center gap-1 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)]"
+            >
+              <Lightbulb className="h-3 w-3" aria-hidden />
+              <span>{showMissionHint ? "Hide hint" : "Hint"}</span>
+            </button>
+            {onApplyParams ? (
+              <button
+                type="button"
+                onClick={() => {
+                  lastWinKeyRef.current = null;
+                  onApplyParams(activeMission.initialParams);
+                }}
+                className="inline-flex min-h-8 items-center gap-1 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)]"
+              >
+                <span>Load mission start</span>
+              </button>
+            ) : null}
+          </div>
+
+          {showMissionHint ? (
+            <p className="mt-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 py-2 text-xs leading-relaxed text-[var(--muted)]">
+              <MathText text={activeMission.hint} />
+            </p>
+          ) : null}
+
+          {isCompleted ? (
+            <div
+              role="status"
+              aria-label="Mission insight bridge"
+              className="mt-2.5 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--ok)_35%,var(--hairline))] bg-[var(--surface)] p-3"
+            >
+              <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--ok)]">
+                Insight Bridge
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-[var(--ink)]">
+                <MathText text={activeMission.insightBridge} />
+              </p>
+              {nextMissionIdx !== null ? (
+                <button
+                  type="button"
+                  onClick={() => selectMission(nextMissionIdx)}
+                  className="mt-2.5 inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius)] bg-[var(--accent)] px-3 text-xs font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)]"
+                >
+                  <span>Next Mission</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
 
       <div className="mt-4 grid min-w-0 gap-4 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] md:items-start">
         <div className="min-w-0 max-w-full overflow-hidden rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-3">

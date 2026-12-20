@@ -1441,6 +1441,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
             onTabChange={setWorkbenchTab}
             onUseAnswer={applyStepAnswer}
             reference={node}
+            labNodeId={node.id}
           />
         }
         onClose={() => setScratchpadOpen(false)}
@@ -1587,6 +1588,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
             onTabChange={setWorkbenchTab}
             onUseAnswer={applyStepAnswer}
             reference={node}
+            labNodeId={node.id}
           />
         }
         onClose={() => setScratchpadOpen(false)}
@@ -2088,6 +2090,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
           onTabChange={setWorkbenchTab}
           onUseAnswer={applyStepAnswer}
           reference={isQuiz ? undefined : activeNode}
+          labNodeId={isQuiz ? null : (activeNode?.id ?? null)}
           graphPreset={isQuiz ? undefined : problem.graphPreset}
           copilot={
             canUseCopilot && activeNode

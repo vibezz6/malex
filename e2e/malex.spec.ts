@@ -154,6 +154,15 @@ test.describe("Malex core UI", () => {
     await expect(copilotPanel.getByRole("button", { name: /Pinned to Codex/i })).toBeVisible();
     await expect(page.getByLabel("Pinned Codex Aha recall")).toBeVisible();
 
+    // Workbench Lab tab embeds the interactive Concept Lab in lessons
+    const labTab = page.getByRole("tab", { name: "Lab" });
+    await expect(labTab).toBeEnabled();
+    await labTab.click();
+    await expect(page.getByRole("region", { name: /Interactive lab:/i })).toBeVisible({
+      timeout: 10_000,
+    });
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+
     await page.goto("/session/quiz");
     await expect(page.getByRole("button", { name: "Open Co-Pilot" })).toHaveCount(0);
     const scratchBtn = page.getByRole("button", { name: "Scratchpad" });
@@ -162,6 +171,7 @@ test.describe("Malex core UI", () => {
       await scratchBtn.click();
     }
     await expect(page.getByRole("tab", { name: "Co-Pilot" })).toBeDisabled();
+    await expect(page.getByRole("tab", { name: "Lab" })).toBeDisabled();
     await expect(page.locator(".katex-error")).toHaveCount(0);
     expect(pageErrors).toEqual([]);
   });

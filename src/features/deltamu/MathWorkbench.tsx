@@ -8,6 +8,8 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
+import { ConceptLab } from "./ConceptLab";
+import { hasConceptLab } from "./conceptLabMath";
 import { CopilotPad, type CopilotSessionContext } from "./CopilotPad";
 import { ReferencePad } from "./ReferencePad";
 import { StepsPad } from "./StepsPad";
@@ -494,6 +496,7 @@ export function MathWorkbench({
   onTabChange,
   onUseAnswer,
   reference = null,
+  labNodeId,
   graphPreset,
   copilot = null,
   onCopilotAssist,
@@ -507,22 +510,27 @@ export function MathWorkbench({
   onTabChange: (tab: WorkbenchTab) => void;
   onUseAnswer?: (value: string) => void;
   reference?: KnowledgeNode | null;
+  /** Topic nodeId for the interactive Concept Lab tab (defaults to `reference?.id`). Locked in examMode. */
+  labNodeId?: string | null;
   graphPreset?: GeneratedProblem["graphPreset"];
   copilot?: CopilotSessionContext | null;
   onCopilotAssist?: (tier: CopilotHintTier) => void;
   onCodexPin?: (pinText: string, pinKey: string) => void;
-  /** When true (timed quizzes / diagnostic), keep blank scratch paper open and lock solver/reference/copilot tabs. */
+  /** When true (timed quizzes / diagnostic), keep blank scratch paper open and lock solver/reference/lab/copilot tabs. */
   examMode?: boolean;
 }) {
+  const resolvedLabNodeId = labNodeId !== undefined ? labNodeId : (reference?.id ?? null);
   const referenceAvailable = Boolean(reference) && !examMode;
+  const labAvailable = Boolean(resolvedLabNodeId && hasConceptLab(resolvedLabNodeId)) && !examMode;
   const copilotAvailable = Boolean(copilot) && !examMode;
   const displayedTab = examMode
     ? "draw"
-    : resolveWorkbenchTab(tab, referenceAvailable, copilotAvailable);
+    : resolveWorkbenchTab(tab, referenceAvailable, copilotAvailable, labAvailable);
   const tabs: { id: WorkbenchTab; label: string; name: string; disabled: boolean }[] = [
     { id: "draw", label: "Draw", name: "Draw", disabled: false },
     { id: "tools", label: "Calculator", name: "Tools", disabled: examMode },
     { id: "reference", label: "Reference", name: "Reference", disabled: !referenceAvailable },
+    { id: "lab", label: "Lab", name: "Lab", disabled: !labAvailable },
     { id: "steps", label: "Steps", name: "Steps", disabled: examMode },
     { id: "copilot", label: "Co-Pilot", name: "Co-Pilot", disabled: !copilotAvailable },
   ];
@@ -577,6 +585,16 @@ export function MathWorkbench({
         {reference ? (
           <div className="max-h-[min(70vh,40rem)] min-w-0 max-w-full overflow-y-auto overflow-x-hidden">
             <ReferencePad node={reference} />
+          </div>
+        ) : null}
+      </div>
+      <div
+        hidden={displayedTab !== "lab"}
+        className="mt-3.5 min-w-0 max-w-full overflow-x-hidden"
+      >
+        {labAvailable && resolvedLabNodeId ? (
+          <div className="max-h-[min(72vh,44rem)] min-w-0 max-w-full overflow-y-auto overflow-x-hidden">
+            <ConceptLab key={resolvedLabNodeId} nodeId={resolvedLabNodeId} />
           </div>
         ) : null}
       </div>
