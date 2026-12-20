@@ -1000,6 +1000,7 @@ export function createDepthGenerators(
         const [l, w, h] = pick(rng, prisms);
         const volume = l * w * h;
         const sa = 2 * (l * w + l * h + w * h);
+        const edgeSum = l + w + h === l * w ? 2 * (l + w + h) : l + w + h;
         const answer = String(volume);
         return attachMentor(
           "prism-volume",
@@ -1007,7 +1008,7 @@ export function createDepthGenerators(
             prompt: `A rectangular prism is $${l}$ by $${w}$ by $${h}$. What is its volume?`,
             answer,
             acceptableAnswers: [answer],
-            choices: makeChoices(rng, answer, [String(sa), String(l * w), String(l + w + h), String(volume + l)]),
+            choices: makeChoices(rng, answer, [String(sa), String(l * w), String(edgeSum), String(volume + l)]),
             hint: "Volume $= \\text{length} \\times \\text{width} \\times \\text{height}$.",
             steps: [
               `$V = ${l} \\times ${w} \\times ${h}$.`,
@@ -1040,7 +1041,8 @@ export function createDepthGenerators(
         ];
         const [l, w, h] = pick(rng, prisms);
         const volume = l * w * h;
-        const sa = 2 * (l * w + l * h + w * h);
+        const halfSa = l * w + l * h + w * h;
+        const sa = 2 * halfSa;
         const answer = String(sa);
         return attachMentor(
           "prism-surface-area",
@@ -1048,7 +1050,7 @@ export function createDepthGenerators(
             prompt: `A rectangular prism is $${l}$ by $${w}$ by $${h}$. What is its surface area?`,
             answer,
             acceptableAnswers: [answer],
-            choices: makeChoices(rng, answer, [String(volume), String(l * w), String(2 * l * w), String(l + w + h)]),
+            choices: makeChoices(rng, answer, [String(volume), String(l * w), String(2 * l * w), String(halfSa)]),
             hint: "Add the three different faces, then double, because each face has a match.",
             steps: [
               `Faces: $${l}\\times${w} = ${l * w}$, $${l}\\times${h} = ${l * h}$, $${w}\\times${h} = ${w * h}$.`,
@@ -1070,6 +1072,12 @@ export function createDepthGenerators(
               answer: String(l * w),
               diagnosis: `That is the area of only one face. A rectangular prism has three pairs of faces, so each pair is doubled and the three pairs are added.`,
             },
+            {
+              id: "surface-forgot-to-double",
+              answer: String(halfSa),
+              diagnosis:
+                "Only three faces were added without doubling them. A rectangular prism has two matching copies of each face, so double the sum of the three face areas.",
+            },
           ],
         );
       }
@@ -1078,7 +1086,10 @@ export function createDepthGenerators(
       const vol = Number((3.14 * r * r * h).toFixed(2));
       const base = Number((3.14 * r * r).toFixed(2));
       const lateral = Number((2 * 3.14 * r * h).toFixed(2));
+      const forgotSquare = Number((3.14 * r * h).toFixed(2));
+      const lateralOrSlip = lateral === base ? forgotSquare : lateral;
       const diam = Number((3.14 * (2 * r) * (2 * r) * h).toFixed(2));
+      const volPlusBase = Number((3.14 * r * r * (h + 1)).toFixed(2));
       const answer = String(vol);
       return attachMentor(
         "cylinder-volume",
@@ -1086,7 +1097,7 @@ export function createDepthGenerators(
           prompt: `A cylinder has radius $${r}$ and height $${h}$. What is its volume? Use $\\pi \\approx 3.14$.`,
           answer,
           acceptableAnswers: [answer],
-          choices: makeChoices(rng, answer, [String(base), String(lateral), String(diam)]),
+          choices: makeChoices(rng, answer, [String(base), String(lateralOrSlip), String(diam), String(volPlusBase)]),
           hint: "Volume $= \\pi r^2 h$. Square the radius, then multiply by $3.14$ and by the height.",
           steps: [
             `$r^2 = ${r * r}$.`,
@@ -1187,7 +1198,7 @@ export function createDepthGenerators(
           prompt: `In a $30^\\circ$-$60^\\circ$-$90^\\circ$ triangle, the side opposite $30^\\circ$ is $${short}$. How long is the hypotenuse?`,
           answer,
           acceptableAnswers: [answer],
-          choices: makeChoices(rng, answer, [String(short), String(short * 3), String(short + 1), String(hyp + short)]),
+          choices: makeChoices(rng, answer, [String(short), String(short * 3), String(short + 1), String(hyp + 1)]),
           hint: "In a $30^\\circ$-$60^\\circ$-$90^\\circ$ triangle, the hypotenuse is twice the side opposite $30^\\circ$.",
           steps: [
             `The side opposite $30^\\circ$ is the short leg.`,

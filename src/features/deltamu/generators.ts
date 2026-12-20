@@ -77,20 +77,23 @@ function formatFrac(num: number, den: number): string {
 }
 
 function linearTerm(coeff: number): string {
+  if (coeff === 0) return "";
   if (coeff === 1) return "x";
   if (coeff === -1) return "-x";
   return `${coeff}x`;
 }
 
-function formatLinear(coeff: number, constant: number): string {
+export function formatLinear(coeff: number, constant: number): string {
+  if (coeff === 0) return String(constant);
   const term = linearTerm(coeff);
   if (constant === 0) return term;
   return `${term} ${constant > 0 ? "+" : "-"} ${Math.abs(constant)}`;
 }
 
 /** Integer quotient when it divides evenly, otherwise a simplified fraction. */
-function formatQuotient(num: number, den: number): string {
-  if (den === 0 || num === 0) return "0";
+export function formatQuotient(num: number, den: number): string {
+  if (den === 0) throw new RangeError("Division by zero in formatQuotient");
+  if (num === 0) return "0";
   if (num % den === 0) return String(num / den);
   return formatFrac(num, den);
 }
@@ -117,7 +120,7 @@ function attachMentor(
   };
 }
 
-function makeChoices(rng: () => number, answer: string, distractors: string[]): string[] {
+export function makeChoices(rng: () => number, answer: string, distractors: string[]): string[] {
   const seen = new Set<string>([answer]);
   const pool: string[] = [answer];
   for (const d of distractors) {
@@ -150,7 +153,9 @@ function makeChoices(rng: () => number, answer: string, distractors: string[]): 
     } else if (linMatch) {
       const a = linMatch[1] ? Number(linMatch[1]) : linMatch[2] === "-" ? -1 : 1;
       const b = linMatch[4] ? (linMatch[3] === "-" ? -Number(linMatch[4]) : Number(linMatch[4])) : 0;
-      cand = formatLinear(a + (pad % 2 === 0 ? 1 : 0), b + pad);
+      const rawNextA = a + (pad % 2 === 0 ? 1 : 0);
+      const nextA = rawNextA === 0 ? (a < 0 ? -2 : 2) : rawNextA;
+      cand = formatLinear(nextA, b + pad);
     } else {
       cand = `${answer} · alt ${pad}`;
     }

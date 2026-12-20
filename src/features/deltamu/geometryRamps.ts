@@ -157,13 +157,15 @@ export function createGeometryRamps(tools: GeometryTools): Record<string, Geomet
     const radius = randInt(rng, 2, 9);
     const diameter = radius * 2;
     const ans = String(diameter);
+    const squaredOrAlt = radius === 2 ? diameter + 1 : radius * radius;
+    const third = radius === 3 ? diameter + 2 : diameter + radius;
     return attachMentor(
       "circle-diameter",
       {
         prompt: `A circle has radius $${radius}$. What is its diameter?`,
         answer: ans,
         acceptableAnswers: [ans],
-        choices: makeChoices(rng, ans, [String(radius), String(radius * radius), String(diameter + radius)]),
+        choices: makeChoices(rng, ans, [String(radius), String(squaredOrAlt), String(third)]),
         hint: "Diameter is twice the radius.",
         steps: [
           `Diameter $= 2 \\times$ radius.`,
@@ -180,6 +182,16 @@ export function createGeometryRamps(tools: GeometryTools): Record<string, Geomet
           diagnosis:
             "The radius was copied. The diameter reaches across the circle, so it is twice the radius.",
         },
+        ...(radius >= 3
+          ? [
+              {
+                id: "squared-the-radius",
+                answer: String(radius * radius),
+                diagnosis:
+                  "The radius was squared instead of doubled. Squaring belongs to area, while the diameter is twice the radius.",
+              },
+            ]
+          : []),
       ],
     );
   }
@@ -247,6 +259,12 @@ export function createGeometryRamps(tools: GeometryTools): Record<string, Geomet
           id: "used-the-supplement",
           answer: String(180 - given),
           diagnosis: `The angle was subtracted from $180^\\circ$, which gives the supplement. A complement subtracts the given angle from $90^\\circ$ instead.`,
+        },
+        {
+          id: "copied-the-given-angle",
+          answer: String(given),
+          diagnosis:
+            "The given angle was copied instead of finding its complement. Complementary angles form a right angle, so subtract the given measure from a right angle.",
         },
       ],
     );
