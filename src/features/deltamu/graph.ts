@@ -6,6 +6,7 @@ import {
   type MathTier,
   type NodeMastery,
 } from "./types";
+import { WAVE4_KNOWLEDGE_NODES } from "./wave4Nodes.generated";
 
 export const TIER_LABELS: Record<MathTier, { title: string; subtitle: string }> = {
   1: { title: "Tier 1 · Foundations", subtitle: "Whole numbers, order of operations, factors, negatives" },
@@ -2708,6 +2709,7 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
       },
     ],
   },
+  ...WAVE4_KNOWLEDGE_NODES,
 ] as const;
 
 const NODE_MAP = new Map<string, KnowledgeNode>(

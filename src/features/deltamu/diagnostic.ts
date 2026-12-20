@@ -35,12 +35,12 @@ const TIER_SEED_ORDER: Record<MathTier, string[]> = {
   2: ["fraction-add-sub", "decimal-place-ops", "signed-arithmetic", "fraction-meaning", "fraction-mul-div", "fractions-decimals-conv"],
   3: ["percent-basics", "ratios-rates", "proportions", "percent-change", "word-problem-modeling"],
   4: ["algebra-expressions", "like-terms-distributive", "exponents-roots", "integer-exponents", "scientific-notation"],
-  5: ["two-step-equations", "one-step-equations", "slope-intercept", "multi-step-equations", "linear-inequalities", "linear-systems", "factoring-quadratics", "graphing-lines", "graphing-systems"],
-  6: ["perimeter-area", "angles-triangles", "stats-probability", "circles", "pythagorean-theorem", "distance-midpoint", "parallel-transversals", "right-triangle-trig", "similar-triangles", "surface-area-volume"],
-  7: ["quadratic-formula", "polynomial-operations", "exponentials-logarithms", "rational-radical-expressions", "complex-numbers", "sequences-series"],
-  8: ["unit-circle-radians", "trig-identities-equations", "function-composition-inverses", "vectors-polar-intro", "domain-range-asymptotes"],
-  9: ["derivatives-power-chain", "product-quotient-rules", "implicit-logarithmic-diff", "lhopital-indeterminate-limits", "limits-continuity", "derivative-applications", "definite-integrals", "u-substitution-integrals", "related-rates-optimization"],
-  10: ["determinants-inverses", "matrix-operations", "eigenvalues-transformations"],
+  5: ["two-step-equations", "one-step-equations", "slope-intercept", "multi-step-equations", "linear-inequalities", "linear-systems", "factoring-quadratics", "graphing-lines", "graphing-systems", "absolute-value-equations"],
+  6: ["perimeter-area", "angles-triangles", "stats-probability", "circles", "pythagorean-theorem", "distance-midpoint", "parallel-transversals", "right-triangle-trig", "similar-triangles", "surface-area-volume", "counting-permutations-combinations"],
+  7: ["quadratic-formula", "polynomial-operations", "exponentials-logarithms", "rational-radical-expressions", "complex-numbers", "sequences-series", "completing-the-square", "polynomial-division-roots", "binomial-probability-theorem", "conditional-probability-bayes"],
+  8: ["unit-circle-radians", "trig-identities-equations", "function-composition-inverses", "vectors-polar-intro", "domain-range-asymptotes", "conic-sections", "law-of-sines-cosines", "parametric-polar-curves", "expected-value-variance", "logic-sets-proofs", "modular-arithmetic-number-theory"],
+  9: ["derivatives-power-chain", "product-quotient-rules", "implicit-logarithmic-diff", "lhopital-indeterminate-limits", "limits-continuity", "derivative-applications", "definite-integrals", "u-substitution-integrals", "related-rates-optimization", "mean-value-theorem-curve-sketching", "linear-approximation-differentials", "integration-by-parts", "partial-fractions-integration", "trig-integrals-substitution", "improper-integrals", "area-between-curves-volumes", "infinite-series-convergence", "taylor-maclaurin-series", "separable-first-order-odes"],
+  10: ["determinants-inverses", "matrix-operations", "eigenvalues-transformations", "gaussian-elimination-rref", "vector-spaces-span-basis", "orthogonality-projections", "diagonalization-matrix-powers", "partial-derivatives-gradients"],
 };
 
 export function createDiagnosticSession(): DiagnosticEngineState {
