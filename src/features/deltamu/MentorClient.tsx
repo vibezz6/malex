@@ -21,6 +21,7 @@ import {
   type MentorSuggestedAction,
 } from "./mentorEngine";
 import { useOptionalDeltaMuContext } from "./DeltaMuContext";
+import { summarizeRecurringMisconceptions } from "./misconceptionSummary";
 import { activeMistakeSlips } from "./storage";
 import type { DeltaMuState, KnowledgeNode } from "./types";
 import { useDeltaMuState } from "./useDeltaMuState";
@@ -365,6 +366,10 @@ export function MentorClient() {
   }, [hydrated, messages]);
 
   const slips = useMemo(() => (ready ? activeMistakeSlips(state) : []), [ready, state]);
+  const recurringMisconceptions = useMemo(
+    () => (ready ? summarizeRecurringMisconceptions(state, 4) : null),
+    [ready, state],
+  );
   const frontier = ready ? getFrontierNodes(state.mastery) : [];
   const pinned = pinnedId ? getNode(pinnedId) : undefined;
   const focusNode = pinned ?? frontier[0] ?? KNOWLEDGE_GRAPH[0];
@@ -811,6 +816,86 @@ export function MentorClient() {
                 )}
               </div>
             </article>
+
+            {/* Top Recurring Misconceptions */}
+            {recurringMisconceptions && recurringMisconceptions.items.length > 0 ? (
+              <section
+                aria-label="Top recurring misconceptions"
+                data-testid="mentor-recurring-misconceptions"
+                className="min-w-0 space-y-3.5 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-5 shadow-[var(--sheet-shadow)] sm:p-6"
+              >
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <div>
+                    <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--warn)]">
+                      Misconception Intelligence · {recurringMisconceptions.totalOpenCount} open
+                    </p>
+                    <h2 className="atelier-serif mt-1 text-xl tracking-tight text-[var(--ink)]">
+                      Top Recurring Misconceptions
+                    </h2>
+                  </div>
+                  <Link
+                    href="/session/slips"
+                    className="inline-flex min-h-9 items-center font-mono text-[11px] font-medium text-[var(--accent-text)] underline-offset-4 hover:underline"
+                  >
+                    Repair All Slips →
+                  </Link>
+                </div>
+
+                <ul className="space-y-2.5">
+                  {recurringMisconceptions.items.map((item) => (
+                    <li
+                      key={item.key}
+                      data-testid={`misconception-item-${item.nodeId}-${item.patternId}`}
+                      className="min-w-0 space-y-2.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)]/70 p-3.5"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <span className="truncate text-sm font-semibold text-[var(--ink)]">
+                            {item.nodeTitle}
+                          </span>
+                          <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
+                            Tier {ROMAN[item.tier] ?? item.tier}
+                          </span>
+                        </div>
+                        <span className="tabular shrink-0 rounded-full border border-[color-mix(in_srgb,var(--warn)_35%,var(--hairline))] bg-[var(--surface)] px-2.5 py-0.5 font-mono text-[10px] font-medium text-[var(--warn)]">
+                          {item.openCount}× open
+                        </span>
+                      </div>
+
+                      <p className="text-xs leading-relaxed text-[var(--ink)]">
+                        <MathText text={inlineMathCopy(item.diagnosis)} />
+                      </p>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Link href={item.repairHref} className={PILL_ACCENT}>
+                          Repair Drill →
+                        </Link>
+                        {item.labHref ? (
+                          <Link href={item.labHref} className={PILL_SECONDARY}>
+                            Open Concept Lab →
+                          </Link>
+                        ) : null}
+                        <button
+                          type="button"
+                          className={PILL_SECONDARY}
+                          onClick={() => {
+                            setPinnedId(item.nodeId);
+                            setMentorMode("diagnose");
+                            void transmit(
+                              `Diagnose my recurring slip on ${item.nodeTitle}`,
+                              "diagnose",
+                              item.nodeId,
+                            );
+                          }}
+                        >
+                          Ask Mentor
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
 
             {/* Conversation Messages */}
             {messages.map((message) => {

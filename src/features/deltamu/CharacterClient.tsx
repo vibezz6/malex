@@ -7,6 +7,8 @@ import {
   getAttributeRecommendation,
   type OperativeAttribute,
 } from "./operative";
+import { getTotalLabMissionProgress } from "./labMissionRegistry";
+import { computePrerequisiteMasteryHealth } from "./misconceptionSummary";
 import { ScoreboardCard } from "./ScoreboardCard";
 import { useOptionalDeltaMuContext } from "./DeltaMuContext";
 import { useDeltaMuState } from "./useDeltaMuState";
@@ -61,6 +63,24 @@ export function CharacterClient() {
   const activeAttributeId = selectedAttributeId ?? weakestAttribute?.id ?? "algebraic-fluency";
   const isWeakestSelected = activeAttributeId === weakestAttribute?.id;
   const recommendation = getAttributeRecommendation(state, activeAttributeId, now);
+  const labMissions = getTotalLabMissionProgress(state);
+  const labMissionsPct =
+    labMissions.total > 0 ? Math.round((labMissions.completed / labMissions.total) * 100) : 0;
+  const prereqHealth = computePrerequisiteMasteryHealth(state, now);
+  const prereqToneClass =
+    prereqHealth.status === "strong"
+      ? "text-[var(--ok)]"
+      : prereqHealth.status === "needs-refresh"
+        ? "text-[var(--warn)]"
+        : prereqHealth.status === "steady"
+          ? "text-[var(--accent-text)]"
+          : "text-[var(--muted)]";
+  const prereqBarClass =
+    prereqHealth.status === "strong"
+      ? "bg-[var(--ok)]"
+      : prereqHealth.status === "needs-refresh"
+        ? "bg-[var(--warn)]"
+        : "bg-[var(--accent)]";
 
   return (
     <div className="mx-auto w-full min-w-0 max-w-4xl space-y-4">
@@ -214,6 +234,123 @@ export function CharacterClient() {
               </Link>
             </div>
           ) : null}
+        </section>
+      </div>
+
+      {/* Intuition Lab Missions & Prerequisite Mastery Health */}
+      <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+        <section
+          aria-label="Intuition Lab Missions"
+          data-testid="character-lab-missions"
+          className="flex min-w-0 flex-col justify-between gap-2.5 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-4 shadow-[var(--sheet-shadow)]"
+        >
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="os-kicker text-[var(--muted)]">Intuition Lab Missions</h2>
+            <span className="tabular font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
+              {labMissions.completedLabs}/{labMissions.totalLabs} Labs
+            </span>
+          </div>
+          <div className="flex items-baseline justify-between gap-2">
+            <p className="atelier-serif tabular text-2xl font-normal tracking-tight text-[var(--ink)]">
+              {labMissions.completed} / {labMissions.total}
+              <span className="ml-1.5 font-mono text-xs text-[var(--muted)]">Missions</span>
+            </p>
+            <span className="tabular font-mono text-xs text-[var(--muted)]">{labMissionsPct}%</span>
+          </div>
+          <div
+            className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--sunken)]"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={labMissionsPct}
+            aria-label="Intuition Lab Missions progress"
+          >
+            <div
+              className="h-full rounded-full bg-[var(--accent)] transition-all duration-300"
+              style={{ width: `${labMissionsPct}%` }}
+            />
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-xs">
+            <span className="text-[var(--muted)]">
+              {labMissions.remaining === 0
+                ? "All visual missions cleared"
+                : `${labMissions.remaining} visual missions open`}
+            </span>
+            <Link
+              href="/labs"
+              className="font-medium text-[var(--accent-text)] underline-offset-4 hover:underline"
+            >
+              Open Labs →
+            </Link>
+          </div>
+        </section>
+
+        <section
+          aria-label="Prerequisite mastery health"
+          data-testid="character-prereq-health"
+          className="flex min-w-0 flex-col justify-between gap-2.5 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-4 shadow-[var(--sheet-shadow)]"
+        >
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="os-kicker text-[var(--muted)]">Prerequisite Mastery Health</h2>
+            <span className={`font-mono text-[10px] font-medium uppercase tracking-[0.12em] ${prereqToneClass}`}>
+              {prereqHealth.statusLabel}
+            </span>
+          </div>
+          <div className="flex items-baseline justify-between gap-2">
+            <p className="atelier-serif tabular text-2xl font-normal tracking-tight text-[var(--ink)]">
+              {prereqHealth.status === "starting" ? (
+                <>
+                  0 / {prereqHealth.totalPrereqs}
+                  <span className="ml-1.5 font-mono text-xs text-[var(--muted)]">Foundations</span>
+                </>
+              ) : (
+                <>
+                  {prereqHealth.healthPct}%
+                  <span className="ml-1.5 font-mono text-xs text-[var(--muted)]">Solid</span>
+                </>
+              )}
+            </p>
+            {prereqHealth.status !== "starting" ? (
+              <span className="tabular font-mono text-[11px] text-[var(--muted)]">
+                {prereqHealth.strongCount}/{prereqHealth.totalPrereqs} strong
+              </span>
+            ) : null}
+          </div>
+          <div
+            className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--sunken)]"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={prereqHealth.healthPct}
+            aria-label="Prerequisite mastery health"
+          >
+            <div
+              className={`h-full rounded-full transition-all duration-300 ${prereqBarClass}`}
+              style={{ width: `${prereqHealth.healthPct}%` }}
+            />
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-xs">
+            <span className="tabular text-[var(--muted)]">
+              {prereqHealth.status === "starting"
+                ? "Master Tier I nodes to anchor your base"
+                : `${prereqHealth.decayingCount} refresh due · ${prereqHealth.gapCount} gap${prereqHealth.gapCount === 1 ? "" : "s"}`}
+            </span>
+            {prereqHealth.weakestPrereq ? (
+              <Link
+                href={prereqHealth.weakestPrereq.href}
+                className="font-medium text-[var(--accent-text)] underline-offset-4 hover:underline"
+              >
+                Strengthen {prereqHealth.weakestPrereq.title} →
+              </Link>
+            ) : (
+              <Link
+                href="/map?view=tree"
+                className="font-medium text-[var(--accent-text)] underline-offset-4 hover:underline"
+              >
+                View Skill Tree →
+              </Link>
+            )}
+          </div>
         </section>
       </div>
 
