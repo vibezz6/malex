@@ -105,7 +105,7 @@ describe("Lab Missions & Concept Lab Discovery Loop", () => {
     });
   });
 
-  it("surfaces per-lab X/3 Missions badges and total X / 93 Missions on ConceptLabsGalleryClient", async () => {
+  it("surfaces per-lab X/3 Missions badges and total X / 126 Missions on ConceptLabsGalleryClient", async () => {
     const base = createInitialState(1000);
     const banked = bankLabMissionXp(base, {
       missionId: "number-line-warm-up",
@@ -121,7 +121,7 @@ describe("Lab Missions & Concept Lab Discovery Loop", () => {
     render(<ConceptLabsGalleryClient />);
 
     await waitFor(() => {
-      expect(screen.getByTestId("labs-missions-total").textContent).toBe("2 / 93 Missions");
+      expect(screen.getByTestId("labs-missions-total").textContent).toBe("2 / 126 Missions");
     });
     expect(screen.getByTestId("lab-mission-badge-integers-negatives").textContent).toBe(
       "2/3 Missions",
@@ -138,7 +138,7 @@ describe("Lab Missions & Concept Lab Discovery Loop", () => {
     render(<TodayFeedClient />);
 
     const chip = await screen.findByTestId("today-lab-mission-chip");
-    expect(chip.getAttribute("href")).toBe("/labs?lab=integers-negatives");
+    expect(chip.getAttribute("href")).toBe("/labs?lab=place-value");
     expect(chip.textContent).toContain("Lab Mission");
     expect(chip.textContent).toContain("0/3 Missions");
   });

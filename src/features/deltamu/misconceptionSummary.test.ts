@@ -87,13 +87,13 @@ describe("summarizeRecurringMisconceptions", () => {
       repairHref: "/session/two-step-equations",
     });
 
-    // Second: place-value (no Concept Lab)
+    // Second: place-value (Wave 7A Concept Lab)
     expect(summary.items[1]).toMatchObject({
       nodeId: "place-value",
       patternId: "tens-hundreds-swap",
       openCount: 1,
-      hasLab: false,
-      labHref: null,
+      hasLab: true,
+      labHref: "/labs?lab=place-value",
       repairHref: "/session/place-value",
     });
   });

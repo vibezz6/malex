@@ -95,7 +95,7 @@ describe("MentorClient Misconception Intelligence & CharacterClient Mastery Vaul
     expect(document.querySelectorAll(".katex-error")).toHaveLength(0);
   });
 
-  it("surfaces Intuition Lab Missions (X / 93) and Prerequisite Mastery Health on CharacterClient", async () => {
+  it("surfaces Intuition Lab Missions (X / 126) and Prerequisite Mastery Health on CharacterClient", async () => {
     const now = Date.now();
     let state = createInitialState(now);
     state = bankLabMissionXp(state, {
@@ -125,7 +125,7 @@ describe("MentorClient Misconception Intelligence & CharacterClient Mastery Vaul
     render(<CharacterClient />);
 
     await waitFor(() => {
-      expect(screen.getByTestId("character-lab-missions").textContent).toContain("2 / 93");
+      expect(screen.getByTestId("character-lab-missions").textContent).toContain("2 / 126");
     });
     const healthCard = screen.getByTestId("character-prereq-health");
     expect(healthCard.textContent).toContain("Prerequisite Mastery Health");

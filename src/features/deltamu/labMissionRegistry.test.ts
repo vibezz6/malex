@@ -47,6 +47,17 @@ import { AREA_VOLUME_MISSIONS } from "./wave6Labs/areaVolumeIntegralLabMath";
 import { ODE_SLOPE_FIELD_MISSIONS } from "./wave6Labs/odeSlopeFieldLabMath";
 import { INFINITE_SERIES_MISSIONS } from "./wave6Labs/infiniteSeriesLabMath";
 import { ORTHOGONALITY_PROJ_MISSIONS } from "./wave6Labs/orthogonalityProjLabMath";
+import { PLACE_VALUE_ZOOM_MISSIONS } from "./wave7Labs/placeValueZoomLabMath";
+import { NUMBER_THEORY_MOD_MISSIONS } from "./wave7Labs/numberTheoryModLabMath";
+import { EXPRESSION_TREE_MISSIONS } from "./wave7Labs/expressionTreeLabMath";
+import { INEQUALITY_INTERVAL_MISSIONS } from "./wave7Labs/inequalityIntervalLabMath";
+import { POLYGON_CIRCLE_GEO_MISSIONS } from "./wave7Labs/polygonCircleGeoLabMath";
+import { COORDINATE_GEO_ANGLE_MISSIONS } from "./wave7Labs/coordinateGeoAngleLabMath";
+import { POLYNOMIAL_ROOTS_MISSIONS } from "./wave7Labs/polynomialRootsLabMath";
+import { VENN_INCLUSION_MISSIONS } from "./wave7Labs/vennInclusionLabMath";
+import { LINEARIZATION_LHOPITAL_MISSIONS } from "./wave7Labs/linearizationLhopitalLabMath";
+import { IMPLICIT_RATES_MISSIONS } from "./wave7Labs/implicitRatesLabMath";
+import { INTEGRATION_TECH_MISSIONS } from "./wave7Labs/integrationTechLabMath";
 
 function memoryStorage(initial: Record<string, string> = {}): LabMissionStorage {
   const store = new Map(Object.entries(initial));
@@ -59,7 +70,7 @@ function memoryStorage(initial: Record<string, string> = {}): LabMissionStorage 
 }
 
 describe("labMissionRegistry", () => {
-  it("stays in exact 1-to-1 sync with all 31 Concept Lab mission packs (93 total missions)", () => {
+  it("stays in exact 1-to-1 sync with all 42 Concept Lab mission packs (126 total missions, 90/90 nodes = 100%)", () => {
     const livePacks: Record<ConceptLabKind, readonly { id: string }[]> = {
       slope: SLOPE_MISSIONS,
       parabola: PARABOLA_MISSIONS,
@@ -92,11 +103,22 @@ describe("labMissionRegistry", () => {
       "ode-slope-field": ODE_SLOPE_FIELD_MISSIONS,
       "infinite-series": INFINITE_SERIES_MISSIONS,
       "orthogonality-proj": ORTHOGONALITY_PROJ_MISSIONS,
+      "place-value-zoom": PLACE_VALUE_ZOOM_MISSIONS,
+      "number-theory-mod": NUMBER_THEORY_MOD_MISSIONS,
+      "expression-tree": EXPRESSION_TREE_MISSIONS,
+      "inequality-interval": INEQUALITY_INTERVAL_MISSIONS,
+      "polygon-circle-geo": POLYGON_CIRCLE_GEO_MISSIONS,
+      "coordinate-geo-angle": COORDINATE_GEO_ANGLE_MISSIONS,
+      "polynomial-roots": POLYNOMIAL_ROOTS_MISSIONS,
+      "venn-inclusion": VENN_INCLUSION_MISSIONS,
+      "linearization-lhopital": LINEARIZATION_LHOPITAL_MISSIONS,
+      "implicit-rates": IMPLICIT_RATES_MISSIONS,
+      "integration-tech": INTEGRATION_TECH_MISSIONS,
     };
 
-    expect(ALL_CONCEPT_LAB_KINDS).toHaveLength(31);
-    expect(TOTAL_LAB_MISSIONS).toBe(93);
-    expect(new Set(ALL_LAB_MISSION_IDS).size).toBe(93);
+    expect(ALL_CONCEPT_LAB_KINDS).toHaveLength(42);
+    expect(TOTAL_LAB_MISSIONS).toBe(126);
+    expect(new Set(ALL_LAB_MISSION_IDS).size).toBe(126);
 
     for (const kind of ALL_CONCEPT_LAB_KINDS) {
       expect(LAB_MISSION_IDS_BY_KIND[kind]).toEqual(livePacks[kind].map((m) => m.id));
@@ -104,11 +126,12 @@ describe("labMissionRegistry", () => {
     }
 
     const labBackedNodes = KNOWLEDGE_GRAPH.filter((node) => hasConceptLab(node.id));
-    expect(labBackedNodes).toHaveLength(60);
+    expect(labBackedNodes).toHaveLength(90);
     for (const node of labBackedNodes) {
       expect(getMissionIdsForNode(node.id)).toHaveLength(3);
     }
-    expect(getMissionIdsForNode("place-value")).toEqual([]);
+    expect(getMissionIdsForNode("place-value")).toHaveLength(3);
+    expect(getMissionIdsForNode("nonexistent-node")).toEqual([]);
   });
 
   it("unions completed mission counts across DeltaMuState.earnedBadges, events, and localStorage without double-counting", () => {
@@ -149,16 +172,17 @@ describe("labMissionRegistry", () => {
     const nodeProgress = getNodeLabMissionProgress("graphing-lines", banked2.state, storage);
     expect(nodeProgress?.kind).toBe("slope");
     expect(nodeProgress?.allComplete).toBe(true);
-    expect(getNodeLabMissionProgress("place-value", banked2.state, storage)).toBeNull();
+    expect(getNodeLabMissionProgress("place-value", banked2.state, storage)?.kind).toBe("place-value-zoom");
+    expect(getNodeLabMissionProgress("nonexistent-node", banked2.state, storage)).toBeNull();
 
     const total = getTotalLabMissionProgress(banked2.state, storage);
     expect(total).toEqual({
       completed: 4,
-      total: 93,
-      remaining: 89,
+      total: 126,
+      remaining: 122,
       allComplete: false,
       completedLabs: 1,
-      totalLabs: 31,
+      totalLabs: 42,
     });
   });
 
@@ -169,8 +193,16 @@ describe("labMissionRegistry", () => {
     const empty = createInitialState(1000);
     const storage = memoryStorage();
 
-    // Primary frontier has no lab -> uses fallback unlocked node
-    const fromFallback = pickFrontierLabMissionTarget([placeValue], empty, [negatives], storage);
+    // Primary frontier root node (place-value) now has its own Concept Lab
+    const fromPrimary = pickFrontierLabMissionTarget([placeValue], empty, [negatives], storage);
+    expect(fromPrimary?.node.id).toBe("place-value");
+    expect(fromPrimary?.remaining).toBe(3);
+
+    // When primary frontier lab is 3/3 complete -> uses fallback unlocked node
+    const donePlaceStorage = memoryStorage({
+      [LAB_MISSIONS_STORAGE_KEY]: JSON.stringify(LAB_MISSION_IDS_BY_KIND["place-value-zoom"]),
+    });
+    const fromFallback = pickFrontierLabMissionTarget([placeValue], empty, [negatives], donePlaceStorage);
     expect(fromFallback?.node.id).toBe("integers-negatives");
     expect(fromFallback?.remaining).toBe(3);
 

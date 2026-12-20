@@ -305,7 +305,7 @@ describe("MathWorkbench exam-locked Lab tab", () => {
     expect((examLabTab as HTMLButtonElement).disabled).toBe(true);
     expect(screen.queryByRole("region", { name: /interactive lab:/i })).toBeNull();
 
-    rerender(<WorkbenchHost labNodeId="place-value" examMode={false} />);
+    rerender(<WorkbenchHost labNodeId={null} examMode={false} />);
     expect((screen.getByRole("tab", { name: "Lab" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });

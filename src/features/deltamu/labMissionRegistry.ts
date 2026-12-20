@@ -8,8 +8,8 @@ import {
 import type { DeltaMuState, KnowledgeNode } from "./types";
 
 /**
- * Lean single-source registry mapping every ConceptLabKind (31 interactive labs)
- * to its 3 Playable 30s Mission IDs (93 total missions).
+ * Lean single-source registry mapping every ConceptLabKind (42 interactive labs)
+ * to its 3 Playable 30s Mission IDs (126 total missions).
  * Kept free of heavy lab math evaluators so /today, /map, /character, and MathWorkbench stay light.
  */
 export const LAB_MISSION_IDS_BY_KIND: Readonly<
@@ -169,6 +169,61 @@ export const LAB_MISSION_IDS_BY_KIND: Readonly<
     "orthogonality-proj-1",
     "orthogonality-proj-2",
     "orthogonality-proj-3",
+  ],
+  "place-value-zoom": [
+    "place-value-zoom-tenths",
+    "place-value-zoom-hundredths-shift",
+    "place-value-zoom-shift-down",
+  ],
+  "number-theory-mod": [
+    "number-theory-mod-euclid",
+    "number-theory-mod-coprime-inverse",
+    "number-theory-mod-clock-sum",
+  ],
+  "expression-tree": [
+    "expression-tree-pemdas-basics",
+    "expression-tree-nested-parens",
+    "expression-tree-linear-rate",
+  ],
+  "inequality-interval": [
+    "inequality-interval-sign-flip",
+    "inequality-interval-abs-band",
+    "inequality-interval-abs-rays",
+  ],
+  "polygon-circle-geo": [
+    "polygon-circle-geo-trapezoid-area",
+    "polygon-circle-geo-circle-area",
+    "polygon-circle-geo-cylinder-volume",
+  ],
+  "coordinate-geo-angle": [
+    "coordinate-geo-angle-345",
+    "coordinate-geo-angle-midpoint-transversal",
+    "coordinate-geo-angle-scaled-triple",
+  ],
+  "polynomial-roots": [
+    "polynomial-roots-cubic-root-probe",
+    "polynomial-roots-removable-hole",
+    "polynomial-roots-cancel-all-factors",
+  ],
+  "venn-inclusion": [
+    "venn-inclusion-basics",
+    "venn-inclusion-pairwise",
+    "venn-inclusion-triple",
+  ],
+  "linearization-lhopital": [
+    "linearization-lhopital-linear-anchor",
+    "linearization-lhopital-newton-root",
+    "linearization-lhopital-lhopital-slope",
+  ],
+  "implicit-rates": [
+    "implicit-rates-product-rect",
+    "implicit-rates-implicit-circle",
+    "implicit-rates-ladder-rate",
+  ],
+  "integration-tech": [
+    "integration-tech-u-sub",
+    "integration-tech-ibp-area",
+    "integration-tech-partial-frac",
   ],
 };
 
