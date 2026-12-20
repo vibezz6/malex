@@ -158,7 +158,7 @@ export function SkillTreeCanvas({
   const [laneFocusTier, setLaneFocusTier] = useState<MathTier | null>(null);
   const sealedTierSet = useMemo(() => new Set(sealedGates.map((gate) => gate.tier)), [sealedGates]);
   const shownTiers = useMemo(() => {
-    if (!fogActive) return ALL_TIERS;
+    if (!fogActive) return ALL_TIERS.filter((tier) => nodes.some((node) => node.tier === tier));
     return ALL_TIERS.filter((tier) => {
       if (sealedTierSet.has(tier)) return false;
       return nodes.some((node) => node.tier === tier && visibilityById?.[node.id] !== "sealed");
