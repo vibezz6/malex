@@ -56,13 +56,13 @@ export function createModularArithmeticNumberTheoryGenerator(
   const { makeChoices, attachMentor } = tools;
 
   function warmup(rng: Rng): ProblemDraft {
-    let a = 4;
-    let b = 3;
+    let a = 5;
+    let b = 4;
     let m = 7;
-    let answerVal = 0;
-    let residueDistractor = 4;
-    let negativeDistractor = -7;
-    let quotientDistractor = 1;
+    let answerVal = 2;
+    let residueDistractor = 5;
+    let negativeDistractor = -5;
+    let quotientDistractor = 4;
     for (let attempt = 0; attempt < 120; attempt += 1) {
       const candM = 7 + Math.floor(rng() * 5);
       const candA = 3 + Math.floor(rng() * 6);
@@ -130,13 +130,13 @@ export function createModularArithmeticNumberTheoryGenerator(
   }
 
   function core(rng: Rng): ProblemDraft {
-    let a = 3;
-    let k = 6;
-    let m = 5;
+    let a = 2;
+    let k = 8;
+    let m = 7;
     let answerVal = 4;
     let swapped = 1;
-    let exponentReduced = 3;
-    let wrongModulus = 3;
+    let exponentReduced = 2;
+    let wrongModulus = 0;
     for (let attempt = 0; attempt < 120; attempt += 1) {
       const candA = 2 + Math.floor(rng() * 4);
       const candK = 6 + Math.floor(rng() * 5);
@@ -212,10 +212,11 @@ export function createModularArithmeticNumberTheoryGenerator(
       const candB = 5 + Math.floor(rng() * 5);
       const candM = 10 + Math.floor(rng() * 4);
       if (candA === candB || gcd(candA, candM) !== 1 || gcd(candB, candM) !== 1) continue;
-      const candAns = mod(modInverse(candA, candM) * candB, candM);
+      const candInvA = modInverse(candA, candM);
+      const candAns = mod(candInvA * candB, candM);
       const candNoInverse = mod(Math.floor(candB / candA), candM);
       const candReciprocal = modInverse(candB, candM);
-      const candQuotient = Math.floor((candB * candA) / candM);
+      const candQuotient = Math.floor((candInvA * candB) / candM);
       const values = [candAns, candNoInverse, candReciprocal, candQuotient];
       if (new Set(values).size !== 4) continue;
       a = candA;

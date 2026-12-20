@@ -68,13 +68,20 @@ export function createLogicSetsProofsGenerator(
   }
 
   function core(rng: Rng): ProblemDraft {
-    const a = randInt(rng, 5, 30);
-    const b = randInt(rng, 5, 30);
-    const c = randInt(rng, 5, 30);
-    const d = randInt(rng, 1, Math.min(a, b));
-    const e = randInt(rng, 1, Math.min(a, c));
-    const f = randInt(rng, 1, Math.min(b, c));
-    const g = randInt(rng, 1, Math.min(d, e, f));
+    // Construct from 7 strictly positive disjoint Venn regions so every region is realizable
+    const onlyA = randInt(rng, 2, 10);
+    const onlyB = randInt(rng, 2, 10);
+    const onlyC = randInt(rng, 2, 10);
+    const abOnly = randInt(rng, 1, 6);
+    const acOnly = randInt(rng, 1, 6);
+    const bcOnly = randInt(rng, 1, 6);
+    const g = randInt(rng, 1, 5);
+    const d = abOnly + g;
+    const e = acOnly + g;
+    const f = bcOnly + g;
+    const a = onlyA + abOnly + acOnly + g;
+    const b = onlyB + abOnly + bcOnly + g;
+    const c = onlyC + acOnly + bcOnly + g;
     const ans = a + b + c - d - e - f + g;
     const answer = String(ans);
     return attachMentor(
@@ -113,7 +120,7 @@ export function createLogicSetsProofsGenerator(
         },
         {
           id: "added-pairwise",
-          answer: String(a + b + c + d + e + f - g),
+          answer: String(a + b + c + d + e + f + g),
           diagnosis: "Added pairwise overlaps instead of subtracting them, so shared elements were counted extra times.",
         },
       ],
@@ -130,7 +137,7 @@ export function createLogicSetsProofsGenerator(
     return attachMentor(
       "logic-sets-proofs-mastery",
       {
-        prompt: `Evaluate $\\sum_{k=1}^{${n}} \\left(${a}k + ${b}\\right)$.`,
+        prompt: `Using the induction-proved sum identity $\\sum_{k=1}^{n} k = \\frac{n(n+1)}{2}$, evaluate $\\sum_{k=1}^{${n}} \\left(${a}k + ${b}\\right)$.`,
         answer,
         acceptableAnswers: [answer],
         choices: makeChoices(

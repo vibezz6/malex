@@ -65,13 +65,14 @@ interface CoreParams {
   y0: number;
 }
 
+// Every tuple satisfies: exact integer radicands (no rounding), perfect-square answer, and b !== 2 (distinct distractors).
 const CORE_PARAMS: readonly CoreParams[] = [
-  { a: 6, m: 1, b: 4, y0: 2 }, // y^2 = 4 + 96 = 100 -> 10
-  { a: 7, m: 1, b: 4, y0: 3 }, // y^2 = 9 + 112 = 121 -> 11
-  { a: 8, m: 1, b: 4, y0: 4 }, // y^2 = 16 + 128 = 144 -> 12
-  { a: 5, m: 1, b: 3, y0: 6 }, // y^2 = 36 + 45 = 81 -> 9
-  { a: 3, m: 2, b: 2, y0: 3 }, // y^2 = 9 + 16 = 25 -> 5
-  { a: 9, m: 2, b: 2, y0: 1 }, // y^2 = 1 + 48 = 49 -> 7
+  { a: 6, m: 1, b: 4, y0: 2 }, // y^2 = 4 + 96 = 100 -> 10; missing=52, wrongExp=28
+  { a: 7, m: 1, b: 4, y0: 3 }, // y^2 = 9 + 112 = 121 -> 11; missing=65, wrongExp=37
+  { a: 8, m: 1, b: 4, y0: 4 }, // y^2 = 16 + 128 = 144 -> 12; missing=80, wrongExp=48
+  { a: 4, m: 1, b: 3, y0: 8 }, // y^2 = 64 + 36 = 100 -> 10; missing=82, wrongExp=76
+  { a: 6, m: 2, b: 3, y0: 6 }, // y^2 = 36 + 108 = 144 -> 12; missing=90, wrongExp=72
+  { a: 3, m: 2, b: 4, y0: 4 }, // y^2 = 16 + 128 = 144 -> 12; missing=80, wrongExp=48
 ];
 
 export function createSeparableFirstOrderOdesGenerator(
