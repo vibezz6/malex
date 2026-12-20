@@ -55,6 +55,7 @@ import {
 } from "./prereqRescue";
 import { TierSingularity } from "./CommandVisuals";
 import { computeOperativeProfile } from "./operative";
+import { generateSentinelBossProblem } from "./sentinelExam";
 import {
   awardSentinelCrest,
   computeFluencyPace,
@@ -64,6 +65,7 @@ import {
   SENTINEL_BOSS_SEGMENTS,
   SENTINEL_CREST_XP,
   SENTINEL_PASS_THRESHOLD,
+  type SynthesizedSkillTag,
 } from "./sentinels";
 import { MASTERY_THRESHOLD, recordAttempt } from "./mastery";
 import {
@@ -743,8 +745,27 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
     [activeBossSlot, activeNodeId, isBoss, questionIndex, phase, ready],
   );
 
-  const baseProblem: GeneratedProblem = useMemo(() => {
-    if (!activeNodeId) return EMPTY_PROBLEM;
+  const problemBundle = useMemo<{
+    problem: GeneratedProblem;
+    synthesizedSkills: SynthesizedSkillTag[];
+    synthesisSource: "synthesis" | "fallback" | null;
+  }>(() => {
+    if (!activeNodeId) {
+      return { problem: EMPTY_PROBLEM, synthesizedSkills: [], synthesisSource: null };
+    }
+    const problemSeed = drillProblemSeed(seedBase, activeNodeId, questionIndex);
+    if (isBoss && quizTier && activeBossSlot) {
+      const bossResult = generateSentinelBossProblem({
+        tier: quizTier,
+        slot: activeBossSlot,
+        seed: problemSeed,
+      });
+      return {
+        problem: bossResult.problem,
+        synthesizedSkills: bossResult.synthesizedSkills,
+        synthesisSource: bossResult.source,
+      };
+    }
     const opensForcedPattern =
       !isQuiz &&
       !isSlips &&
@@ -755,15 +776,16 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
       pinnedPatternId ??
       (isSlips ? activeSlipTarget?.problemPatternId : undefined) ??
       (opensForcedPattern ? FORCED_OPENER_PATTERN[activeNodeId] : undefined);
-    return generateProblem(
-      activeNodeId,
-      drillProblemSeed(seedBase, activeNodeId, questionIndex),
-      questionDifficulty,
-      patternId,
-    );
+    return {
+      problem: generateProblem(activeNodeId, problemSeed, questionDifficulty, patternId),
+      synthesizedSkills: [],
+      synthesisSource: null,
+    };
   }, [
+    activeBossSlot,
     activeNodeId,
     activeSlipTarget?.problemPatternId,
+    isBoss,
     isInterleaved,
     isQuiz,
     isSlips,
@@ -771,8 +793,12 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
     pinnedPatternId,
     questionDifficulty,
     questionIndex,
+    quizTier,
     seedBase,
   ]);
+  const baseProblem = problemBundle.problem;
+  const synthesizedSkills = problemBundle.synthesizedSkills;
+  const synthesisSource = problemBundle.synthesisSource;
   const problem = twin ?? baseProblem;
   const formatCue = describeExpectedFormat(problem);
   const keypadMode = keypadModeForProblem(activeNode?.tier, problem);
@@ -2316,6 +2342,20 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
                 Segment {Math.min(SENTINEL_BOSS_SEGMENTS, sessionTotal + (feedback ? 0 : 1))}/{SENTINEL_BOSS_SEGMENTS} · {activeNode?.shortTitle ?? activeBossSlot.nodeId}
               </span>
             </div>
+            {synthesizedSkills.length > 0 ? (
+              <div
+                data-testid="sentinel-synthesis-tag"
+                data-synthesis-source={synthesisSource ?? "fallback"}
+                className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]"
+              >
+                <span className="inline-flex items-center rounded-full border border-[color-mix(in_srgb,var(--accent)_35%,var(--hairline))] bg-[var(--surface)] px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-[var(--accent-text)]">
+                  Cross-Concept Synthesis
+                </span>
+                <span className="text-[var(--muted)]">
+                  {synthesizedSkills.map((skill) => skill.shortTitle).join(" · ")}
+                </span>
+              </div>
+            ) : null}
             <div className="mt-2.5 grid grid-cols-6 gap-1.5" role="list" aria-label="Sentinel shield segments">
               {Array.from({ length: SENTINEL_BOSS_SEGMENTS }, (_, idx) => {
                 const outcome = quizOutcomes[idx];

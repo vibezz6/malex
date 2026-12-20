@@ -199,6 +199,12 @@ test.describe("Malex core UI", () => {
     await expect(page.getByLabel("Tier Sentinel 6-segment shield")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText(/Phase I · Structural Shield/i)).toBeVisible();
     await expect(page.getByLabel("Fluency pace status")).toBeVisible();
+    const synthesisTag = page.getByTestId("sentinel-synthesis-tag");
+    await expect(synthesisTag).toBeVisible();
+    await expect(synthesisTag).toContainText("Cross-Concept Synthesis");
+    await expect(synthesisTag).toContainText("Order of Ops");
+    await expect(synthesisTag).toContainText("Factors & GCF/LCM");
+    await expect(synthesisTag).toContainText("Negatives");
 
     // Opt-in Blitz toggle switches from Fluency Pace to countdown timer cleanly
     const blitzBtn = page.getByRole("button", { name: /^Blitz$/i });

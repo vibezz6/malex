@@ -1,10 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { KNOWLEDGE_GRAPH, NODE_BY_ID } from "./graph";
 import { createInitialState } from "./mastery";
+import { generateSentinelBossProblem } from "./sentinelExam";
 import {
   awardSentinelCrest,
   computeFluencyPace,
   getActiveFireHubMap,
+  getSentinelSynthesisEntry,
+  getSentinelSynthesizedSkills,
+  hasSentinelSynthesisGenerator,
+  listRegisteredSentinelSynthesisTiers,
+  registerSentinelSynthesis,
+  unregisterSentinelSynthesis,
   getAllTierSentinelProgress,
   getNextReadySentinel,
   getSentinelForNode,
@@ -131,5 +138,94 @@ describe("Tier Sentinel Boss Clusters (Phase 2.2)", () => {
     expect(computeFluencyPace(32_000, 25).band).toBe("steady");
     expect(computeFluencyPace(60_000, 25).band).toBe("focus");
     expect(computeFluencyPace(60_000, 25).label).toContain("No timeout");
+  });
+
+  it("falls back gracefully to activeBossNodeIds when no synthesis generator is registered and routes to registered Wave 7B generators cleanly", () => {
+    const now = 200_000;
+    const state = createInitialState(now);
+    const queue = pickSentinelBossQueue(1, state, now);
+
+    // Ensure clean unregistered baseline for Tier 1
+    unregisterSentinelSynthesis(1);
+    expect(hasSentinelSynthesisGenerator(1)).toBe(false);
+    expect(getSentinelSynthesisEntry(1)).toBeNull();
+    expect(listRegisteredSentinelSynthesisTiers()).not.toContain(1);
+
+    const fallback = generateSentinelBossProblem({
+      tier: 1,
+      slot: queue[0]!,
+      seed: 12345,
+    });
+    expect(fallback.source).toBe("fallback");
+    expect(fallback.problem.nodeId).toBe(queue[0]!.nodeId);
+    expect(fallback.synthesizedSkills.length).toBeGreaterThanOrEqual(3);
+    expect(fallback.synthesizedSkills.map((s) => s.nodeId)).toEqual(
+      getTierSentinel(1).activeBossNodeIds,
+    );
+
+    // Register a Wave-7B-compatible synthesis generator for Tier 1
+    try {
+      registerSentinelSynthesis({
+        tier: 1,
+        slug: "tier1-arithmetic-sentinel-mock",
+        synthesizedNodeIds: ["order-of-ops", "factors-multiples", "integers-negatives"],
+        targetSeconds: 36,
+        createGenerator: (tools) => (rng, difficulty) => {
+          const level = difficulty ?? 2;
+          const a = tools.randInt(rng, 2, 6);
+          const ans = String(a * level);
+          return tools.attachMentor(
+            `sentinel-t1-mock-d${level}`,
+            {
+              prompt: `Evaluate the synthesis expression $${a} \\times ${level}$.`,
+              answer: ans,
+              acceptableAnswers: [ans],
+              choices: tools.makeChoices(rng, ans, [String(a + level), String(a * level + 1), String(a * level - 1)]),
+              hint: "Multiply cleanly.",
+              steps: [`Compute $${a} \\times ${level} = ${ans}$.`],
+              formatConstraint: "evaluated-integer",
+            },
+            [
+              {
+                id: "added-instead",
+                answer: String(a + level),
+                diagnosis: "Multiply the factors instead of adding them.",
+              },
+            ],
+          );
+        },
+      });
+
+      expect(hasSentinelSynthesisGenerator(1)).toBe(true);
+      expect(listRegisteredSentinelSynthesisTiers()).toContain(1);
+      expect(getSentinelSynthesizedSkills(1).map((s) => s.nodeId)).toEqual([
+        "order-of-ops",
+        "factors-multiples",
+        "integers-negatives",
+      ]);
+
+      // Phases I, II, III map to synthesis difficulties 1, 2, 3 cleanly
+      const p1 = generateSentinelBossProblem({ tier: 1, slot: queue[0]!, seed: 42 });
+      const p2 = generateSentinelBossProblem({ tier: 1, slot: queue[2]!, seed: 42 });
+      const p3 = generateSentinelBossProblem({ tier: 1, slot: queue[4]!, seed: 42 });
+
+      expect(p1.source).toBe("synthesis");
+      expect(p1.problem.difficulty).toBe(1);
+      expect(p1.problem.patternId).toBe("sentinel-t1-mock-d1");
+      expect(p1.problem.targetSeconds).toBe(36);
+      expect(p1.problem.id).toMatch(/^sentinel-t1-s1-/);
+      expect(NODE_BY_ID.has(p1.problem.nodeId)).toBe(true);
+
+      expect(p2.problem.difficulty).toBe(2);
+      expect(p2.problem.patternId).toBe("sentinel-t1-mock-d2");
+      expect(p3.problem.difficulty).toBe(3);
+      expect(p3.problem.patternId).toBe("sentinel-t1-mock-d3");
+    } finally {
+      unregisterSentinelSynthesis(1);
+    }
+
+    expect(hasSentinelSynthesisGenerator(1)).toBe(false);
+    const restored = generateSentinelBossProblem({ tier: 1, slot: queue[0]!, seed: 12345 });
+    expect(restored.source).toBe("fallback");
   });
 });
