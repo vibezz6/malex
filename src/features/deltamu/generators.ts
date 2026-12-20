@@ -10,6 +10,7 @@ import { createGeometryRamps } from "./geometryRamps";
 import {
   CALC_EXPANSION_TARGET_SECONDS,
   createCalcExpansionGenerators,
+  type CalcExpansionTools,
 } from "./calcExpansionGenerators";
 import {
   createWave4Generators,
@@ -774,14 +775,16 @@ const wave4Generators = createWave4Generators({
   formatLinear,
 });
 
-const calcExpansionGenerators = createCalcExpansionGenerators({
+export const SENTINEL_GENERATOR_TOOLS: CalcExpansionTools = {
   randInt,
   pick,
   makeChoices,
   attachMentor,
   formatFrac,
   formatLinear,
-});
+};
+
+const calcExpansionGenerators = createCalcExpansionGenerators(SENTINEL_GENERATOR_TOOLS);
 
 const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLevel) => ProblemDraft> = {
   // TIER 1
