@@ -190,9 +190,9 @@ describe("fog-of-war unlocks", () => {
     );
 
     const many = getMissingPrereqs("limits-continuity", mastery);
-    expect(many).toHaveLength(3);
+    expect(many).toHaveLength(4);
     expect(getUnlockHint("limits-continuity", mastery)).toBe(
-      "Master Radicals & Rationals + 2 prerequisites to unlock",
+      "Master Radicals & Rationals + 3 prerequisites to unlock",
     );
 
     const partial = masteryFor(["place-value"]);

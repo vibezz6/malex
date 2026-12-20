@@ -1726,7 +1726,7 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     domain: "geometry-data",
     targetSeconds: 32,
     xpValue: 30,
-    prerequisites: ["pythagorean-theorem", "ratios-rates"],
+    prerequisites: ["pythagorean-theorem", "ratios-rates", "similar-triangles"],
     idea: "For an acute angle in a right triangle, sine is opposite over hypotenuse, cosine is adjacent over hypotenuse, and tangent is opposite over adjacent. In a $30^\\circ$-$60^\\circ$-$90^\\circ$ triangle the hypotenuse is twice the short leg.",
     calculusBridge:
       "Sine is opposite over hypotenuse, and in radians that ratio has derivative $\\frac{d}{d\\theta}\\sin\\theta=\\cos\\theta$.",
@@ -1919,7 +1919,7 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     domain: "algebra-2",
     targetSeconds: 30,
     xpValue: 30,
-    prerequisites: ["integer-exponents", "graphing-lines"],
+    prerequisites: ["integer-exponents", "graphing-lines", "percent-change"],
     idea: "An exponential $b^x$ multiplies by the base $b$ each time the exponent grows by $1$. A logarithm asks the inverse question: $\\log_b y$ is the exponent that turns $b$ into $y$.",
     calculusBridge:
       "The natural exponential is its own derivative, $\\frac{d}{dx}e^{x}=e^{x}$, and $\\ln x$ undoes it via $\\frac{d}{dx}\\ln x=\\frac{1}{x}$.",
@@ -2267,7 +2267,7 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     domain: "calculus",
     targetSeconds: 34,
     xpValue: 34,
-    prerequisites: ["rational-radical-expressions", "function-composition-inverses", "domain-range-asymptotes"],
+    prerequisites: ["rational-radical-expressions", "function-composition-inverses", "domain-range-asymptotes", "trig-identities-equations"],
     idea: "A limit is the height a function approaches as $x$ approaches a point, even when the function itself is undefined there. If a shared factor cancels, the limit equals the simplified value. A function is continuous at that point when the limit equals the function value.",
     formula: "\\lim_{x\\to a}\\frac{x^2-a^2}{x-a}=2a",
     workedExamples: [

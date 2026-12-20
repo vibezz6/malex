@@ -132,4 +132,38 @@ test.describe("Malex core UI", () => {
     await expect(page.locator(".katex-error")).toHaveCount(0);
     expect(pageErrors).toEqual([]);
   });
+
+  test("interactive Skill Tree DAG and Tier Sentinel Boss checkpoint render cleanly", async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    const pageErrors: string[] = [];
+    page.on("pageerror", (err) => pageErrors.push(err.message));
+
+    await page.goto("/map?view=tree");
+    await expect(page.getByRole("region", { name: "Skill tree" })).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    // Click a visible Day-0 Sentinel Boss node card (Negatives) and verify folio opens with FIRe reach
+    const negCard = page.getByRole("button", { name: /Negatives\. Integers/i }).first();
+    await expect(negCard).toBeVisible({ timeout: 10_000 });
+    await negCard.click();
+    await expect(page.getByText(/FIRe reach:/i).first()).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText(/Tier I Sentinel Boss Node/i).first()).toBeVisible();
+
+    // Open Tier I Sentinel Boss checkpoint directly
+    await page.goto("/session/quiz?tier=1&boss=1");
+    await expect(page.getByLabel("Tier Sentinel 6-segment shield")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/Phase I · Structural Shield/i)).toBeVisible();
+    await expect(page.getByLabel("Fluency pace status")).toBeVisible();
+
+    // Opt-in Blitz toggle switches from Fluency Pace to countdown timer cleanly
+    const blitzBtn = page.getByRole("button", { name: /^Blitz$/i });
+    await expect(blitzBtn).toBeVisible();
+    await blitzBtn.click();
+    await expect(page.getByLabel("Blitz time remaining")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Open Co-Pilot" })).toHaveCount(0);
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    expect(pageErrors).toEqual([]);
+  });
 });

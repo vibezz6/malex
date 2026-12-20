@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, ChevronDown, ChevronRight, Lock, RefreshCw, Sparkles } from "lucide-react";
+import { Award, CheckCircle2, ChevronDown, ChevronRight, Lock, RefreshCw, Sparkles, Swords } from "lucide-react";
 import { SECTOR_NAME } from "./UniverseAtlas";
 import { getAncestors, getDependents, getNode, TIER_LABELS } from "./graph";
 import { vaultQueryMatches } from "./vaultFocus";
-import { ALL_TIERS, type KnowledgeNode, type MasteryStatus, type MathTier } from "./types";
+import { SENTINEL_CREST_XP, type TierSentinelProgress } from "./sentinels";
+import { ALL_TIERS, type KnowledgeNode, type MasteryStatus, type MathTier, type NodeMastery } from "./types";
 import type { NodeVisibility } from "./unlocks";
 
 const W = 960;
@@ -123,6 +124,9 @@ export function SkillTreeCanvas({
   unlockHint,
   sealedGates = [],
   activeId = null,
+  masteryMap,
+  sentinelProgressByTier,
+  sentinelNodeIds,
 }: {
   nodes: readonly KnowledgeNode[];
   statusMap: Map<string, MasteryStatus>;
@@ -144,6 +148,9 @@ export function SkillTreeCanvas({
   sealedGates?: readonly SealedTierGate[];
   /** Hovered or inspector-selected node driving dependency isolation; null keeps edges whisper-subtle. */
   activeId?: string | null;
+  masteryMap?: Readonly<Record<string, NodeMastery>>;
+  sentinelProgressByTier?: ReadonlyMap<MathTier, TierSentinelProgress>;
+  sentinelNodeIds?: ReadonlySet<string>;
 }) {
   const [focusId, setFocusId] = useState<string | null>(null);
   const [userCollapsed, setUserCollapsed] = useState<ReadonlySet<MathTier> | null>(null);
@@ -408,15 +415,42 @@ export function SkillTreeCanvas({
                         {masteredCount}/{tierNodesAll.length}
                       </span>
                     )}
-                    {tier <= 9 ? (
-                      <Link
-                        href={`/session/quiz?tier=${tier}`}
-                        aria-label={`Tier ${tier} Stage Checkpoint`}
-                        className="inline-flex min-h-10 shrink-0 items-center px-1 text-[11px] font-medium text-[var(--accent)] hover:underline"
-                      >
-                        Checkpoint
-                      </Link>
-                    ) : null}
+                    {(() => {
+                      const sentinel = sentinelProgressByTier?.get(tier);
+                      if (sentinel?.status === "cleared") {
+                        return (
+                          <Link
+                            href={sentinel.href}
+                            aria-label={`Tier ${tier} Sentinel Cleared — rematch`}
+                            className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border border-[var(--ok)]/40 bg-[var(--surface-2)] px-2 py-0.5 font-mono text-[10px] font-medium text-[var(--ok)]"
+                          >
+                            <Award className="h-3 w-3" aria-hidden />
+                            <span>Cleared</span>
+                          </Link>
+                        );
+                      }
+                      if (sentinel?.status === "ready") {
+                        return (
+                          <Link
+                            href={sentinel.href}
+                            aria-label={`Challenge Tier ${tier} Sentinel Boss`}
+                            className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border border-[var(--ochre)]/50 bg-[color-mix(in_srgb,var(--ochre)_12%,var(--surface))] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--ochre)]"
+                          >
+                            <Swords className="h-3 w-3" aria-hidden />
+                            <span>Sentinel</span>
+                          </Link>
+                        );
+                      }
+                      return (
+                        <Link
+                          href={`/session/quiz?tier=${tier}`}
+                          aria-label={`Tier ${tier} Stage Checkpoint`}
+                          className="inline-flex min-h-10 shrink-0 items-center px-1 text-[11px] font-medium text-[var(--accent)] hover:underline"
+                        >
+                          Checkpoint
+                        </Link>
+                      );
+                    })()}
                   </div>
                 </div>
                 {!isCollapsed ? (
@@ -455,6 +489,15 @@ export function SkillTreeCanvas({
                                 ].join(" ")}
                               >
                                 {node.title}
+                                {sentinelNodeIds?.has(node.id) ? (
+                                  <span
+                                    title="Tier Sentinel Boss Cluster"
+                                    className="ml-1.5 inline-block font-mono text-[10px] text-[var(--ochre)]"
+                                    aria-label="Sentinel boss topic"
+                                  >
+                                    ◆
+                                  </span>
+                                ) : null}
                               </span>
                             </span>
                             <span
@@ -502,6 +545,14 @@ export function SkillTreeCanvas({
             className="pointer-events-none absolute inset-0 z-10 h-full w-full"
             aria-hidden
           >
+            <defs>
+              <marker id="dag-arrow-ok" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="5" markerHeight="5" orient="auto">
+                <path d="M 0 1 L 7 4 L 0 7 z" fill="var(--ok)" />
+              </marker>
+              <marker id="dag-arrow-accent" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="5" markerHeight="5" orient="auto">
+                <path d="M 0 1 L 7 4 L 0 7 z" fill="var(--accent)" />
+              </marker>
+            </defs>
             {displayTiers.map((tier) => {
               const y = tierY(tier);
               return (
@@ -547,15 +598,18 @@ export function SkillTreeCanvas({
                   toDist > 0;
                 const corridorKind = upstream ? "upstream" : downstream ? "downstream" : "none";
                 if (corridor != null) {
+                  const directUpstream = upstream && fromDist === -1 && toDist === 0;
+                  const directDownstream = downstream && fromDist === 0 && toDist === 1;
                   return (
                     <path
                       key={`${pid}->${node.id}`}
                       d={d}
                       fill="none"
                       stroke={upstream ? "var(--ok)" : downstream ? "var(--accent)" : "var(--hairline)"}
-                      strokeWidth={upstream || downstream ? 2 : 1}
+                      strokeWidth={directUpstream || directDownstream ? 2.4 : upstream || downstream ? 1.5 : 1}
                       strokeDasharray={downstream ? "5 3" : undefined}
-                      strokeOpacity={upstream || downstream ? 0.92 : 0.06}
+                      strokeOpacity={directUpstream || directDownstream ? 0.96 : upstream || downstream ? 0.58 : 0.06}
+                      markerEnd={directUpstream ? "url(#dag-arrow-ok)" : directDownstream ? "url(#dag-arrow-accent)" : undefined}
                       data-corridor={corridorKind}
                       data-from={pid}
                       data-to={node.id}
@@ -680,15 +734,42 @@ export function SkillTreeCanvas({
                     Focus
                   </button>
                 </div>
-                {tier <= 9 ? (
-                  <Link
-                    href={`/session/quiz?tier=${tier}`}
-                    aria-label={`Tier ${tier} Stage Checkpoint`}
-                    className="pointer-events-auto inline-flex min-h-8 shrink-0 items-center rounded-[var(--radius)] px-2 text-[11px] font-medium leading-none text-[var(--accent-text)] outline-none hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-                  >
-                    Stage Checkpoint
-                  </Link>
-                ) : null}
+                {(() => {
+                  const sentinel = sentinelProgressByTier?.get(tier);
+                  if (sentinel?.status === "cleared") {
+                    return (
+                      <Link
+                        href={sentinel.href}
+                        aria-label={`Tier ${tier} Sentinel Cleared — rematch`}
+                        className="pointer-events-auto inline-flex min-h-7 shrink-0 items-center gap-1.5 rounded-full border border-[color-mix(in_srgb,var(--ok)_42%,var(--hairline))] bg-[var(--surface)] px-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-[var(--ok)] outline-none transition-colors hover:border-[var(--ok)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                      >
+                        <Award className="h-3 w-3 shrink-0" aria-hidden />
+                        <span>Sentinel Cleared</span>
+                      </Link>
+                    );
+                  }
+                  if (sentinel?.status === "ready") {
+                    return (
+                      <Link
+                        href={sentinel.href}
+                        aria-label={`Challenge Tier ${tier} Sentinel Boss`}
+                        className="pointer-events-auto inline-flex min-h-7 shrink-0 items-center gap-1.5 rounded-full border border-[color-mix(in_srgb,var(--ochre)_55%,var(--hairline))] bg-[color-mix(in_srgb,var(--ochre)_14%,var(--surface))] px-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-[var(--ochre)] outline-none transition-colors hover:border-[var(--ochre)] hover:bg-[color-mix(in_srgb,var(--ochre)_22%,var(--surface))] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                      >
+                        <Swords className="h-3 w-3 shrink-0" aria-hidden />
+                        <span>Challenge Sentinel · +{SENTINEL_CREST_XP} XP</span>
+                      </Link>
+                    );
+                  }
+                  return (
+                    <Link
+                      href={`/session/quiz?tier=${tier}`}
+                      aria-label={`Tier ${tier} Stage Checkpoint`}
+                      className="pointer-events-auto inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-[var(--radius)] px-2 text-[11px] font-medium leading-none text-[var(--accent-text)] outline-none hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                    >
+                      <span>Stage Checkpoint</span>
+                    </Link>
+                  );
+                })()}
               </div>
             );
           })}
@@ -723,16 +804,19 @@ export function SkillTreeCanvas({
                             : "FOCUS"
                     : "";
 
+            const isSentinelNode = sentinelNodeIds?.has(node.id) ?? false;
+            const learningScore =
+              status === "learning" ? Math.max(0, Math.min(99, masteryMap?.[node.id]?.masteryScore ?? 0)) : 0;
             const cardTone = selected
-              ? "border-[var(--accent)] bg-[var(--surface-2)] text-[var(--ink)] ring-2 ring-[var(--accent)]"
+              ? "border-[var(--accent)] bg-[var(--surface-2)] text-[var(--ink)] ring-2 ring-[var(--accent)] shadow-sm"
               : faded
-                ? "border-[var(--hairline)] bg-[var(--surface)] text-[var(--muted)]"
+                ? "border-[var(--hairline)] bg-[var(--surface)] text-[var(--muted)] opacity-55"
                 : repair
                   ? "border-[var(--ochre)]/60 bg-[var(--surface-2)] text-[var(--ink)] hover:border-[var(--ochre)]"
                   : isFrontier
-                    ? "border-[var(--accent)] bg-[var(--surface-2)] text-[var(--ink)] hover:bg-[var(--accent-soft)]"
+                    ? "border-[var(--accent)] border-l-[3px] bg-[var(--surface-2)] text-[var(--ink)] hover:bg-[var(--accent-soft)]"
                     : isMastered
-                      ? "border-[var(--ok)]/40 bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--ok)]"
+                      ? "border-[var(--ok)]/45 bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--ok)]"
                       : "border-[var(--hairline)] bg-[var(--surface)] text-[var(--muted)] hover:border-[var(--accent)]/50 hover:text-[var(--ink)]";
 
             return (
@@ -748,7 +832,7 @@ export function SkillTreeCanvas({
                 onFocus={() => setFocusId(node.id)}
                 onBlur={() => setFocusId((current) => (current === node.id ? null : current))}
                 className={[
-                  "absolute z-20 flex -translate-x-1/2 -translate-y-1/2 cursor-pointer flex-col justify-center gap-0.5 rounded-[var(--radius)] border px-3 py-2 text-left opacity-100 outline-none transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]",
+                  "absolute z-20 flex -translate-x-1/2 -translate-y-1/2 cursor-pointer flex-col justify-center gap-0.5 overflow-hidden rounded-[var(--radius)] border px-3 py-2 text-left outline-none transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]",
                   cardTone,
                 ].join(" ")}
                 style={{
@@ -763,7 +847,27 @@ export function SkillTreeCanvas({
                   <span className="min-w-0 flex-1 line-clamp-2 text-[11px] font-medium leading-tight">
                     {node.shortTitle}
                   </span>
+                  {isSentinelNode ? (
+                    <span
+                      title="Tier Sentinel Boss Cluster"
+                      className={faded ? "shrink-0 font-mono text-[9px] text-[var(--muted)]" : "shrink-0 font-mono text-[9px] text-[var(--ochre)]"}
+                      aria-hidden
+                    >
+                      ◆
+                    </span>
+                  ) : null}
                 </span>
+                {learningScore > 0 ? (
+                  <span
+                    aria-hidden
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-[var(--sunken)]"
+                  >
+                    <span
+                      className="block h-full bg-[var(--accent)]"
+                      style={{ width: `${learningScore}%` }}
+                    />
+                  </span>
+                ) : null}
                 {badge ? (
                   <span
                     data-corridor-badge={node.id}
@@ -845,6 +949,10 @@ export function SkillTreeCanvas({
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-block h-0.5 w-4 border-t-2 border-dashed border-[var(--accent)]" aria-hidden />
           <span>Unlocks</span>
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="font-mono text-[10px] text-[var(--ochre)]" aria-hidden>◆</span>
+          <span>Sentinel Cluster</span>
         </span>
       </div>
     </div>

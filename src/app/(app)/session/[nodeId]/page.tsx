@@ -1,10 +1,17 @@
 import type { Metadata } from "next";
 import { SessionPlayer } from "@/features/deltamu/SessionPlayer";
 import { getNode } from "@/features/deltamu/graph";
+import { getTierSentinel } from "@/features/deltamu/sentinels";
+import type { MathTier } from "@/features/deltamu/types";
 
 interface SessionPageProps {
   params: Promise<{ nodeId: string }>;
-  searchParams: Promise<{ mode?: string; tier?: string | string[]; comeback?: string }>;
+  searchParams: Promise<{
+    mode?: string;
+    tier?: string | string[];
+    comeback?: string;
+    boss?: string;
+  }>;
 }
 
 function parseQuizTier(value: string | string[] | undefined): number | undefined {
@@ -19,9 +26,18 @@ function parseQuizTier(value: string | string[] | undefined): number | undefined
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: SessionPageProps): Promise<Metadata> {
   const { nodeId } = await params;
-  if (nodeId === "quiz") return { title: "Mastery Quiz" };
+  const { tier, boss } = await searchParams;
+  if (nodeId === "quiz") {
+    const parsedTier = parseQuizTier(tier);
+    if (boss === "1" && parsedTier) {
+      const sentinel = getTierSentinel(parsedTier as MathTier);
+      return { title: `Tier ${sentinel.roman} Sentinel · ${sentinel.shortTitle}` };
+    }
+    return { title: parsedTier ? `Tier ${parsedTier} Mastery Checkpoint` : "Mastery Quiz" };
+  }
   if (nodeId === "review") return { title: "Interleaved Review" };
   if (nodeId === "slips") return { title: "Slip Repair" };
   const node = getNode(nodeId);
@@ -33,10 +49,17 @@ export default async function SessionPage({
   searchParams,
 }: SessionPageProps) {
   const { nodeId } = await params;
-  const { mode, tier, comeback } = await searchParams;
+  const { mode, tier, comeback, boss } = await searchParams;
 
   if (nodeId === "quiz") {
-    return <SessionPlayer mode="quiz" tier={parseQuizTier(tier)} />;
+    const parsedTier = parseQuizTier(tier);
+    return (
+      <SessionPlayer
+        mode="quiz"
+        tier={parsedTier}
+        boss={boss === "1" && parsedTier !== undefined}
+      />
+    );
   }
 
   if (nodeId === "review") {

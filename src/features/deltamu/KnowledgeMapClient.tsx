@@ -6,9 +6,11 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowRight,
   BookOpen,
+  Award,
   CheckCircle2,
   Clock,
   Lock,
+  Swords,
   X,
 } from "lucide-react";
 import { MathText } from "@/features/stem/desk/StemMath";
@@ -24,7 +26,15 @@ import {
   KNOWLEDGE_GRAPH,
   TIER_LABELS,
 } from "./graph";
+import { getTransitiveEncompassing } from "./curriculumEnrichment";
 import { retrievability } from "./mastery";
+import {
+  getActiveFireHubMap,
+  getAllTierSentinelProgress,
+  getSentinelForNode,
+  getSentinelNodeSet,
+  SENTINEL_CREST_XP,
+} from "./sentinels";
 import { getDueReviewNodes } from "./taskFeed";
 import { activeMistakeSlips } from "./storage";
 import { ALL_TIERS, type KnowledgeNode, type MasteryStatus, type MathTier } from "./types";
@@ -155,6 +165,12 @@ export function KnowledgeMapClient() {
 
 
   const nodesByTier = useMemo(() => getNodesByTier(), []);
+  const sentinelNodeIds = useMemo(() => getSentinelNodeSet(), []);
+  const fireHubMap = useMemo(() => getActiveFireHubMap(), []);
+  const sentinelProgressByTier = useMemo(
+    () => new Map(getAllTierSentinelProgress(state).map((item) => [item.tier, item])),
+    [state],
+  );
 
   const statusMap = useMemo(() => {
     const map = new Map<string, MasteryStatus>();
@@ -289,6 +305,13 @@ export function KnowledgeMapClient() {
   const selectedFreshness = freshnessLabel(selectedRec, now);
   const selectedRetention =
     selectedStatus === "mastered" ? Math.round(retrievability(selectedRec, now) * 100) : null;
+  const selectedTransitiveFire = useMemo(
+    () => getTransitiveEncompassing(selected.id),
+    [selected.id],
+  );
+  const selectedFireHub = fireHubMap.get(selected.id) ?? null;
+  const selectedSentinelCluster = getSentinelForNode(selected.id);
+  const selectedTierSentinel = sentinelProgressByTier.get(selected.tier) ?? null;
   const selectedGuidance = buildNodeGuidance({
     status: selectedStatus,
     missingPrereqs: missingPrereqs.length,
@@ -438,8 +461,39 @@ export function KnowledgeMapClient() {
       <div className={`${tight ? "border-t border-[var(--hairline)] pt-3" : "mt-4 border-t border-[var(--hairline)] pt-3"}`}>
         <p className="font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--muted)]">FIRe IMPACT</p>
         <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">
-          Refreshes {prereqs.length} foundational node{prereqs.length === 1 ? "" : "s"}.
+          Refreshes {selectedTransitiveFire.length} foundational topic{selectedTransitiveFire.length === 1 ? "" : "s"} via weighted transitive FIRe.
         </p>
+        {selectedFireHub ? (
+          <p className="mt-1 text-[11px] leading-relaxed text-[var(--accent-text)]">
+            High-Leverage Hub · {selectedFireHub.whyHighLeverage}
+          </p>
+        ) : null}
+        {selectedSentinelCluster && selectedTierSentinel ? (
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--ochre)_35%,var(--hairline))] bg-[var(--surface-2)] px-2.5 py-2">
+            <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--ochre)]">
+              {selectedTierSentinel.status === "cleared" ? (
+                <Award className="h-3 w-3 text-[var(--ok)]" aria-hidden />
+              ) : (
+                <Swords className="h-3 w-3" aria-hidden />
+              )}
+              <span>{selectedSentinelCluster.shortTitle}</span>
+            </span>
+            {selectedTierSentinel.status === "ready" ? (
+              <Link
+                href={selectedTierSentinel.href}
+                className="font-mono text-[10px] font-semibold text-[var(--accent-text)] hover:underline"
+              >
+                Challenge +{SENTINEL_CREST_XP} XP →
+              </Link>
+            ) : selectedTierSentinel.status === "cleared" ? (
+              <span className="font-mono text-[10px] text-[var(--ok)]">Crest Sealed</span>
+            ) : (
+              <span className="font-mono text-[10px] text-[var(--muted)]">
+                {selectedTierSentinel.pct}% / 80%
+              </span>
+            )}
+          </div>
+        ) : null}
       </div>
 
       {/* Primary Action */}
@@ -741,7 +795,36 @@ export function KnowledgeMapClient() {
           <div className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-3">
             <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--accent-text)]">STUDY NOTE</p>
             <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">{selectedGuidance}</p>
+            <p className="mt-1.5 font-mono text-[10px] text-[var(--muted)]">
+              FIRe reach: {selectedTransitiveFire.length} foundational {selectedTransitiveFire.length === 1 ? "topic" : "topics"}
+              {selectedFireHub ? " · High-Leverage Hub" : ""}
+            </p>
           </div>
+          {selectedSentinelCluster && selectedTierSentinel ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--ochre)_38%,var(--hairline))] bg-[var(--surface-2)] px-3 py-2.5">
+              <div className="min-w-0">
+                <p className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--ochre)]">
+                  <Swords className="h-3 w-3 shrink-0" aria-hidden />
+                  <span>Tier {selectedSentinelCluster.roman} Sentinel Boss Node</span>
+                </p>
+                <p className="mt-0.5 text-xs text-[var(--muted)]">{selectedSentinelCluster.shortTitle}</p>
+              </div>
+              {selectedTierSentinel.status === "ready" ? (
+                <Link
+                  href={selectedTierSentinel.href}
+                  className="inline-flex min-h-8 shrink-0 items-center rounded-[var(--radius)] bg-[var(--accent)] px-2.5 font-mono text-[10px] font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+                >
+                  Challenge →
+                </Link>
+              ) : selectedTierSentinel.status === "cleared" ? (
+                <span className="font-mono text-[10px] font-semibold text-[var(--ok)]">Crest Sealed ✓</span>
+              ) : (
+                <span className="tabular font-mono text-[10px] text-[var(--muted)]">
+                  {selectedTierSentinel.pct}% / 80%
+                </span>
+              )}
+            </div>
+          ) : null}
           <Link
             href={`/session/${selected.id}`}
             className="flex min-h-11 w-full items-center justify-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-fg)] outline-none hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
@@ -815,7 +898,7 @@ export function KnowledgeMapClient() {
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               aria-label="Find a topic"
-              placeholder="Search 63 nodes..."
+              placeholder={`Search ${KNOWLEDGE_GRAPH.length} nodes...`} 
               autoComplete="off"
               className="h-9 w-full min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-2.5 text-xs text-[var(--ink)] outline-none placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
             />
@@ -1120,6 +1203,9 @@ export function KnowledgeMapClient() {
               label: sealedTierLabel(summary.tier, summary.total),
             }))}
             activeId={corridorId}
+            masteryMap={state.mastery}
+            sentinelProgressByTier={sentinelProgressByTier}
+            sentinelNodeIds={sentinelNodeIds}
           />
         {view === "tree" && inspectorOpen ? (
           <aside

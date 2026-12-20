@@ -1,4 +1,7 @@
+import katex from "katex";
 import { describe, expect, it } from "vitest";
+import { splitMath } from "../stem/desk/mathText";
+import { CURRICULUM_ENRICHMENT } from "./curriculumEnrichment.generated";
 import {
   getEncompassingLinks,
   getKnowledgePoints,
@@ -109,5 +112,49 @@ describe("curriculumEnrichment (Weighted Transitive FIRe + 3-KP Micro-Lessons)",
     expect(reclaim.reclaimed).toBe(true);
     // 4 base + 1 fast + 15 mastery + 4 reclaim = 24
     expect(reclaim.xpEarned).toBe(24);
+  });
+
+  it("provides 100% curated Wave 1 + Wave 3 fill coverage (including definite-integrals) with zero KaTeX errors", () => {
+    for (const node of KNOWLEDGE_GRAPH) {
+      const entry = CURRICULUM_ENRICHMENT[node.id];
+      expect(entry, node.id).toBeDefined();
+      expect(entry?.knowledgePoints, node.id).toHaveLength(3);
+
+      const seenTargets = new Set<string>();
+      for (const link of entry?.encompassing ?? []) {
+        expect(seenTargets.has(link.targetNodeId), `duplicate encompassing on ${node.id}: ${link.targetNodeId}`).toBe(false);
+        seenTargets.add(link.targetNodeId);
+      }
+
+      for (const kp of entry?.knowledgePoints ?? []) {
+        const texts = [
+          kp.intuition,
+          kp.workedExample.title,
+          kp.workedExample.prompt,
+          ...kp.workedExample.steps,
+          kp.workedExample.revealPrompt ?? "",
+          kp.commonTrap?.wrongMove ?? "",
+          kp.commonTrap?.whyItFails ?? "",
+          kp.commonTrap?.fix ?? "",
+          kp.quickCheck?.prompt ?? "",
+          kp.quickCheck?.hint ?? "",
+        ].filter(Boolean);
+        for (const text of texts) {
+          for (const part of splitMath(text)) {
+            if (part.kind === "text") {
+              const withoutCurrency = part.value.replace(/\$\d[\d,]*(?:\.\d+)?/g, "");
+              expect(withoutCurrency, `${node.id} kp${kp.kp}: ${text}`).not.toContain("$");
+            } else {
+              const html = katex.renderToString(part.latex, { throwOnError: false, displayMode: part.display });
+              expect(html, `${node.id} kp${kp.kp}: ${part.latex}`).not.toContain("katex-error");
+            }
+          }
+        }
+      }
+    }
+
+    const defInt = CURRICULUM_ENRICHMENT["definite-integrals"];
+    expect(defInt?.encompassing?.length).toBeGreaterThanOrEqual(4);
+    expect(defInt?.knowledgePoints?.[0].title).toBe("Antiderivative from Zero");
   });
 });
