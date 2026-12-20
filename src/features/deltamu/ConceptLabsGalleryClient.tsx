@@ -13,24 +13,31 @@ import type { MathTier } from "./types";
 const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"] as const;
 const PAGE_SIZE = 6;
 
-/** Curated instruments. Every id is a real Concept Lab node (16 interactive labs). */
+/** Curated instruments. Every id is a real Concept Lab node (23 interactive labs). */
 const LAB_IDS = [
   "integers-negatives",
   "fraction-meaning",
   "ratios-rates",
+  "exponents-roots",
+  "like-terms-distributive",
   "one-step-equations",
   "slope-intercept",
   "linear-systems",
   "right-triangle-trig",
+  "stats-probability",
   "quadratic-formula",
   "rational-radical-expressions",
   "exponentials-logarithms",
   "unit-circle-radians",
   "function-composition-inverses",
+  "conic-sections",
   "limits-continuity",
   "derivatives-power-chain",
   "derivative-applications",
   "definite-integrals",
+  "taylor-maclaurin-series",
+  "matrix-operations",
+  "partial-derivatives-gradients",
 ] as const;
 
 interface LabCard {
@@ -102,11 +109,14 @@ export function ConceptLabsGalleryClient() {
     }
     pendingOpenRef.current = null;
     if (paramId === closedParamRef.current) return;
-    const lab = LABS.find((entry) => entry.nodeId === paramId);
+    const resolvedKind = getConceptLabKind(paramId);
+    const lab =
+      LABS.find((entry) => entry.nodeId === paramId) ??
+      (resolvedKind ? LABS.find((entry) => entry.kind === resolvedKind) : undefined);
     if (!lab) return;
     if (unlockedIds.has(lab.nodeId) || peekAll) {
-      if (openId !== paramId) setOpenId(paramId);
-    } else if (openId === paramId) {
+      if (openId !== lab.nodeId) setOpenId(lab.nodeId);
+    } else if (openId === lab.nodeId) {
       setOpenId(null);
     }
   }, [ready, paramId, unlockedIds, peekAll, openId]);
@@ -545,6 +555,93 @@ function LabPreview({ kind, muted = false }: { kind: ConceptLabKind; muted?: boo
           <rect x="124" y="28" width="22" height="60" fill={accent} fillOpacity="0.22" stroke={accent} strokeWidth="1" />
           <path d="M44 76 Q96 66 178 20" stroke={ink} strokeWidth="1.6" />
           <text x="166" y="46" fill={accent} fontSize="9" fontFamily={mono}>∫ f(x)dx</text>
+        </>
+      ) : null}
+      {kind === "exponent-power" ? (
+        <>
+          {[32, 62, 92, 122, 152].map((x) => (
+            <g key={x}>
+              <rect x={x} y="26" width="22" height="22" rx="3" fill={accent} fillOpacity="0.2" stroke={accent} strokeWidth="1.1" />
+              <text x={x + 11} y="40" fill={ink} fontSize="9" fontFamily={mono} textAnchor="middle">2</text>
+            </g>
+          ))}
+          <line x1="28" y1="60" x2="192" y2="60" stroke="var(--hairline)" strokeWidth="1.2" />
+          <text x="110" y="84" fill={ok} fontSize="10" fontFamily={mono} textAnchor="middle">2³ · 2² = 2⁵</text>
+        </>
+      ) : null}
+      {kind === "area-tile-factor" ? (
+        <>
+          <rect x="46" y="22" width="76" height="42" fill={accent} fillOpacity="0.2" stroke={accent} strokeWidth="1.2" />
+          <text x="84" y="46" fill={ink} fontSize="10" fontFamily={mono} textAnchor="middle">x²</text>
+          <rect x="126" y="22" width="48" height="42" fill={ok} fillOpacity="0.18" stroke={ok} strokeWidth="1.2" />
+          <text x="150" y="46" fill={ink} fontSize="9" fontFamily={mono} textAnchor="middle">px</text>
+          <rect x="46" y="68" width="76" height="28" fill={ok} fillOpacity="0.18" stroke={ok} strokeWidth="1.2" />
+          <text x="84" y="85" fill={ink} fontSize="9" fontFamily={mono} textAnchor="middle">qx</text>
+          <rect x="126" y="68" width="48" height="28" fill={warn} fillOpacity="0.2" stroke={warn} strokeWidth="1.2" />
+          <text x="150" y="85" fill={ink} fontSize="9" fontFamily={mono} textAnchor="middle">pq</text>
+        </>
+      ) : null}
+      {kind === "probability-tree" ? (
+        <>
+          <circle cx="34" cy="56" r="3.5" fill={ink} />
+          <line x1="34" y1="56" x2="96" y2="30" stroke={accent} strokeWidth="1.5" />
+          <line x1="34" y1="56" x2="96" y2="82" stroke="var(--muted)" strokeWidth="1.3" />
+          <line x1="96" y1="30" x2="164" y2="20" stroke={ok} strokeWidth="1.5" />
+          <line x1="96" y1="30" x2="164" y2="44" stroke="var(--hairline)" strokeWidth="1.2" />
+          <line x1="96" y1="82" x2="164" y2="70" stroke={warn} strokeWidth="1.5" />
+          <line x1="96" y1="82" x2="164" y2="94" stroke="var(--hairline)" strokeWidth="1.2" />
+          <text x="170" y="23" fill={ok} fontSize="8.5" fontFamily={mono}>TP</text>
+          <text x="170" y="73" fill={warn} fontSize="8.5" fontFamily={mono}>FP</text>
+          <text x="110" y="106" fill="var(--muted)" fontSize="8" fontFamily={mono} textAnchor="middle">P(D|+)</text>
+        </>
+      ) : null}
+      {kind === "conics" ? (
+        <>
+          <line x1="24" y1="56" x2="196" y2="56" stroke="var(--hairline)" strokeWidth="1" />
+          <line x1="110" y1="14" x2="110" y2="98" stroke="var(--hairline)" strokeWidth="1" />
+          <ellipse cx="110" cy="56" rx="62" ry="30" stroke={accent} strokeWidth="1.75" />
+          <circle cx="72" cy="56" r="3.2" fill={ok} />
+          <circle cx="148" cy="56" r="3.2" fill={ok} />
+          <text x="156" y="30" fill="var(--muted)" fontSize="8.5" fontFamily={mono}>e = c/a</text>
+        </>
+      ) : null}
+      {kind === "taylor-approx" ? (
+        <>
+          <line x1="24" y1="58" x2="196" y2="58" stroke="var(--hairline)" strokeWidth="1" />
+          <line x1="110" y1="14" x2="110" y2="98" stroke="var(--hairline)" strokeWidth="1" />
+          <path d="M30 82 Q70 18 110 58 T190 34" stroke={ink} strokeWidth="1.6" />
+          <path d="M40 94 Q75 14 110 58 T180 20" stroke={accent} strokeWidth="1.6" strokeDasharray="4 2" />
+          <text x="148" y="88" fill={accent} fontSize="8.5" fontFamily={mono}>Pₙ(x)</text>
+        </>
+      ) : null}
+      {kind === "matrix-transform" ? (
+        <>
+          <line x1="26" y1="88" x2="194" y2="88" stroke="var(--hairline)" strokeWidth="1" />
+          <line x1="62" y1="14" x2="62" y2="98" stroke="var(--hairline)" strokeWidth="1" />
+          <rect x="62" y="54" width="34" height="34" stroke="var(--muted)" strokeWidth="1.1" strokeDasharray="3 2" />
+          <polygon points="62,88 122,74 148,30 88,44" fill={accent} fillOpacity="0.18" stroke={accent} strokeWidth="1.6" />
+          <line x1="62" y1="88" x2="122" y2="74" stroke={accent} strokeWidth="1.8" />
+          <line x1="62" y1="88" x2="88" y2="44" stroke={ok} strokeWidth="1.8" />
+          <text x="154" y="42" fill={accent} fontSize="8.5" fontFamily={mono}>det(A)</text>
+        </>
+      ) : null}
+      {kind === "gradient-field" ? (
+        <>
+          <line x1="24" y1="56" x2="196" y2="56" stroke="var(--hairline)" strokeWidth="1" />
+          <line x1="110" y1="14" x2="110" y2="98" stroke="var(--hairline)" strokeWidth="1" />
+          {[
+            [54, 34, 68, 28],
+            [166, 34, 152, 28],
+            [54, 78, 68, 84],
+            [166, 78, 152, 84],
+          ].map(([x1, y1, x2, y2], idx) => (
+            <line key={idx} x1={x1} y1={y1} x2={x2} y2={y2} stroke="var(--muted)" strokeWidth="1.2" />
+          ))}
+          <line x1="110" y1="56" x2="152" y2="30" stroke={accent} strokeWidth="2" />
+          <circle cx="152" cy="30" r="3" fill={accent} />
+          <line x1="110" y1="56" x2="146" y2="56" stroke={ok} strokeWidth="1.5" strokeDasharray="3 2" />
+          <circle cx="110" cy="56" r="3.5" fill={ink} />
+          <text x="158" y="28" fill={accent} fontSize="8.5" fontFamily={mono}>∇f</text>
         </>
       ) : null}
     </svg>

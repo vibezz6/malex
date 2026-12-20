@@ -44,6 +44,26 @@ import {
   RatioTapeLab,
   SystemsLinesLab,
 } from "./FoundationsConceptLabs";
+import {
+  AreaTileFactorLab,
+  ConicsLab,
+  ExponentPowerLab,
+  GradientFieldLab,
+  MatrixTransformLab,
+  ProbabilityTreeLab,
+  TaylorApproxLab,
+} from "./Wave5ConceptLabs";
+import { SLOPE_MISSIONS } from "./wave5Labs/slopeMissions";
+import { PARABOLA_MISSIONS } from "./wave5Labs/parabolaMissions";
+import { UNIT_CIRCLE_MISSIONS } from "./wave5Labs/unitCircleMissions";
+import { LIMITS_MISSIONS } from "./wave5Labs/limitsMissions";
+import { SECANT_TANGENT_MISSIONS } from "./wave5Labs/secantTangentMissions";
+import { EXTREMA_MISSIONS } from "./wave5Labs/extremaMissions";
+import { RIEMANN_MISSIONS } from "./wave5Labs/riemannMissions";
+import { RIGHT_TRIANGLE_MISSIONS } from "./wave5Labs/rightTriangleMissions";
+import { EXP_LOG_MISSIONS } from "./wave5Labs/expLogMissions";
+import { COMPOSITION_MISSIONS } from "./wave5Labs/compositionMissions";
+import { RADICAL_RATIONAL_MISSIONS } from "./wave5Labs/radicalRationalMissions";
 
 const PLOT_W = 320;
 const PLOT_H = 220;
@@ -67,19 +87,19 @@ export function ConceptLab({ nodeId }: { nodeId: string }) {
   const kind = getConceptLabKind(nodeId);
   switch (kind) {
     case "slope":
-      return <SlopeLab />;
+      return <SlopeLab nodeId={nodeId} />;
     case "parabola":
-      return <ParabolaLab />;
+      return <ParabolaLab nodeId={nodeId} />;
     case "unit-circle":
-      return <UnitCircleLab />;
+      return <UnitCircleLab nodeId={nodeId} />;
     case "limits":
-      return <LimitsLab />;
+      return <LimitsLab nodeId={nodeId} />;
     case "secant-tangent":
-      return <SecantTangentLab />;
+      return <SecantTangentLab nodeId={nodeId} />;
     case "extrema":
-      return <ExtremaLab />;
+      return <ExtremaLab nodeId={nodeId} />;
     case "riemann":
-      return <RiemannLab />;
+      return <RiemannLab nodeId={nodeId} />;
     case "fraction-bars":
       return <FractionBarsLab nodeId={nodeId} />;
     case "number-line":
@@ -89,15 +109,29 @@ export function ConceptLab({ nodeId }: { nodeId: string }) {
     case "balance-scale":
       return <BalanceScaleLab nodeId={nodeId} />;
     case "systems-lines":
-      return <SystemsLinesLab />;
+      return <SystemsLinesLab nodeId={nodeId} />;
     case "right-triangle":
-      return <RightTriangleLab />;
+      return <RightTriangleLab nodeId={nodeId} />;
     case "exp-log":
-      return <ExpLogLab />;
+      return <ExpLogLab nodeId={nodeId} />;
     case "composition":
-      return <CompositionLab />;
+      return <CompositionLab nodeId={nodeId} />;
     case "radical-rational":
-      return <RadicalRationalLab />;
+      return <RadicalRationalLab nodeId={nodeId} />;
+    case "exponent-power":
+      return <ExponentPowerLab nodeId={nodeId} />;
+    case "area-tile-factor":
+      return <AreaTileFactorLab nodeId={nodeId} />;
+    case "probability-tree":
+      return <ProbabilityTreeLab nodeId={nodeId} />;
+    case "conics":
+      return <ConicsLab nodeId={nodeId} />;
+    case "taylor-approx":
+      return <TaylorApproxLab nodeId={nodeId} />;
+    case "matrix-transform":
+      return <MatrixTransformLab nodeId={nodeId} />;
+    case "gradient-field":
+      return <GradientFieldLab nodeId={nodeId} />;
     default:
       return null;
   }
@@ -107,7 +141,7 @@ export function ConceptLab({ nodeId }: { nodeId: string }) {
 // 1. SLOPE & INTERCEPT LAB
 // ============================================================================
 
-function SlopeLab() {
+function SlopeLab({ nodeId }: { nodeId?: string }) {
   const clipId = `slope-${useId().replace(/:/g, "")}`;
   const [m, setM] = useState(2);
   const [b, setB] = useState(-1);
@@ -201,6 +235,13 @@ function SlopeLab() {
         setM(2);
         setB(-1);
       }}
+      missions={SLOPE_MISSIONS}
+      params={{ m, b }}
+      onApplyParams={(next) => {
+        setM(next.m);
+        setB(next.b);
+      }}
+      missionNodeId={nodeId}
       visual={
         <svg
           viewBox={`0 0 ${PLOT_W} ${PLOT_H}`}
@@ -336,7 +377,7 @@ function SlopeLab() {
 
 const DEFAULT_A_INDEX = 5; // PARABOLA_A_VALUES[5] === 1
 
-function ParabolaLab() {
+function ParabolaLab({ nodeId }: { nodeId?: string }) {
   const clipId = `para-${useId().replace(/:/g, "")}`;
   const [aIndex, setAIndex] = useState(DEFAULT_A_INDEX);
   const [b, setB] = useState(-2);
@@ -368,6 +409,23 @@ function ParabolaLab() {
         setB(-2);
         setC(-3);
       }}
+      missions={PARABOLA_MISSIONS}
+      params={{ a: info.a, b, c }}
+      onApplyParams={(next) => {
+        let bestIdx = DEFAULT_A_INDEX;
+        let bestDiff = Number.POSITIVE_INFINITY;
+        PARABOLA_A_VALUES.forEach((val, idx) => {
+          const diff = Math.abs(val - next.a);
+          if (diff < bestDiff) {
+            bestDiff = diff;
+            bestIdx = idx;
+          }
+        });
+        setAIndex(bestIdx);
+        setB(next.b);
+        setC(next.c);
+      }}
+      missionNodeId={nodeId}
       visual={
         <svg
           viewBox={`0 0 ${PLOT_W} ${PLOT_H}`}
@@ -504,7 +562,7 @@ function ParabolaLab() {
 // 3. UNIT CIRCLE EXPLORER LAB
 // ============================================================================
 
-function UnitCircleLab() {
+function UnitCircleLab({ nodeId }: { nodeId?: string }) {
   const [degrees, setDegrees] = useState(45);
   const info = useMemo(() => analyzeUnitCircle(degrees), [degrees]);
 
@@ -532,6 +590,10 @@ function UnitCircleLab() {
       statusText={`${info.degrees}° · ${info.quadrantLabel}`}
       statusTone="accent"
       onReset={() => setDegrees(45)}
+      missions={UNIT_CIRCLE_MISSIONS}
+      params={{ degrees }}
+      onApplyParams={(next) => setDegrees(next.degrees)}
+      missionNodeId={nodeId}
       visual={
         <svg
           viewBox={`0 0 ${W} ${H}`}
@@ -636,7 +698,7 @@ function UnitCircleLab() {
 // 4. LIMITS & REMOVABLE HOLE LAB
 // ============================================================================
 
-function LimitsLab() {
+function LimitsLab({ nodeId }: { nodeId?: string }) {
   const clipId = `lim-${useId().replace(/:/g, "")}`;
   const [a, setA] = useState(3);
   const [offset, setOffset] = useState(-0.5);
@@ -664,6 +726,13 @@ function LimitsLab() {
         setA(3);
         setOffset(-0.5);
       }}
+      missions={LIMITS_MISSIONS}
+      params={{ a, x: probeX }}
+      onApplyParams={(next) => {
+        setA(next.a);
+        setOffset(next.x - next.a);
+      }}
+      missionNodeId={nodeId}
       visual={
         <svg
           viewBox={`0 0 ${PLOT_W} ${PLOT_H}`}
@@ -816,7 +885,7 @@ function LimitsLab() {
 // 5A. SECANT → TANGENT DERIVATIVE LAB
 // ============================================================================
 
-function SecantTangentLab() {
+function SecantTangentLab({ nodeId }: { nodeId?: string }) {
   const clipId = `sec-${useId().replace(/:/g, "")}`;
   const [x0, setX0] = useState(1);
   const [h, setH] = useState(1.5);
@@ -842,6 +911,13 @@ function SecantTangentLab() {
         setX0(1);
         setH(1.5);
       }}
+      missions={SECANT_TANGENT_MISSIONS}
+      params={{ x0, h }}
+      onApplyParams={(next) => {
+        setX0(next.x0);
+        setH(next.h);
+      }}
+      missionNodeId={nodeId}
       visual={
         <svg
           viewBox={`0 0 ${PLOT_W} ${PLOT_H}`}
@@ -995,7 +1071,7 @@ function SecantTangentLab() {
 // 5B. GLIDING TANGENT & EXTREMA LAB (derivative-applications)
 // ============================================================================
 
-function ExtremaLab() {
+function ExtremaLab({ nodeId }: { nodeId?: string }) {
   const clipId = `ext-${useId().replace(/:/g, "")}`;
   const [x, setX] = useState(1.5);
   const info = useMemo(() => analyzeExtremaParabola(x), [x]);
@@ -1016,6 +1092,10 @@ function ExtremaLab() {
       statusText={info.statusLabel}
       statusTone={info.state === "minimum" ? "ok" : "accent"}
       onReset={() => setX(1.5)}
+      missions={EXTREMA_MISSIONS}
+      params={{ x }}
+      onApplyParams={(next) => setX(next.x)}
+      missionNodeId={nodeId}
       visual={
         <svg
           viewBox={`0 0 ${PLOT_W} ${PLOT_H}`}
@@ -1132,14 +1212,15 @@ function ExtremaLab() {
 // 6. RIEMANN SUMS → DEFINITE INTEGRAL LAB
 // ============================================================================
 
-function RiemannLab() {
+function RiemannLab({ nodeId }: { nodeId?: string }) {
   const clipId = `rie-${useId().replace(/:/g, "")}`;
   const [curveId, setCurveId] = useState<RiemannCurveId>("x2");
   const [rule, setRule] = useState<RiemannRule>("midpoint");
+  const [a, setA] = useState(0);
   const [b, setB] = useState(3);
   const [n, setN] = useState(6);
 
-  const info = useMemo(() => analyzeRiemannSum(curveId, 0, b, n, rule), [curveId, b, n, rule]);
+  const info = useMemo(() => analyzeRiemannSum(curveId, a, b, n, rule), [curveId, a, b, n, rule]);
 
   const xMin = -0.3;
   const xMax = 4.3;
@@ -1151,11 +1232,11 @@ function RiemannLab() {
   const exactPolygon = (() => {
     const samples = 40;
     const pts = Array.from({ length: samples + 1 }, (_, i) => {
-      const px = (info.b * i) / samples;
+      const px = info.a + ((info.b - info.a) * i) / samples;
       const py = curveId === "2x" ? 2 * px : px * px;
       return `${xToSvg(px).toFixed(1)},${yToSvg(py).toFixed(1)}`;
     });
-    return `${xToSvg(0).toFixed(1)},${yToSvg(0).toFixed(1)} ${pts.join(" ")} ${xToSvg(info.b).toFixed(1)},${yToSvg(0).toFixed(1)}`;
+    return `${xToSvg(info.a).toFixed(1)},${yToSvg(0).toFixed(1)} ${pts.join(" ")} ${xToSvg(info.b).toFixed(1)},${yToSvg(0).toFixed(1)}`;
   })();
 
   return (
@@ -1166,9 +1247,20 @@ function RiemannLab() {
       onReset={() => {
         setCurveId("x2");
         setRule("midpoint");
+        setA(0);
         setB(3);
         setN(6);
       }}
+      missions={RIEMANN_MISSIONS}
+      params={{ curveId, a, b, n, rule }}
+      onApplyParams={(next) => {
+        setCurveId(next.curveId);
+        setA(next.a);
+        setB(next.b);
+        setN(next.n);
+        setRule(next.rule);
+      }}
+      missionNodeId={nodeId}
       visual={
         <svg
           viewBox={`0 0 ${PLOT_W} ${PLOT_H}`}
@@ -1240,7 +1332,7 @@ function RiemannLab() {
                 value: formatLabNum(info.absError, 3),
                 tone: info.absError < 0.05 ? "ok" : "ink",
               },
-              { label: "Width Δx", value: formatLabNum(info.b / info.n, 3) },
+              { label: "Width Δx", value: formatLabNum((info.b - info.a) / info.n, 3) },
             ]}
           />
         </div>
@@ -1275,10 +1367,20 @@ function RiemannLab() {
             onChange={setN}
           />
           <LabSlider
+            id="lab-riemann-a"
+            label="Lower limit (a)"
+            valueText={formatLabNum(a, 1)}
+            min={0}
+            max={Math.max(0, b - 0.5)}
+            step={0.5}
+            value={Math.min(a, Math.max(0, b - 0.5))}
+            onChange={setA}
+          />
+          <LabSlider
             id="lab-riemann-b"
             label="Upper limit (b)"
             valueText={formatLabNum(b, 1)}
-            min={1}
+            min={Math.max(0.5, a + 0.5)}
             max={4}
             step={0.5}
             value={b}
@@ -1335,7 +1437,7 @@ function svgNum(value: number): string {
   return Number.isFinite(value) ? value.toFixed(1) : "0.0";
 }
 
-function RightTriangleLab() {
+function RightTriangleLab({ nodeId }: { nodeId?: string }) {
   const [mode, setMode] = useState<RightTriangleMode>("3-4-5");
   const [degrees, setDegrees] = useState(37);
   const info = useMemo(
@@ -1377,6 +1479,13 @@ function RightTriangleLab() {
         setMode("3-4-5");
         setDegrees(37);
       }}
+      missions={RIGHT_TRIANGLE_MISSIONS}
+      params={{ degrees: info.degrees, preset: mode === "free" ? null : mode }}
+      onApplyParams={(next) => {
+        setMode(next.preset ?? "free");
+        setDegrees(next.degrees);
+      }}
+      missionNodeId={nodeId}
       visual={
         <svg
           viewBox={`0 0 ${PLOT_W} ${PLOT_H}`}
@@ -1532,7 +1641,7 @@ const EXP_LOG_PRESETS: Array<{ id: ExpLogBase; label: string }> = [
   { id: 10, label: "Base 10" },
 ];
 
-function ExpLogLab() {
+function ExpLogLab({ nodeId }: { nodeId?: string }) {
   const clipId = `exp-log-${useId().replace(/:/g, "")}`;
   const [base, setBase] = useState<ExpLogBase>(2);
   const [x, setX] = useState(1);
@@ -1568,6 +1677,13 @@ function ExpLogLab() {
         setBase(2);
         setX(1);
       }}
+      missions={EXP_LOG_MISSIONS}
+      params={{ x, base }}
+      onApplyParams={(next) => {
+        setBase(next.base);
+        setX(next.x);
+      }}
+      missionNodeId={nodeId}
       visual={
         <svg
           viewBox={`0 0 ${PLOT_W} ${PLOT_H}`}
@@ -1701,7 +1817,7 @@ const COMPOSITION_PRESETS: Array<{ id: CompositionPreset; label: string }> = [
   { id: "inverse", label: "Inverse" },
 ];
 
-function CompositionLab() {
+function CompositionLab({ nodeId }: { nodeId?: string }) {
   const clipId = `composition-${useId().replace(/:/g, "")}`;
   const [preset, setPreset] = useState<CompositionPreset>("scale");
   const [x, setX] = useState(1);
@@ -1761,6 +1877,13 @@ function CompositionLab() {
         setPreset("scale");
         setX(1);
       }}
+      missions={COMPOSITION_MISSIONS}
+      params={{ x, preset }}
+      onApplyParams={(next) => {
+        setPreset(next.preset);
+        setX(next.x);
+      }}
+      missionNodeId={nodeId}
       visual={
         <svg
           viewBox={`0 0 ${PLOT_W} ${PLOT_H}`}
@@ -1999,7 +2122,7 @@ function RadicalRootFigure({
   );
 }
 
-function RadicalRationalLab() {
+function RadicalRationalLab({ nodeId }: { nodeId?: string }) {
   const clipId = `radical-rational-${useId().replace(/:/g, "")}`;
   const [mode, setMode] = useState<"root" | "cancel">("root");
   const [k, setK] = useState(5);
@@ -2051,6 +2174,25 @@ function RadicalRationalLab() {
         setPreset("difference");
         setProbeX(3);
       }}
+      missions={RADICAL_RATIONAL_MISSIONS}
+      params={
+        mode === "root"
+          ? { mode: "radical", k, leftover }
+          : { mode: "rational", p, preset, probeX }
+      }
+      onApplyParams={(next) => {
+        if (next.mode === "radical") {
+          setMode("root");
+          setK(next.k);
+          setLeftover(next.leftover);
+        } else {
+          setMode("cancel");
+          setP(next.p);
+          setPreset(next.preset);
+          setProbeX(next.probeX);
+        }
+      }}
+      missionNodeId={nodeId}
       visual={
         mode === "root" ? (
           <svg

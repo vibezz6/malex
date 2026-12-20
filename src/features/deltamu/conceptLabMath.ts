@@ -19,7 +19,14 @@ export type ConceptLabKind =
   | "right-triangle"
   | "exp-log"
   | "composition"
-  | "radical-rational";
+  | "radical-rational"
+  | "exponent-power"
+  | "area-tile-factor"
+  | "probability-tree"
+  | "conics"
+  | "taylor-approx"
+  | "matrix-transform"
+  | "gradient-field";
 
 const NODE_LAB_MAP: Readonly<Record<string, ConceptLabKind>> = {
   "slope-intercept": "slope",
@@ -49,11 +56,27 @@ const NODE_LAB_MAP: Readonly<Record<string, ConceptLabKind>> = {
   // Pythagorean theorem keeps its static diagram. Trig gets the interactive lab.
   "right-triangle-trig": "right-triangle",
   "exponentials-logarithms": "exp-log",
-  // Composition keeps its own lab. Radicals and rationals are separate.
-  // Exponents and roots keep the tape diagram. Place value, the Pythagorean
-  // theorem, integer exponents, and complex numbers stay on static lessons.
   "function-composition-inverses": "composition",
   "rational-radical-expressions": "radical-rational",
+  // Wave 5B Interactive Concept Labs (Tiers 4–10)
+  "exponents-roots": "exponent-power",
+  "integer-exponents": "exponent-power",
+  "scientific-notation": "exponent-power",
+  "like-terms-distributive": "area-tile-factor",
+  "completing-the-square": "area-tile-factor",
+  "stats-probability": "probability-tree",
+  "counting-permutations-combinations": "probability-tree",
+  "binomial-probability-theorem": "probability-tree",
+  "conditional-probability-bayes": "probability-tree",
+  "expected-value-variance": "probability-tree",
+  "conic-sections": "conics",
+  "taylor-maclaurin-series": "taylor-approx",
+  "infinite-series-convergence": "taylor-approx",
+  "matrix-operations": "matrix-transform",
+  "determinants-inverses": "matrix-transform",
+  "eigenvalues-transformations": "matrix-transform",
+  "diagonalization-matrix-powers": "matrix-transform",
+  "partial-derivatives-gradients": "gradient-field",
 };
 
 export function getConceptLabKind(nodeId: string): ConceptLabKind | null {

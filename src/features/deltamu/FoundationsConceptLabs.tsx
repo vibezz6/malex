@@ -22,6 +22,11 @@ import {
   SvgPlotGrid,
   LabSlider,
 } from "./ConceptLabShell";
+import { FRACTION_BARS_MISSIONS } from "./wave5Labs/fractionBarsMissions";
+import { NUMBER_LINE_MISSIONS } from "./wave5Labs/numberLineMissions";
+import { RATIO_TAPE_MISSIONS } from "./wave5Labs/ratioTapeMissions";
+import { BALANCE_SCALE_MISSIONS } from "./wave5Labs/balanceScaleMissions";
+import { SYSTEMS_LINES_MISSIONS } from "./wave5Labs/systemsLinesMissions";
 
 const LAB_SVG_CLASS = "block h-auto max-h-[240px] w-full min-w-0 max-w-full";
 
@@ -55,11 +60,11 @@ function SvgLabel({
 function fractionStart(nodeId: string): { n: number; d: number; k: number } {
   if (nodeId === "fraction-add-sub") return { n: 1, d: 3, k: 4 };
   if (nodeId === "fraction-mul-div") return { n: 2, d: 3, k: 3 };
-  return { n: 1, d: 2, k: 2 };
+  return { n: 1, d: 3, k: 2 };
 }
 
 function lineStart(nodeId: string): { start: number; jump: number } {
-  if (nodeId === "signed-arithmetic") return { start: 5, jump: -8 };
+  if (nodeId === "signed-arithmetic") return { start: 5, jump: -2 };
   return { start: -4, jump: 7 };
 }
 
@@ -93,6 +98,14 @@ export function FractionBarsLab({ nodeId }: { nodeId: string }) {
         setD(seed.d);
         setK(seed.k);
       }}
+      missions={FRACTION_BARS_MISSIONS}
+      params={{ n, d, k }}
+      onApplyParams={(next) => {
+        setD(next.d);
+        setN(next.n);
+        setK(next.k);
+      }}
+      missionNodeId={nodeId}
       visual={
         <svg
           viewBox="0 0 320 136"
@@ -242,6 +255,13 @@ export function NumberLineLab({ nodeId }: { nodeId: string }) {
         setStart(seed.start);
         setJump(seed.jump);
       }}
+      missions={NUMBER_LINE_MISSIONS}
+      params={{ start, jump }}
+      onApplyParams={(next) => {
+        setStart(next.start);
+        setJump(next.jump);
+      }}
+      missionNodeId={nodeId}
       visual={
         <svg
           viewBox={`0 0 ${width} ${height}`}
@@ -409,6 +429,15 @@ export function RatioTapeLab({ nodeId }: { nodeId: string }) {
       statusText={info.statusLabel}
       statusTone={mode === "change" && info.a < 0 ? "warn" : "accent"}
       onReset={() => selectMode(seed.mode)}
+      missions={RATIO_TAPE_MISSIONS}
+      params={{ a, b, scale, mode }}
+      onApplyParams={(next) => {
+        setMode(next.mode);
+        setA(next.a);
+        setB(next.b);
+        setScale(next.scale);
+      }}
+      missionNodeId={nodeId}
       visual={<TapeFigure info={info} />}
       readout={
         <div>
@@ -587,6 +616,8 @@ function balanceActions(state: BalanceState): Array<{ label: string; op: Balance
 
 export function BalanceScaleLab({ nodeId }: { nodeId: string }) {
   const seed = balanceStart(nodeId);
+  const [baseEq, setBaseEq] = useState(seed);
+  const [ops, setOps] = useState<BalanceOp[]>([]);
   const [state, setState] = useState(() => initialBalance(seed.a, seed.b, seed.c));
   const [last, setLast] = useState<string | null>(null);
   const actions = balanceActions(state);
@@ -601,8 +632,25 @@ export function BalanceScaleLab({ nodeId }: { nodeId: string }) {
       statusTone={state.isolated ? "ok" : "accent"}
       onReset={() => {
         setLast(null);
+        setBaseEq(seed);
+        setOps([]);
         setState(initialBalance(seed.a, seed.b, seed.c));
       }}
+      missions={BALANCE_SCALE_MISSIONS}
+      params={{ a: baseEq.a, b: baseEq.b, c: baseEq.c, ops }}
+      onApplyParams={(next) => {
+        setLast(null);
+        setBaseEq({ a: next.a, b: next.b, c: next.c });
+        const nextOps = [...next.ops];
+        setOps(nextOps);
+        setState(
+          nextOps.reduce(
+            (current, op) => applyBalanceOp(current, op),
+            initialBalance(next.a, next.b, next.c),
+          ),
+        );
+      }}
+      missionNodeId={nodeId}
       visual={
         <svg
           viewBox="0 0 320 150"
@@ -678,6 +726,7 @@ export function BalanceScaleLab({ nodeId }: { nodeId: string }) {
               active={last === action.label}
               onClick={() => {
                 setLast(action.label);
+                setOps((prev) => [...prev, action.op]);
                 setState((current) => applyBalanceOp(current, action.op));
               }}
             >
@@ -690,9 +739,9 @@ export function BalanceScaleLab({ nodeId }: { nodeId: string }) {
   );
 }
 
-const SYSTEMS_SEED = { m1: 1, b1: 1, m2: -1, b2: 5 };
+const SYSTEMS_SEED = { m1: 1, b1: 1, m2: 2, b2: 0 };
 
-export function SystemsLinesLab() {
+export function SystemsLinesLab({ nodeId }: { nodeId?: string }) {
   const clipId = `sys-${useId().replace(/:/g, "")}`;
   const [m1, setM1] = useState(SYSTEMS_SEED.m1);
   const [b1, setB1] = useState(SYSTEMS_SEED.b1);
@@ -729,6 +778,10 @@ export function SystemsLinesLab() {
       statusText={info.statusLabel}
       statusTone={info.status === "intersect" ? "ok" : info.status === "parallel" ? "warn" : "accent"}
       onReset={() => load(SYSTEMS_SEED)}
+      missions={SYSTEMS_LINES_MISSIONS}
+      params={{ m1, b1, m2, b2 }}
+      onApplyParams={load}
+      missionNodeId={nodeId}
       visual={
         <svg
           viewBox={`0 0 ${plotW} ${plotH}`}

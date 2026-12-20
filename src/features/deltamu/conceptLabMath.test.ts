@@ -538,7 +538,7 @@ describe("conceptLabMath", () => {
     expect(hasConceptLab("place-value")).toBe(false);
     expect(getConceptLabKind("pythagorean-theorem")).toBeNull();
     expect(hasConceptLab("pythagorean-theorem")).toBe(false);
-    expect(getConceptLabKind("integer-exponents")).toBeNull();
+    expect(getConceptLabKind("integer-exponents")).toBe("exponent-power");
     expect(getConceptLabKind("function-composition-inverses")).toBe("composition");
     expect(hasConceptLab("function-composition-inverses")).toBe(true);
     expect(getConceptLabKind("complex-numbers")).toBeNull();
@@ -639,7 +639,7 @@ describe("conceptLabMath", () => {
     expect(getConceptLabKind("trig-identities-equations")).toBe("unit-circle");
     expect(getConceptLabKind("place-value")).toBeNull();
     expect(getConceptLabKind("pythagorean-theorem")).toBeNull();
-    expect(getConceptLabKind("integer-exponents")).toBeNull();
+    expect(getConceptLabKind("integer-exponents")).toBe("exponent-power");
     expect(getConceptLabKind("complex-numbers")).toBeNull();
     expect(hasConceptLab("complex-numbers")).toBe(false);
   });
@@ -771,11 +771,11 @@ describe("conceptLabMath", () => {
   it("maps radicals and rationals without taking the tape diagram or static neighbors", () => {
     expect(getConceptLabKind("rational-radical-expressions")).toBe("radical-rational");
     expect(hasConceptLab("rational-radical-expressions")).toBe(true);
-    // Exponents and roots keep the tape diagram, so they stay off this lab.
-    expect(getConceptLabKind("exponents-roots")).toBeNull();
-    expect(hasConceptLab("exponents-roots")).toBe(false);
+    // Exponents and roots now map to their own Wave 5B exponent-power lab (not radical-rational).
+    expect(getConceptLabKind("exponents-roots")).toBe("exponent-power");
+    expect(hasConceptLab("exponents-roots")).toBe(true);
     expect(getConceptLabKind("place-value")).toBeNull();
-    expect(getConceptLabKind("integer-exponents")).toBeNull();
+    expect(getConceptLabKind("integer-exponents")).toBe("exponent-power");
     expect(getConceptLabKind("pythagorean-theorem")).toBeNull();
     expect(getConceptLabKind("complex-numbers")).toBeNull();
     expect(hasConceptLab("complex-numbers")).toBe(false);

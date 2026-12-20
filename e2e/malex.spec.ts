@@ -356,4 +356,36 @@ test.describe("Malex core UI", () => {
     await expect(page.locator(".katex-error")).toHaveCount(0);
     expect(pageErrors).toEqual([]);
   });
+
+  test("Concept Labs gallery exposes all 23 interactive labs with 30s Playable Missions and Wave 5B instruments", async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    const pageErrors: string[] = [];
+    page.on("pageerror", (err) => pageErrors.push(err.message));
+
+    await page.goto("/labs");
+    await expect(page.getByText(/of 23 Labs Unlocked/i)).toBeVisible({ timeout: 15_000 });
+
+    // Open an initially unlocked Tier 1 lab (Number Line) and verify its 30s Playable Mission bar
+    await page.getByRole("button", { name: /open lab/i }).first().click();
+    const missionBar = page.getByRole("region", { name: /playable lab mission/i });
+    await expect(missionBar).toBeVisible({ timeout: 10_000 });
+    await expect(missionBar.getByText(/30s Mission/i)).toBeVisible();
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    // Return to gallery, enable Peek All Labs, and open a Tier 4 Wave 5B lab (Exponents & Roots)
+    await page.getByRole("button", { name: /back to gallery/i }).click();
+    await page.getByRole("switch", { name: /peek all labs/i }).click();
+    const expCard = page.locator("article[aria-label='Exponents & Roots']");
+    await expect(expCard).toBeVisible({ timeout: 10_000 });
+    await expCard.getByRole("button", { name: /open lab/i }).click();
+
+    await expect(page.getByRole("region", { name: /interactive lab: exponent & power laws/i })).toBeVisible({
+      timeout: 10_000,
+    });
+    await expect(page.getByRole("region", { name: /playable lab mission/i })).toBeVisible();
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    expect(pageErrors).toEqual([]);
+  });
 });
