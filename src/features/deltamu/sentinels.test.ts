@@ -51,13 +51,17 @@ describe("Tier Sentinel Boss Clusters (Phase 2.2)", () => {
     expect(sentinelSet.size).toBe(30);
     expect(getSentinelForNode("order-of-ops")?.tier).toBe(1);
     expect(getSentinelForNode("definite-integrals")?.tier).toBe(9);
+    expect(getTierSentinel(9).activeBossNodeIds).toContain("taylor-maclaurin-series");
+    expect(getTierSentinel(10).activeBossNodeIds).toContain("orthogonality-projections");
+    expect(getTierSentinel(10).activeBossNodeIds).toContain("diagonalization-matrix-powers");
   });
 
   it("exposes active FIRe hub nodes scoped to the live graph", () => {
     const hubs = getActiveFireHubMap();
-    expect(hubs.size).toBeGreaterThanOrEqual(8);
+    expect(hubs.size).toBe(10);
     expect(hubs.has("place-value")).toBe(true);
     expect(hubs.has("signed-arithmetic")).toBe(true);
+    expect(hubs.has("polynomial-division-roots")).toBe(true);
     for (const id of hubs.keys()) {
       expect(NODE_BY_ID.has(id)).toBe(true);
     }

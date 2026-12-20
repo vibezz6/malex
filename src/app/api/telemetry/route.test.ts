@@ -119,7 +119,7 @@ describe("GET /api/telemetry", () => {
     expect(body.authenticated).toBe(true);
     expect(body.source).toBe("supabase");
     expect(body.profile.masteredCount).toBeGreaterThanOrEqual(1);
-    expect(body.profile.totalNodes).toBe(63);
+    expect(body.profile.totalNodes).toBe(90);
     expect(body.profile.totalXp).toBe(20);
     expect(body.profile.badges.find((badge: { id: string }) => badge.id === "fire-steward")?.earned).toBe(
       true,

@@ -278,16 +278,16 @@ function masterTier(state: DeltaMuState, tier: number, now: number) {
 }
 
 describe("calculusTrackStats", () => {
-  it("counts Tiers 1–9 as 60 topics and leaves Tier 10 out of readiness", () => {
+  it("counts Tiers 1–9 as 82 topics and leaves Tier 10 out of readiness", () => {
     const now = 6_000_000_000;
     const fresh = createInitialState(now);
     expect(CALCULUS_TRACK_TIERS).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
-    expect(KNOWLEDGE_GRAPH.length).toBe(63);
-    expect(getDailyStats(fresh, now).totalNodes).toBe(63);
+    expect(KNOWLEDGE_GRAPH.length).toBe(90);
+    expect(getDailyStats(fresh, now).totalNodes).toBe(90);
 
     const stats = calculusTrackStats(fresh);
-    expect(stats.total).toBe(60);
-    expect(stats.tiers.reduce((sum, tier) => sum + tier.total, 0)).toBe(60);
+    expect(stats.total).toBe(82);
+    expect(stats.tiers.reduce((sum, tier) => sum + tier.total, 0)).toBe(82);
     expect(stats.tiers.map((tier) => tier.tier)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     for (const tier of stats.tiers) {
       expect(tier.title).toBe(TIER_LABELS[tier.tier].title);
@@ -301,7 +301,7 @@ describe("calculusTrackStats", () => {
       mastered: 0,
     });
     expect(formatCalculusReadiness(stats)).toBe(
-      "0 → Calculus readiness · 0% · 0 / 60 topics · Next: Tier 1 · Foundations",
+      "0 → Calculus readiness · 0% · 0 / 82 topics · Next: Tier 1 · Foundations",
     );
 
     const tier10Only = createInitialState(now);
@@ -309,9 +309,9 @@ describe("calculusTrackStats", () => {
     const untouched = calculusTrackStats(tier10Only);
     expect(untouched.mastered).toBe(0);
     expect(untouched.readinessPct).toBe(0);
-    expect(untouched.total).toBe(60);
+    expect(untouched.total).toBe(82);
     expect(untouched.bottleneck?.tier).toBe(1);
-    expect(idsInTier(10)).toHaveLength(3);
+    expect(idsInTier(10)).toHaveLength(8);
   });
 
   it("moves the bottleneck to Tier 2 once Tier 1 is mastered", () => {
@@ -320,27 +320,27 @@ describe("calculusTrackStats", () => {
     masterTier(state, 1, now);
     const stats = calculusTrackStats(state);
     expect(stats.mastered).toBe(5);
-    expect(stats.readinessPct).toBe(8);
+    expect(stats.readinessPct).toBe(6);
     expect(stats.bottleneck).toMatchObject({
       tier: 2,
       title: "Tier 2 · Fractions & Decimals",
       mastered: 0,
     });
     expect(formatCalculusReadiness(stats)).toBe(
-      "0 → Calculus readiness · 8% · 5 / 60 topics · Next: Tier 2 · Fractions & Decimals",
+      "0 → Calculus readiness · 6% · 5 / 82 topics · Next: Tier 2 · Fractions & Decimals",
     );
   });
 
-  it("reaches 100% with a clear bottleneck at 60/60, ignoring Tier 10", () => {
+  it("reaches 100% with a clear bottleneck at 82/82, ignoring Tier 10", () => {
     const now = 6_200_000_000;
     const state = createInitialState(now);
     for (const tier of CALCULUS_TRACK_TIERS) masterTier(state, tier, now);
     const stats = calculusTrackStats(state);
-    expect(stats.mastered).toBe(60);
+    expect(stats.mastered).toBe(82);
     expect(stats.readinessPct).toBe(100);
     expect(stats.bottleneck).toBeNull();
     expect(formatCalculusReadiness(stats)).toBe(
-      "0 → Calculus readiness · 100% · 60 / 60 topics · Next: Calculus ready",
+      "0 → Calculus readiness · 100% · 82 / 82 topics · Next: Calculus ready",
     );
     expect(KNOWLEDGE_GRAPH.filter((node) => node.tier === 10).every((node) => !state.mastery[node.id])).toBe(
       true,
@@ -399,12 +399,12 @@ describe("pickMixedQuizNodeIds", () => {
     const tier8 = idsInTier(8);
     const tier10 = idsInTier(10);
     expect(tier5.length).toBeGreaterThanOrEqual(5);
-    expect(tier8).toHaveLength(5);
-    expect(tier10).toHaveLength(3);
+    expect(tier8.length).toBeGreaterThanOrEqual(5);
+    expect(tier10.length).toBeGreaterThanOrEqual(5);
 
     expect(pickMixedQuizNodeIds(state, 5, 5, now)).toEqual(tier5.slice(0, 5));
-    expect(pickMixedQuizNodeIds(state, 5, 8, now)).toEqual(tier8);
-    expect(pickMixedQuizNodeIds(state, 5, 10, now)).toEqual([...tier10, tier10[0], tier10[1]]);
+    expect(pickMixedQuizNodeIds(state, 5, 8, now)).toEqual(tier8.slice(0, 5));
+    expect(pickMixedQuizNodeIds(state, 5, 10, now)).toEqual(tier10.slice(0, 5));
 
     for (const tier of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
       const pool = idsInTier(tier);

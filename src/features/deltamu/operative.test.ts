@@ -57,7 +57,7 @@ describe("computeOperativeProfile", () => {
     expect(profile.xpIntoLevel).toBe(0);
     expect(profile.xpForNextLevel).toBe(50);
     expect(profile.levelProgressPct).toBe(0);
-    expect(profile.totalNodes).toBe(63);
+    expect(profile.totalNodes).toBe(90);
     expect(profile.totalNodes).toBe(KNOWLEDGE_GRAPH.length);
     expect(profile.masteredCount).toBe(0);
     expect(profile.masteryPct).toBe(0);

@@ -22,7 +22,9 @@ describe("curriculumEnrichment (Weighted Transitive FIRe + 3-KP Micro-Lessons)",
     }
   });
 
-  it("never includes self-links or invalid node IDs across all 63 nodes", () => {
+  it("never includes self-links or invalid node IDs across all 90 nodes", () => {
+    expect(KNOWLEDGE_GRAPH).toHaveLength(90);
+    expect(Object.keys(CURRICULUM_ENRICHMENT)).toHaveLength(90);
     const validIds = new Set(KNOWLEDGE_GRAPH.map((n) => n.id));
     for (const node of KNOWLEDGE_GRAPH) {
       const links = getEncompassingLinks(node.id);

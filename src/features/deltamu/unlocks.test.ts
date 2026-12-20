@@ -54,14 +54,14 @@ function masterableOrder(): string[] {
 }
 
 describe("fog-of-war unlocks", () => {
-  it("maps a fresh vault to 0/63 mastered, with +1 hop next-wave and +2 hop sealed", () => {
+  it("maps a fresh vault to 0/90 mastered, with +1 hop next-wave and +2 hop sealed", () => {
     const mastery: DeltaMuState["mastery"] = {};
     const fog = computeFogSummary(mastery);
 
-    expect(fog.total).toBe(63);
+    expect(fog.total).toBe(90);
     expect(fog.mastered).toBe(0);
-    expect(fog.mastered + fog.frontier + fog.nextWave + fog.sealed).toBe(63);
-    expect(Object.keys(fog.byNode)).toHaveLength(63);
+    expect(fog.mastered + fog.frontier + fog.nextWave + fog.sealed).toBe(90);
+    expect(Object.keys(fog.byNode)).toHaveLength(90);
     expect(fog.frontier).toBeGreaterThan(0);
     expect(fog.nextWave).toBeGreaterThan(0);
     expect(fog.sealed).toBeGreaterThan(0);
@@ -126,18 +126,18 @@ describe("fog-of-war unlocks", () => {
     expect(getTierUnlockSummary(2, reached).isTierSealed).toBe(false);
   });
 
-  it("summarizes a 26/63 mid-journey vault", () => {
+  it("summarizes a 26/90 mid-journey vault", () => {
     const order = masterableOrder();
-    expect(order).toHaveLength(63);
+    expect(order).toHaveLength(90);
     const ids = order.slice(0, 26);
     const mastery = masteryFor(ids);
     const fog = computeFogSummary(mastery);
 
-    expect(fog.total).toBe(63);
+    expect(fog.total).toBe(90);
     expect(fog.mastered).toBe(26);
     expect(fog.frontier).toBeGreaterThan(0);
     expect(fog.sealed).toBeGreaterThan(0);
-    expect(fog.mastered + fog.frontier + fog.nextWave + fog.sealed).toBe(63);
+    expect(fog.mastered + fog.frontier + fog.nextWave + fog.sealed).toBe(90);
 
     const nextId = order[26]!;
     expect(getNodeVisibility(nextId, mastery)).toBe("frontier");
@@ -155,11 +155,11 @@ describe("fog-of-war unlocks", () => {
     ).toBe(true);
   });
 
-  it("clears the fog at 63/63", () => {
+  it("clears the fog at 90/90", () => {
     const mastery = masteryFor(KNOWLEDGE_GRAPH.map((node) => node.id));
     const fog = computeFogSummary(mastery);
-    expect(fog.total).toBe(63);
-    expect(fog.mastered).toBe(63);
+    expect(fog.total).toBe(90);
+    expect(fog.mastered).toBe(90);
     expect(fog.frontier).toBe(0);
     expect(fog.nextWave).toBe(0);
     expect(fog.sealed).toBe(0);
@@ -167,8 +167,8 @@ describe("fog-of-war unlocks", () => {
     expect(getHighestReachedTier(mastery)).toBe(10);
 
     const tierTen = getTierUnlockSummary(10, mastery);
-    expect(tierTen.total).toBe(3);
-    expect(tierTen.mastered).toBe(3);
+    expect(tierTen.total).toBe(8);
+    expect(tierTen.mastered).toBe(8);
     expect(tierTen.isTierReached).toBe(true);
     expect(tierTen.isTierSealed).toBe(false);
     expect(getUnlockHint("eigenvalues-transformations", mastery)).toBe("Unlocked");
