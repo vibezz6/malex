@@ -388,4 +388,56 @@ test.describe("Malex core UI", () => {
     await expect(page.locator(".katex-error")).toHaveCount(0);
     expect(pageErrors).toEqual([]);
   });
+
+  test("Concept Lab discovery loop: /map Has Lab filter jumps to /labs and updates X / 69 Missions counter", async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    const pageErrors: string[] = [];
+    page.on("pageerror", (err) => pageErrors.push(err.message));
+
+    await page.addInitScript(() => {
+      window.localStorage.setItem(
+        "malex_lab_missions_v1",
+        JSON.stringify(["number-line-warm-up"]),
+      );
+    });
+
+    await page.goto("/map?view=tree");
+    const statusFilter = page.getByLabel("Status filter");
+    await expect(statusFilter).toBeVisible({ timeout: 15_000 });
+    await statusFilter.selectOption("has-lab");
+
+    // Click lab-backed Tier 1 node (Negatives) and jump straight into its Concept Lab
+    const negCard = page.getByRole("button", { name: /Negatives\. Integers/i }).first();
+    await expect(negCard).toBeVisible({ timeout: 10_000 });
+    await negCard.click();
+
+    const openLabLink = page.getByRole("link", { name: /Open Concept Lab/i }).first();
+    await expect(openLabLink).toBeVisible({ timeout: 10_000 });
+    await expect(openLabLink).toContainText("1/3 Missions");
+    await openLabLink.click();
+
+    await expect(page).toHaveURL(/\/labs\?lab=integers-negatives/, { timeout: 15_000 });
+    await expect(page.getByRole("region", { name: /playable lab mission/i })).toBeVisible({
+      timeout: 10_000,
+    });
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    // Return to gallery and confirm total X / 69 Missions and per-lab X/3 Missions badges
+    await page.getByRole("button", { name: /back to gallery/i }).click();
+    await expect(page.getByTestId("labs-missions-total")).toContainText("1 / 69 Missions");
+    await expect(page.getByTestId("lab-mission-badge-integers-negatives")).toContainText(
+      "1/3 Missions",
+    );
+
+    // Verify calm frontier Lab Mission chip on /today
+    await page.goto("/today");
+    const todayChip = page.getByTestId("today-lab-mission-chip");
+    await expect(todayChip).toBeVisible({ timeout: 15_000 });
+    await expect(todayChip).toContainText(/Lab Mission/i);
+    await expect(todayChip).toContainText("1/3 Missions");
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    expect(pageErrors).toEqual([]);
+  });
 });

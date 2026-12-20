@@ -10,6 +10,8 @@ import {
 } from "react";
 import { ConceptLab } from "./ConceptLab";
 import { hasConceptLab } from "./conceptLabMath";
+import { useOptionalDeltaMuContext } from "./DeltaMuContext";
+import { getNodeLabMissionProgress } from "./labMissionRegistry";
 import { CopilotPad, type CopilotSessionContext } from "./CopilotPad";
 import { ReferencePad } from "./ReferencePad";
 import { StepsPad } from "./StepsPad";
@@ -526,6 +528,17 @@ export function MathWorkbench({
   const displayedTab = examMode
     ? "draw"
     : resolveWorkbenchTab(tab, referenceAvailable, copilotAvailable, labAvailable);
+  const deltaMuCtx = useOptionalDeltaMuContext();
+  const [labRemainingMissions, setLabRemainingMissions] = useState(0);
+
+  useEffect(() => {
+    if (!labAvailable || !resolvedLabNodeId) {
+      setLabRemainingMissions(0);
+      return;
+    }
+    const progress = getNodeLabMissionProgress(resolvedLabNodeId, deltaMuCtx?.state);
+    setLabRemainingMissions(progress?.remaining ?? 0);
+  }, [labAvailable, resolvedLabNodeId, deltaMuCtx?.state, displayedTab]);
   const tabs: { id: WorkbenchTab; label: string; name: string; disabled: boolean }[] = [
     { id: "draw", label: "Draw", name: "Draw", disabled: false },
     { id: "tools", label: "Calculator", name: "Tools", disabled: examMode },
@@ -549,6 +562,7 @@ export function MathWorkbench({
       >
         {tabs.map((item) => {
           const selected = !item.disabled && item.id === displayedTab;
+          const showMissionDot = item.id === "lab" && !item.disabled && labRemainingMissions > 0;
           return (
             <button
               key={item.id}
@@ -558,13 +572,25 @@ export function MathWorkbench({
               aria-selected={selected}
               disabled={item.disabled}
               aria-disabled={item.disabled ? "true" : undefined}
+              title={
+                showMissionDot
+                  ? `${labRemainingMissions} lab ${labRemainingMissions === 1 ? "mission" : "missions"} ready`
+                  : undefined
+              }
               onClick={() => {
                 if (item.disabled) return;
                 onTabChange(item.id);
               }}
               className={tabClass(selected, item.disabled)}
             >
-              {item.label}
+              <span>{item.label}</span>
+              {showMissionDot ? (
+                <span
+                  data-testid="lab-tab-mission-indicator"
+                  aria-hidden="true"
+                  className="ml-1.5 inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]"
+                />
+              ) : null}
             </button>
           );
         })}

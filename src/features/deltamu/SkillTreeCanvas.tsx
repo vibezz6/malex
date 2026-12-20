@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Award, CheckCircle2, ChevronDown, ChevronRight, Lock, RefreshCw, Sparkles, Swords } from "lucide-react";
 import { SECTOR_NAME } from "./UniverseAtlas";
+import { hasConceptLab } from "./conceptLabMath";
 import { getAncestors, getDependents, getNode, TIER_LABELS } from "./graph";
 import { vaultQueryMatches } from "./vaultFocus";
 import { SENTINEL_CREST_XP, type TierSentinelProgress } from "./sentinels";
@@ -135,7 +136,7 @@ export function SkillTreeCanvas({
   selectedId: string;
   hoveredId: string | null;
   query: string;
-  filter: "all" | "ready" | "mastered" | "due";
+  filter: "all" | "ready" | "mastered" | "due" | "has-lab";
   tierFilter: "all" | MathTier;
   pathOn: boolean;
   onTogglePath: () => void;
@@ -288,6 +289,7 @@ export function SkillTreeCanvas({
     if (filter === "ready") return status !== "available" && status !== "learning";
     if (filter === "mastered") return status !== "mastered";
     if (filter === "due") return !dueSet.has(node.id) && !slipSet.has(node.id);
+    if (filter === "has-lab") return !hasConceptLab(node.id);
     return false;
   };
 

@@ -26,7 +26,9 @@ import {
   KNOWLEDGE_GRAPH,
   TIER_LABELS,
 } from "./graph";
+import { hasConceptLab } from "./conceptLabMath";
 import { getTransitiveEncompassing } from "./curriculumEnrichment";
+import { getNodeLabMissionProgress } from "./labMissionRegistry";
 import { retrievability } from "./mastery";
 import {
   getActiveFireHubMap,
@@ -52,7 +54,7 @@ import { useDeltaMuState } from "./useDeltaMuState";
 import { computeFogSummary, getTierUnlockSummary, getUnlockHint } from "./unlocks";
 import { freshnessLabel, pickVaultNext, vaultQueryMatches } from "./vaultFocus";
 
-type FilterMode = "all" | "ready" | "mastered" | "due";
+type FilterMode = "all" | "ready" | "mastered" | "due" | "has-lab";
 type SkyFilter = "all" | "frontier" | "calculus" | "repair";
 
 const REGION_ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"] as const;
@@ -221,6 +223,7 @@ export function KnowledgeMapClient() {
     if (filter === "ready") return st === "available" || st === "learning";
     if (filter === "mastered") return st === "mastered";
     if (filter === "due") return dueSet.has(node.id);
+    if (filter === "has-lab") return hasConceptLab(node.id);
     return true;
   };
 
@@ -274,6 +277,10 @@ export function KnowledgeMapClient() {
     const st = statusMap.get(n.id);
     return st === "available" || st === "learning";
   }).length;
+  const labBackedCount = useMemo(
+    () => KNOWLEDGE_GRAPH.filter((n) => hasConceptLab(n.id)).length,
+    [],
+  );
 
   const selectNode = (id: string, openInspector = true) => {
     userPicked.current = true;
@@ -312,6 +319,10 @@ export function KnowledgeMapClient() {
   const selectedFireHub = fireHubMap.get(selected.id) ?? null;
   const selectedSentinelCluster = getSentinelForNode(selected.id);
   const selectedTierSentinel = sentinelProgressByTier.get(selected.tier) ?? null;
+  const selectedLabProgress = ready ? getNodeLabMissionProgress(selected.id, state) : null;
+  const selectedLabHref = selectedLabProgress
+    ? `/labs?lab=${encodeURIComponent(selected.id)}${peekFullSyllabus ? "&peek=1" : ""}`
+    : null;
   const selectedGuidance = buildNodeGuidance({
     status: selectedStatus,
     missingPrereqs: missingPrereqs.length,
@@ -527,6 +538,18 @@ export function KnowledgeMapClient() {
             <ArrowRight className="h-4 w-4" aria-hidden />
           </Link>
         )}
+
+        {selectedLabProgress && selectedLabHref ? (
+          <Link
+            href={selectedLabHref}
+            className="flex min-h-11 w-full items-center justify-between gap-2 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--accent)_35%,var(--hairline))] bg-[var(--surface-2)] px-4 py-2.5 text-sm font-medium text-[var(--accent-text)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]"
+          >
+            <span>Open Concept Lab →</span>
+            <span className="tabular font-mono text-[11px] text-[var(--muted)]">
+              {selectedLabProgress.completed}/{selectedLabProgress.total} Missions
+            </span>
+          </Link>
+        ) : null}
 
         <Link
           href={`/notebook?node=${selected.id}`}
@@ -832,6 +855,17 @@ export function KnowledgeMapClient() {
             <span>Enter Study Studio</span>
             <ArrowRight className="h-4 w-4" aria-hidden />
           </Link>
+          {selectedLabProgress && selectedLabHref ? (
+            <Link
+              href={selectedLabHref}
+              className="flex min-h-11 w-full items-center justify-between gap-2 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--accent)_35%,var(--hairline))] bg-[var(--surface-2)] px-4 py-2 text-sm font-medium text-[var(--accent-text)] outline-none transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-soft)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+            >
+              <span>Open Concept Lab →</span>
+              <span className="tabular font-mono text-[11px] text-[var(--muted)]">
+                {selectedLabProgress.completed}/{selectedLabProgress.total} Missions
+              </span>
+            </Link>
+          ) : null}
           <div className="flex items-center gap-3">
             <Link
               href={`/notebook?node=${selected.id}`}
@@ -936,6 +970,7 @@ export function KnowledgeMapClient() {
             <option value="ready">Frontier ({readyCount})</option>
             <option value="mastered">Mastered ({masteredCount})</option>
             <option value="due">Repair ({dueSet.size})</option>
+            <option value="has-lab">Has Lab ({labBackedCount})</option>
           </select>
         </div>
 
@@ -1015,6 +1050,7 @@ export function KnowledgeMapClient() {
             if (filter === "ready") return st !== "available" && st !== "learning";
             if (filter === "mastered") return st !== "mastered";
             if (filter === "due") return !dueSet.has(node.id);
+            if (filter === "has-lab") return !hasConceptLab(node.id);
             return false;
           }}
         >
