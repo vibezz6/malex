@@ -12,8 +12,10 @@ import {
   Lightbulb,
   MoreHorizontal,
   PenTool,
+  Award,
   Shield,
   Sparkles,
+  Swords,
   Timer,
   Volume2,
   VolumeX,
@@ -44,6 +46,18 @@ import {
   type FlowComboState,
 } from "./flowCombo";
 import { DOMAIN_LABELS, getDependents, getNode } from "./graph";
+import { TierSingularity } from "./CommandVisuals";
+import { computeOperativeProfile } from "./operative";
+import {
+  awardSentinelCrest,
+  computeFluencyPace,
+  getTierSentinel,
+  getTierSentinelProgress,
+  pickSentinelBossQueue,
+  SENTINEL_BOSS_SEGMENTS,
+  SENTINEL_CREST_XP,
+  SENTINEL_PASS_THRESHOLD,
+} from "./sentinels";
 import { MASTERY_THRESHOLD, recordAttempt } from "./mastery";
 import {
   isSoundMuted,
@@ -87,7 +101,7 @@ import {
   pickMixedQuizNodeIds,
   type QuizTopicDiagnostic,
 } from "./taskFeed";
-import type { CommonTrapNote, FireCreditDetail, FluencyBand, GeneratedProblem } from "./types";
+import type { CommonTrapNote, FireCreditDetail, FluencyBand, GeneratedProblem, MathTier } from "./types";
 import { useDeltaMuState } from "./useDeltaMuState";
 
 interface SessionPlayerProps {
@@ -95,6 +109,7 @@ interface SessionPlayerProps {
   nodeId?: string;
   tier?: number;
   comeback?: boolean;
+  boss?: boolean;
 }
 
 interface FeedbackState {
@@ -565,7 +580,7 @@ function QuizDiagnosticBreakdown({
   );
 }
 
-export function SessionPlayer({ mode, nodeId, tier, comeback = false }: SessionPlayerProps) {
+export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = false }: SessionPlayerProps) {
   const { state, ready, commitState } = useDeltaMuState();
   const {
     open: scratchpadOpen,
@@ -584,8 +599,11 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false }: SessionP
   const isInterleaved = isReview && nodeId === undefined;
   const quizTier =
     typeof tier === "number" && Number.isInteger(tier) && tier >= 1 && tier <= 10
-      ? tier
+      ? (tier as MathTier)
       : undefined;
+  const isBoss = isQuiz && Boolean(boss) && quizTier !== undefined;
+  const activeSentinel = isBoss && quizTier ? getTierSentinel(quizTier) : null;
+  const quizTargetCount = isBoss ? SENTINEL_BOSS_SEGMENTS : 5;
 
   // Lessons start on the "learn" card unless already mastered/reviewing.
   // Slip repair starts in the drill so a cleared pattern is never a Learn card.
@@ -634,6 +652,8 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false }: SessionP
   const submitGestureFrameRef = useRef<number | null>(null);
   const [quizStartedAt, setQuizStartedAt] = useState(0);
   const [quizNowMs, setQuizNowMs] = useState(0);
+  const [blitzTimer, setBlitzTimer] = useState(false);
+  const [bossCrestAwardedXp, setBossCrestAwardedXp] = useState(0);
   const [quizOutcomes, setQuizOutcomes] = useState<
     Array<{ nodeId: string; correct: boolean; responseMs: number; fluency: FluencyBand }>
   >([]);
@@ -646,11 +666,24 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false }: SessionP
     }
   }, []);
 
-  const quizNodes = useMemo(
-    () => (isQuiz ? pickMixedQuizNodeIds(state, 5, quizTier) : []),
+  const bossQueue = useMemo(
+    () => (isBoss && quizTier ? pickSentinelBossQueue(quizTier, state) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [isQuiz, ready, quizTier],
+    [isBoss, quizTier, ready],
   );
+  const quizNodes = useMemo(
+    () =>
+      isBoss
+        ? bossQueue.map((slot) => slot.nodeId)
+        : isQuiz
+          ? pickMixedQuizNodeIds(state, 5, quizTier)
+          : [],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [bossQueue, isBoss, isQuiz, ready, quizTier],
+  );
+  const activeBossSlot = isBoss
+    ? bossQueue[Math.min(questionIndex, Math.max(0, bossQueue.length - 1))]
+    : undefined;
 
   const reviewNodes = useMemo(
     () =>
@@ -687,6 +720,9 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false }: SessionP
   // change during feedback must not rebuild the problem on screen.
   const questionDifficulty = useMemo(
     () => {
+      if (isBoss && activeBossSlot) {
+        return activeBossSlot.difficulty;
+      }
       const record = activeNodeId ? state.mastery[activeNodeId] : undefined;
       if (isReview || isQuiz || isSlips) {
         return record ? difficultyForMastery(record.masteryScore) : 2;
@@ -694,7 +730,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false }: SessionP
       return difficultyForMastery(record?.masteryScore ?? 0);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [activeNodeId, questionIndex, phase, ready],
+    [activeBossSlot, activeNodeId, isBoss, questionIndex, phase, ready],
   );
 
   const baseProblem: GeneratedProblem = useMemo(() => {
@@ -773,7 +809,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false }: SessionP
   const currentMastery = node ? state.mastery[node.id] : undefined;
   const masteryPct = currentMastery?.masteryScore ?? 0;
   const goalReached =
-    (isQuiz && sessionTotal >= 5) ||
+    (isQuiz && sessionTotal >= quizTargetCount) ||
     (isInterleaved && reviewNodes.length > 0 && sessionTotal >= reviewNodes.length) ||
     (isSlips && slipTargets.length > 0 && sessionCorrect >= slipTargets.length) ||
     (isReview && !isInterleaved && sessionCorrect >= 3) ||
@@ -860,10 +896,33 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false }: SessionP
         persisted = decrementMistakeSlip(persisted, activeNodeId);
       }
 
-      const latestEvent = persisted.events[0];
-      commitState(persisted, latestEvent ? [latestEvent] : []);
+      const nextTotal = sessionTotal + 1;
+      const nextCorrect = sessionCorrect + (correct ? 1 : 0);
+      let crestXpBonus = 0;
+      const eventsToPush = persisted.events[0] ? [persisted.events[0]] : [];
 
-      setSessionXp((x) => x + outcome.xpEarned);
+      if (
+        isBoss &&
+        quizTier &&
+        nextTotal >= SENTINEL_BOSS_SEGMENTS &&
+        nextCorrect >= SENTINEL_PASS_THRESHOLD
+      ) {
+        const crest = awardSentinelCrest(persisted, quizTier);
+        if (crest.awarded) {
+          persisted = crest.state;
+          crestXpBonus = crest.xpAwarded;
+          setBossCrestAwardedXp(crest.xpAwarded);
+          const crestEvent = persisted.events[0];
+          if (crestEvent && !eventsToPush.some((ev) => ev.id === crestEvent.id)) {
+            eventsToPush.push(crestEvent);
+          }
+          playMasteryArpeggio();
+        }
+      }
+
+      commitState(persisted, eventsToPush);
+
+      setSessionXp((x) => x + outcome.xpEarned + crestXpBonus);
       setSessionTotal((t) => t + 1);
       if (correct) {
         setSessionCorrect((c) => c + 1);
@@ -936,11 +995,12 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false }: SessionP
         ...(isQuiz && !correct && wasMastered ? { scheduledForReview: true } : {}),
       });
     },
-    [activeNodeId, commitState, copilotAssisted, feedback, flowCombo, guideCursor, isInterleaved, isQuiz, isReview, isSlips, mode, pendingReclaim, problem, state],
+    [activeNodeId, commitState, copilotAssisted, feedback, flowCombo, guideCursor, isBoss, isInterleaved, isQuiz, isReview, isSlips, mode, pendingReclaim, problem, quizTier, sessionCorrect, sessionTotal, state],
   );
 
   useEffect(() => {
     if (!isQuiz || phase !== "drill" || feedback) return;
+    if (isBoss && !blitzTimer) return;
     if (quizStartedAt === 0) return;
     const countdown = quizCountdown({
       startedAt: quizStartedAt,
@@ -950,7 +1010,9 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false }: SessionP
     if (!countdown.expired || attemptLock.current) return;
     submitAnswer("", { timedOut: true });
   }, [
+    blitzTimer,
     feedback,
+    isBoss,
     isQuiz,
     phase,
     problem.targetSeconds,
@@ -1621,20 +1683,31 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false }: SessionP
     const allDueReviews = getDueReviewNodes(state).filter((d) => d.node.id !== node?.id);
     const nextDueReviews = isReview && !isInterleaved ? allDueReviews : [];
     const openSlipCount = activeMistakeSlips(state).length;
+    const lessonTierSentinel =
+      !isQuiz && !isReview && node ? getTierSentinelProgress(node.tier, state) : null;
+    const sentinelReadyFork =
+      lessonTierSentinel && lessonTierSentinel.status === "ready" ? lessonTierSentinel : null;
+    const bossDefeated = isBoss && sessionCorrect >= SENTINEL_PASS_THRESHOLD;
+    const operativeProfile = isBoss ? computeOperativeProfile(state) : null;
     const secondaryRun =
-      !isQuiz && nextSkill
-        ? openSlipCount > 0
-          ? {
-              href: "/session/slips",
-              label: `Clear ${openSlipCount} Open ${openSlipCount === 1 ? "Slip" : "Slips"} (+15 XP)`,
-            }
-          : allDueReviews.length >= 2
+      !isQuiz && sentinelReadyFork
+        ? {
+            href: sentinelReadyFork.href,
+            label: `Challenge Tier ${sentinelReadyFork.sentinel.roman} Sentinel (+${SENTINEL_CREST_XP} XP)`,
+          }
+        : !isQuiz && nextSkill
+          ? openSlipCount > 0
             ? {
-                href: "/session/review",
-                label: `3-Min FIRe Sweep (${Math.min(5, allDueReviews.length)} due)`,
+                href: "/session/slips",
+                label: `Clear ${openSlipCount} Open ${openSlipCount === 1 ? "Slip" : "Slips"} (+15 XP)`,
               }
-            : null
-        : null;
+            : allDueReviews.length >= 2
+              ? {
+                  href: "/session/review",
+                  label: `3-Min FIRe Sweep (${Math.min(5, allDueReviews.length)} due)`,
+                }
+              : null
+          : null;
     const hasCustomPrimaryCta = isInterleaved || nextDueReviews.length > 0 || nextSkill !== null;
 
     return (
@@ -1643,30 +1716,72 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false }: SessionP
           <div className="inline-flex items-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--ok)_30%,var(--hairline))] bg-[color-mix(in_srgb,var(--ok)_8%,var(--surface))] px-3 py-1 text-xs font-medium text-[var(--ok)]">
             <CheckCircle2 className="h-4 w-4" aria-hidden />
             <span>
-              {isQuiz
-                ? "Mastery Quiz Complete"
-                : isInterleaved
-                  ? "Interleaved Review Complete"
-                  : isReview
-                    ? "Spaced Review Complete"
-                    : "Concept Mastered"}
+              {isBoss
+                ? bossDefeated
+                  ? `Tier ${activeSentinel?.roman ?? quizTier} Sentinel Defeated`
+                  : `Tier ${activeSentinel?.roman ?? quizTier} Sentinel Held`
+                : isQuiz
+                  ? "Mastery Quiz Complete"
+                  : isInterleaved
+                    ? "Interleaved Review Complete"
+                    : isReview
+                      ? "Spaced Review Complete"
+                      : "Concept Mastered"}
             </span>
           </div>
 
           <h1 className="atelier-serif mt-3 text-3xl font-normal tracking-tight text-[var(--ink)] sm:text-[2.125rem]">
-            {isQuiz ? "Mixed Check Done" : isInterleaved ? "Review queue updated" : node?.title}
+            {isBoss
+              ? bossDefeated
+                ? activeSentinel?.shortTitle ?? "Tier Sentinel Cleared"
+                : `${activeSentinel?.shortTitle ?? "Tier Sentinel"} · Regroup`
+              : isQuiz
+                ? "Mixed Check Done"
+                : isInterleaved
+                  ? "Review queue updated"
+                  : node?.title}
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
-            {isQuiz
-              ? "Your FSRS retention intervals have been updated across the tested topics."
-              : isInterleaved
-                ? "Stability and due dates were updated for each topic in this sitting."
-                : isReview
-                  ? stillMastered
-                    ? "Memory stability extended — this concept won't interrupt you until it starts to fade."
-                    : "Review finished — give this one another quick pass soon to lock it back into mastered memory."
-                  : "You proved speed and accuracy on fresh problems."}
+            {isBoss
+              ? bossDefeated
+                ? `You shattered ${sessionCorrect}/${SENTINEL_BOSS_SEGMENTS} shield segments unassisted across all 3 synthesis phases.${bossCrestAwardedXp > 0 ? ` +${bossCrestAwardedXp} XP Tier Crest sealed to your Codex.` : " Tier Crest already sealed on record."}`
+                : `You shattered ${sessionCorrect}/${SENTINEL_BOSS_SEGMENTS} segments (need ${SENTINEL_PASS_THRESHOLD}/${SENTINEL_BOSS_SEGMENTS} to claim the Tier Crest). Repair the missed synthesis topics below and challenge again.`
+              : isQuiz
+                ? "Your FSRS retention intervals have been updated across the tested topics."
+                : isInterleaved
+                  ? "Stability and due dates were updated for each topic in this sitting."
+                  : isReview
+                    ? stillMastered
+                      ? "Memory stability extended — this concept won't interrupt you until it starts to fade."
+                      : "Review finished — give this one another quick pass soon to lock it back into mastered memory."
+                    : "You proved speed and accuracy on fresh problems."}
           </p>
+
+          {isBoss && operativeProfile ? (
+            <div
+              aria-label="Tier Sentinel Crest status"
+              className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface-2)]/80 px-4 py-3.5"
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <Award
+                  className={bossDefeated ? "h-5 w-5 shrink-0 text-[var(--ok)]" : "h-5 w-5 shrink-0 text-[var(--ochre)]"}
+                  aria-hidden
+                />
+                <div className="min-w-0">
+                  <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--ink)]">
+                    {bossDefeated ? `Tier ${activeSentinel?.roman} Crest Sealed` : `Tier ${activeSentinel?.roman} Crest · ${sessionCorrect}/${SENTINEL_PASS_THRESHOLD} needed`}
+                  </p>
+                  <p className="mt-0.5 text-xs text-[var(--muted)]">
+                    Operative Rank · {operativeProfile.rankTitle}
+                  </p>
+                </div>
+              </div>
+              <TierSingularity
+                activeTier={quizTier && quizTier <= 9 ? quizTier : undefined}
+                states={operativeProfile.tierProgress.map((t) => t.state)}
+              />
+            </div>
+          ) : null}
 
           <div className="mt-6 grid grid-cols-3 gap-3">
             <div className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-4 text-center">
@@ -1765,6 +1880,26 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false }: SessionP
               </Link>
             ) : null}
 
+            {isBoss && !bossDefeated && quizTier ? (
+              <Link
+                href={`/session/quiz?tier=${quizTier}&boss=1`}
+                onClick={() => {
+                  setPhase("drill");
+                  setQuestionIndex(0);
+                  setSessionTotal(0);
+                  setSessionCorrect(0);
+                  setSessionXp(0);
+                  setQuizOutcomes([]);
+                  setFeedback(null);
+                  setTyped("");
+                }}
+                className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--accent)_40%,var(--hairline))] bg-[var(--accent-soft)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-text)] transition-colors hover:border-[var(--accent)]"
+              >
+                <Swords className="h-4 w-4" aria-hidden />
+                <span>Retry Sentinel</span>
+              </Link>
+            ) : null}
+
             {isQuiz && sessionCorrect < sessionTotal ? (
               <Link
                 href="/review"
@@ -1792,7 +1927,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false }: SessionP
   const progressValue = isSlips
     ? Math.min(100, Math.round((sessionTotal / Math.max(1, slipTargets.length)) * 100))
     : isQuiz
-      ? Math.min(100, Math.round((sessionTotal / 5) * 100))
+      ? Math.min(100, Math.round((sessionTotal / quizTargetCount) * 100))
       : isInterleaved
         ? Math.min(100, Math.round((sessionTotal / Math.max(1, reviewNodes.length)) * 100))
         : isReview
@@ -1809,6 +1944,9 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false }: SessionP
     limitMs: quizLimitMs,
     now: quizNowMs,
   });
+  const bossPace = isBoss
+    ? computeFluencyPace(Math.max(0, quizNowMs - quizStartedAt), problem.targetSeconds)
+    : null;
 
   const deltaLabel =
     feedback === null
@@ -1934,7 +2072,53 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false }: SessionP
             ) : undefined
           }
           timerBadge={
-            isQuiz ? (
+            isBoss ? (
+              <div className="flex shrink-0 items-center gap-1.5">
+                {blitzTimer ? (
+                  <span
+                    role="timer"
+                    aria-label="Blitz time remaining"
+                    className={
+                      countdown.urgent || countdown.expired
+                        ? "tabular inline-flex shrink-0 items-center gap-1 rounded-[var(--radius)] border border-[var(--warn)] bg-[var(--surface)] px-2 py-0.5 font-mono text-xs font-semibold text-[var(--warn)]"
+                        : "tabular inline-flex shrink-0 items-center gap-1 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-2 py-0.5 font-mono text-xs font-medium text-[var(--ink)]"
+                    }
+                  >
+                    <Timer className="h-3 w-3" aria-hidden />
+                    {formatQuizCountdown(countdown.remainingMs)}
+                  </span>
+                ) : (
+                  <span
+                    aria-label="Fluency pace status"
+                    className={
+                      bossPace?.band === "fluent"
+                        ? "tabular inline-flex shrink-0 items-center gap-1 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--ok)_35%,var(--hairline))] bg-[var(--surface)] px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--ok)]"
+                        : "tabular inline-flex shrink-0 items-center gap-1 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--muted)]"
+                    }
+                  >
+                    {bossPace?.label ?? "Fluent pace"}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  aria-pressed={blitzTimer}
+                  onClick={() => {
+                    setBlitzTimer((on) => !on);
+                    const restarted = Date.now();
+                    setQuizStartedAt(restarted);
+                    setQuizNowMs(restarted);
+                  }}
+                  title="Toggle optional Blitz hard timer"
+                  className={
+                    blitzTimer
+                      ? "inline-flex min-h-7 shrink-0 items-center rounded-[var(--radius)] border border-[var(--ochre)] bg-[color-mix(in_srgb,var(--ochre)_12%,var(--surface))] px-2 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--ochre)]"
+                      : "inline-flex min-h-7 shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2 font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--ink)]"
+                  }
+                >
+                  {blitzTimer ? "Blitz On" : "Blitz"}
+                </button>
+              </div>
+            ) : isQuiz ? (
               <span
                 role="timer"
                 aria-label="Time remaining"
@@ -2021,8 +2205,10 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false }: SessionP
                   )} of ${slipTargets.length}`
                 : isInterleaved
                   ? `${activeNode ? `${activeNode.title} · ${DOMAIN_LABELS[activeNode.domain]}` : "Interleaved Review"} · ${problemOrdinal}/${reviewNodes.length}`
-                  : isQuiz
-                    ? `${quizTier ? `Tier ${quizTier} Checkpoint` : "Mixed Quiz"} · ${Math.min(5, sessionTotal + (feedback ? 0 : 1))} of 5`
+                  : isBoss && activeSentinel
+                    ? `Tier ${activeSentinel.roman} Sentinel · ${activeSentinel.shortTitle}`
+                    : isQuiz
+                      ? `${quizTier ? `Tier ${quizTier} Checkpoint` : "Mixed Quiz"} · ${Math.min(5, sessionTotal + (feedback ? 0 : 1))} of 5`
                     : isReview
                       ? `Review · ${activeNode?.title ?? ""}`
                       : activeNode?.title}
@@ -2059,6 +2245,66 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false }: SessionP
             </div>
           ) : null}
         </div>
+
+        {isBoss && activeSentinel && activeBossSlot ? (
+          <div
+            aria-label="Tier Sentinel 6-segment shield"
+            className="mt-4 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)]/75 px-3.5 py-3"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--accent-text)]">
+                <Swords className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                <span>{activeBossSlot.phaseTitle}</span>
+              </span>
+              <span className="tabular font-mono text-[11px] text-[var(--muted)]">
+                Segment {Math.min(SENTINEL_BOSS_SEGMENTS, sessionTotal + (feedback ? 0 : 1))}/{SENTINEL_BOSS_SEGMENTS} · {activeNode?.shortTitle ?? activeBossSlot.nodeId}
+              </span>
+            </div>
+            <div className="mt-2.5 grid grid-cols-6 gap-1.5" role="list" aria-label="Sentinel shield segments">
+              {Array.from({ length: SENTINEL_BOSS_SEGMENTS }, (_, idx) => {
+                const outcome = quizOutcomes[idx];
+                const isCurrent = idx === sessionTotal && !feedback;
+                const segClass = outcome
+                  ? outcome.correct
+                    ? "bg-[var(--ok)] border-[var(--ok)]"
+                    : "bg-[var(--ochre)]/70 border-[var(--ochre)]"
+                  : isCurrent
+                    ? "bg-[var(--accent)]/30 border-[var(--accent)] ring-1 ring-[var(--accent)]"
+                    : "bg-[var(--sunken)] border-[var(--hairline)]";
+                return (
+                  <div
+                    key={idx}
+                    role="listitem"
+                    aria-label={`Shield segment ${idx + 1}: ${outcome ? (outcome.correct ? "shattered" : "held") : isCurrent ? "active" : "intact"}`}
+                    className={`h-2 rounded-full border transition-all duration-300 ${segClass}`}
+                  />
+                );
+              })}
+            </div>
+            {!blitzTimer && bossPace ? (
+              <div className="mt-2.5 flex items-center gap-2.5">
+                <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--muted)]">
+                  Pace
+                </span>
+                <div className="h-1 flex-1 overflow-hidden rounded-full bg-[var(--sunken)]">
+                  <div
+                    className={
+                      bossPace.band === "fluent"
+                        ? "h-full rounded-full bg-[var(--ok)] transition-[width] duration-300"
+                        : bossPace.band === "steady"
+                          ? "h-full rounded-full bg-[var(--accent)] transition-[width] duration-300"
+                          : "h-full rounded-full bg-[var(--muted)]/60 transition-[width] duration-300"
+                    }
+                    style={{ width: `${Math.max(4, bossPace.pct)}%` }}
+                  />
+                </div>
+                <span className="tabular shrink-0 font-mono text-[10px] text-[var(--muted)]">
+                  {bossPace.elapsedSec}s
+                </span>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
 
         {!isQuiz && codexAhaText && showCodexAha ? (
           <div
