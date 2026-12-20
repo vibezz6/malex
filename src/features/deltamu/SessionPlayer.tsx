@@ -45,7 +45,14 @@ import {
   INITIAL_FLOW_COMBO,
   type FlowComboState,
 } from "./flowCombo";
-import { DOMAIN_LABELS, getDependents, getNode } from "./graph";
+import { DOMAIN_LABELS, getDependents, getNode, getNodeStatus } from "./graph";
+import { LockedSectorGate } from "./LockedSectorGate";
+import { PrereqRescueCard } from "./PrereqRescueCard";
+import {
+  applyPrereqRescueCompletion,
+  shouldTriggerPrereqRescue,
+  type PrereqRescueTarget,
+} from "./prereqRescue";
 import { TierSingularity } from "./CommandVisuals";
 import { computeOperativeProfile } from "./operative";
 import {
@@ -636,6 +643,9 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
   const [guideCursor, setGuideCursor] = useState(0);
   const [copilotAssisted, setCopilotAssisted] = useState(false);
   const [consecutiveMisses, setConsecutiveMisses] = useState(0);
+  const [consecutiveUnassistedMisses, setConsecutiveUnassistedMisses] = useState(0);
+  const [activeRescueTarget, setActiveRescueTarget] = useState<PrereqRescueTarget | null>(null);
+  const [rescueSalt, setRescueSalt] = useState(1);
   const [codexAhaText, setCodexAhaText] = useState<string | null>(null);
   const [showCodexAha, setShowCodexAha] = useState(true);
   const [flaggedIds, setFlaggedIds] = useState<Set<string>>(() => new Set());
@@ -859,6 +869,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
         correct && !assisted && !isQuiz
           ? computeFlowBonusXp(baseProblemXp, nextFlow.multiplier)
           : 0;
+      const nextUnassistedMisses = !correct && !assisted ? consecutiveUnassistedMisses + 1 : 0;
       const outcome = recordAttempt(state, activeNodeId, {
         correct,
         responseMs,
@@ -868,6 +879,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
         softFloor: mode === "lesson" && !assisted,
         reclaimBonus: pendingReclaim && correct && !assisted,
         flowBonusXp,
+        confirmedWeakness: nextUnassistedMisses >= 2,
       });
       setFlowCombo(nextFlow);
       if (pendingReclaim) setPendingReclaim(false);
@@ -927,8 +939,23 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
       if (correct) {
         setSessionCorrect((c) => c + 1);
         setConsecutiveMisses(0);
+        setConsecutiveUnassistedMisses(0);
+        setActiveRescueTarget(null);
       } else {
         setConsecutiveMisses((n) => n + 1);
+        setConsecutiveUnassistedMisses(nextUnassistedMisses);
+        const rescueTarget = shouldTriggerPrereqRescue({
+          mode,
+          correct,
+          assisted,
+          consecutiveUnassistedMisses: nextUnassistedMisses,
+          nodeId: activeNodeId,
+          state: persisted,
+        });
+        if (rescueTarget) {
+          setRescueSalt((s) => s + 1);
+          setActiveRescueTarget(rescueTarget);
+        }
       }
       if (outcome.fireCreditedNodeIds.length > 0) {
         setFireSummary((prev) =>
@@ -995,7 +1022,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
         ...(isQuiz && !correct && wasMastered ? { scheduledForReview: true } : {}),
       });
     },
-    [activeNodeId, commitState, copilotAssisted, feedback, flowCombo, guideCursor, isBoss, isInterleaved, isQuiz, isReview, isSlips, mode, pendingReclaim, problem, quizTier, sessionCorrect, sessionTotal, state],
+    [activeNodeId, commitState, consecutiveUnassistedMisses, copilotAssisted, feedback, flowCombo, guideCursor, isBoss, isInterleaved, isQuiz, isReview, isSlips, mode, pendingReclaim, problem, quizTier, sessionCorrect, sessionTotal, state],
   );
 
   useEffect(() => {
@@ -1052,6 +1079,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
     setGuideCursor(0);
     setCopilotAssisted(false);
     setTwin(null);
+    setActiveRescueTarget(null);
     setStepCursor(1);
     setFeedback(null);
     setShowHint(false);
@@ -1112,6 +1140,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
       (seedBase + questionIndex * 7919 + twinSalt.current * 104729) >>> 0,
     );
     setTwin(next);
+    setActiveRescueTarget(null);
     setGuideCursor(0);
     setCopilotAssisted(false);
     setStepCursor(1);
@@ -1119,6 +1148,24 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
     setShowHint(false);
     setTyped("");
   }, [clearSubmitGesture, feedback, problem, questionIndex, seedBase]);
+
+  const handleRescueComplete = useCallback(
+    (payload: { prereqNodeId: string; totalResponseMs: number }) => {
+      const result = applyPrereqRescueCompletion(state, payload);
+      commitState(result.state, [result.event]);
+      setSessionXp((x) => x + result.xpAwarded);
+      setConsecutiveMisses(0);
+      setConsecutiveUnassistedMisses(0);
+    },
+    [commitState, state],
+  );
+
+  const handleReturnFromRescue = useCallback(() => {
+    setActiveRescueTarget(null);
+    setConsecutiveMisses(0);
+    setConsecutiveUnassistedMisses(0);
+    handleFreshTwin();
+  }, [handleFreshTwin]);
 
   const toggleSoundMute = useCallback(() => {
     setSoundMutedState((prev) => {
@@ -1168,7 +1215,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
   );
 
   useEffect(() => {
-    if (isInterleaved && reviewNodes.length === 0) return;
+    if ((isInterleaved && reviewNodes.length === 0) || activeRescueTarget) return;
     const onKeyDown = (e: KeyboardEvent) => {
       const action = sessionKeyAction({
         key: e.key,
@@ -1214,6 +1261,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [
+    activeRescueTarget,
     answerMode,
     feedback,
     handleContinueInterlude,
@@ -1283,7 +1331,8 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
     applyInputFieldEdit(inputRef.current, typed, setTyped, deleteBeforeCursor);
   };
 
-  if ((isInterleaved || isSlips || isQuiz) && !ready) {
+  const lessonNeedsUnlockCheck = mode === "lesson" && Boolean(node && node.prerequisites.length > 0);
+  if ((isInterleaved || isSlips || isQuiz || lessonNeedsUnlockCheck) && !ready) {
     return <div className="min-h-[70vh] min-w-0" aria-busy="true" />;
   }
 
@@ -1357,6 +1406,10 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
         </div>
       </div>
     );
+  }
+
+  if (mode === "lesson" && node && getNodeStatus(node.id, state.mastery) === "locked") {
+    return <LockedSectorGate node={node} mastery={state.mastery} />;
   }
 
   // =========================================================================
@@ -2684,6 +2737,17 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
                 </p>
               ) : null}
             </div>
+
+            {!feedback.correct && activeRescueTarget ? (
+              <PrereqRescueCard
+                key={`${activeRescueTarget.targetNode.id}-${rescueSalt}`}
+                target={activeRescueTarget}
+                seedSalt={seedBase + rescueSalt * 997}
+                onComplete={handleRescueComplete}
+                onReturnToTwin={handleReturnFromRescue}
+                onSkip={handleReturnFromRescue}
+              />
+            ) : null}
 
             <div className="flex max-w-full flex-wrap items-center justify-between gap-x-3 gap-y-2 pt-1">
               {!isQuiz && (!feedback.correct || feedback.assisted) ? (

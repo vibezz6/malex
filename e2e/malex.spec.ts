@@ -97,11 +97,44 @@ test.describe("Malex core UI", () => {
     const pageErrors: string[] = [];
     page.on("pageerror", (err) => pageErrors.push(err.message));
 
+    await page.addInitScript(() => {
+      const now = Date.now();
+      const mastered = (nodeId: string) => ({
+        nodeId,
+        status: "mastered",
+        masteryScore: 100,
+        stabilityDays: 7,
+        reps: 4,
+        lapses: 0,
+        lastReviewedAt: now,
+        dueAt: now + 7 * 86_400_000,
+        avgResponseMs: 6000,
+        updatedAt: now,
+        everMastered: true,
+      });
+      window.localStorage.setItem(
+        "deltamu_state_v1",
+        JSON.stringify({
+          version: 1,
+          dailyGoalXp: 50,
+          diagnosticCompletedAt: now,
+          mastery: {
+            "one-step-equations": mastered("one-step-equations"),
+            "like-terms-distributive": mastered("like-terms-distributive"),
+          },
+          events: [],
+          mistakeHistory: [],
+          lifetimeXp: 0,
+          earnedBadges: {},
+          updatedAt: now,
+        }),
+      );
+    });
+
     await page.goto("/session/two-step-equations");
     const jumpBtn = page.getByRole("button", { name: /jump to practice|start mastery practice|start practice/i }).first();
-    if (await jumpBtn.isVisible({ timeout: 5_000 }).catch(() => false)) {
-      await jumpBtn.click();
-    }
+    await expect(jumpBtn).toBeVisible({ timeout: 15_000 });
+    await jumpBtn.click();
 
     const openCopilotBtn = page.getByRole("button", { name: "Open Co-Pilot" });
     await expect(openCopilotBtn).toBeVisible({ timeout: 15_000 });
@@ -183,6 +216,133 @@ test.describe("Malex core UI", () => {
     await expect(page.getByRole("heading", { name: /Taylor & Maclaurin Polynomials and Power Series/i })).toBeVisible({
       timeout: 15_000,
     });
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test("route-level Locked Sector Gate guards locked lessons while keeping review, quiz, slips, and unlocked lessons open", async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    const pageErrors: string[] = [];
+    page.on("pageerror", (err) => pageErrors.push(err.message));
+
+    await page.goto("/session/taylor-maclaurin-series");
+    const gate = page.getByRole("region", { name: /locked sector gate/i });
+    await expect(gate).toBeVisible({ timeout: 15_000 });
+    await expect(
+      gate.getByRole("heading", { name: /Taylor & Maclaurin Polynomials and Power Series/i }),
+    ).toBeVisible();
+    await expect(gate.getByRole("link", { name: /test out via diagnostic/i })).toHaveAttribute(
+      "href",
+      "/diagnostic",
+    );
+
+    const nextPrereqLink = gate.getByRole("link", { name: /start place value/i });
+    await expect(nextPrereqLink).toHaveAttribute("href", "/session/place-value");
+    await nextPrereqLink.click();
+
+    await expect(page).toHaveURL(/\/session\/place-value/, { timeout: 15_000 });
+    await expect(page.getByRole("region", { name: /locked sector gate/i })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /start practice/i }).first()).toBeVisible({
+      timeout: 15_000,
+    });
+
+    for (const specialRoute of ["/session/review", "/session/quiz", "/session/slips"]) {
+      await page.goto(specialRoute);
+      await expect(page.getByRole("region", { name: /locked sector gate/i })).toHaveCount(0);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+    }
+
+    expect(pageErrors).toEqual([]);
+  });
+
+  test("inline 60s Prereq Rescue Side-Quest triggers on 2 unassisted lesson misses and returns to Fresh Twin", async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    const pageErrors: string[] = [];
+    page.on("pageerror", (err) => pageErrors.push(err.message));
+
+    await page.addInitScript(() => {
+      if (window.localStorage.getItem("deltamu_state_v1")) return;
+      const now = Date.now();
+      window.localStorage.setItem(
+        "deltamu_state_v1",
+        JSON.stringify({
+          version: 1,
+          dailyGoalXp: 50,
+          diagnosticCompletedAt: now,
+          mastery: {
+            "place-value": {
+              nodeId: "place-value",
+              status: "mastered",
+              masteryScore: 100,
+              stabilityDays: 6,
+              reps: 4,
+              lapses: 0,
+              lastReviewedAt: now - 86_400_000,
+              dueAt: now + 4 * 86_400_000,
+              avgResponseMs: 6000,
+              updatedAt: now,
+              everMastered: true,
+            },
+          },
+          events: [],
+          mistakeHistory: [],
+          lifetimeXp: 20,
+          earnedBadges: {},
+          updatedAt: now,
+        }),
+      );
+    });
+
+    await page.goto("/session/multi-digit-ops");
+    await page.getByRole("button", { name: /start practice/i }).first().click();
+
+    // Miss #1 (unassisted): rescue must NOT trigger yet
+    const answerInput = page.locator("input[type='text']").first();
+    await expect(answerInput).toBeVisible({ timeout: 15_000 });
+    await answerInput.fill("9999999");
+    await answerInput.press("Enter");
+    await expect(
+      page.getByRole("region", { name: /prerequisite rescue side-quest/i }),
+    ).toHaveCount(0);
+
+    await page.getByRole("button", { name: /try a fresh twin to reclaim/i }).click();
+
+    // Miss #2 (unassisted): inline 60s Prereq Rescue Side-Quest triggers automatically
+    await expect(answerInput).toBeVisible({ timeout: 10_000 });
+    await answerInput.fill("9999999");
+    await answerInput.press("Enter");
+
+    const rescue = page.getByRole("region", { name: /prerequisite rescue side-quest/i });
+    await expect(rescue).toBeVisible({ timeout: 10_000 });
+    await expect(rescue.getByText(/Rep 1 of 2/i)).toBeVisible();
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    // Solve Rep 1 and Rep 2 cleanly using the rescue choices
+    for (let rep = 1; rep <= 2; rep += 1) {
+      const choiceButtons = rescue.locator("button[aria-label^='Choose ']");
+      const count = await choiceButtons.count();
+      for (let i = 0; i < count; i += 1) {
+        if (rep === 1 && (await rescue.getByText(/Rep 2 of 2/i).isVisible().catch(() => false))) {
+          break;
+        }
+        if (rep === 2 && (await rescue.getByText(/Foundation Locked/i).isVisible().catch(() => false))) {
+          break;
+        }
+        await choiceButtons.nth(i).click();
+        await page.waitForTimeout(120);
+      }
+    }
+
+    await expect(rescue.getByText(/Foundation Locked · \+8 XP Rescue/i)).toBeVisible({
+      timeout: 10_000,
+    });
+    await rescue.getByRole("button", { name: /return to fresh twin/i }).click();
+    await expect(rescue).toHaveCount(0);
+    await expect(answerInput).toBeVisible({ timeout: 10_000 });
     await expect(page.locator(".katex-error")).toHaveCount(0);
     expect(pageErrors).toEqual([]);
   });

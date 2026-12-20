@@ -228,6 +228,8 @@ export function recordAttempt(
     reclaimBonus?: boolean;
     /** Optional Flow Combo XP bonus calibrated from unassisted streak multiplier. */
     flowBonusXp?: number;
+    /** True when repeated unassisted misses confirm a real gap (not a single isolated typo). */
+    confirmedWeakness?: boolean;
   },
 ): AttemptOutcome {
   const now = params.now ?? Date.now();
@@ -365,10 +367,16 @@ export function recordAttempt(
     fireDetails = fire.fireDetails;
   }
 
-  // Unassisted lapse: pull fresh direct prerequisites due without dropping mastery.
-  // Keep status, score, reps, lapses, and everMastered intact so dependents stay open.
+  // Confirmed unassisted weakness (repeat lapse while already flagged needsRepair,
+  // or explicit confirmedWeakness from >= 2 consecutive unassisted misses):
+  // gently pull fresh direct prerequisites due without dropping mastery or letting a single typo halve parents.
   const rescuedNodeIds: string[] = [];
-  if (wasMastered && !params.correct && !assisted) {
+  const shouldRescueParents =
+    wasMastered &&
+    !params.correct &&
+    !assisted &&
+    (prev.needsRepair === true || params.confirmedWeakness === true);
+  if (shouldRescueParents) {
     for (const { nodeId: parentId, depth } of getAncestors(nodeId, 1)) {
       if (depth !== 1) continue;
       const rec = nextMastery[parentId];
@@ -381,7 +389,7 @@ export function recordAttempt(
         ...nextMastery,
         [parentId]: {
           ...rec,
-          stabilityDays: Number(Math.max(1, rec.stabilityDays * 0.5).toFixed(2)),
+          stabilityDays: Number(Math.max(1, rec.stabilityDays * 0.75).toFixed(2)),
           lastReviewedAt: now - 2 * DAY_MS,
           dueAt: now,
           updatedAt: now,
