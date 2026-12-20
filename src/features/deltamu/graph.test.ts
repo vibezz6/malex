@@ -165,6 +165,7 @@ describe("DeltaMu Knowledge Graph", () => {
     expect(getNode("exponentials-logarithms")?.prerequisites).toEqual([
       "integer-exponents",
       "graphing-lines",
+      "percent-change",
     ]);
     expect(getNode("complex-numbers")?.prerequisites).toEqual(["quadratic-formula"]);
     expect(getNode("sequences-series")?.prerequisites).toEqual([
@@ -197,6 +198,7 @@ describe("DeltaMu Knowledge Graph", () => {
       "rational-radical-expressions",
       "function-composition-inverses",
       "domain-range-asymptotes",
+      "trig-identities-equations",
     ]);
     expect(getNode("derivatives-power-chain")?.prerequisites).toEqual([
       "limits-continuity",
@@ -314,6 +316,7 @@ describe("DeltaMu Knowledge Graph", () => {
     expect(getNode("right-triangle-trig")?.prerequisites).toEqual([
       "pythagorean-theorem",
       "ratios-rates",
+      "similar-triangles",
     ]);
     const empty: Record<string, NodeMastery> = {};
     expect(isNodeUnlocked("graphing-systems", empty)).toBe(false);
