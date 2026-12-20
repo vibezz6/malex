@@ -14,6 +14,8 @@ Runs **Meta's `Muse-Glimmer-1.5-30B`** (QAD INT4 + **DFlash-2** speculative draf
   **Closed-Loop Live TypeScript Generator Factory** for all 27 new nodes (`64..90`). Boots Node 22 + clones `vibezz6/malex` inside Colab and stress-tests every module live with `npx tsc --noEmit` + `npx eslint --max-warnings 0` + `npx vitest run`.
 - **Wave 5 (`export-wave5-jobs.mjs` / `verify-wave5-results.mjs`):**
   **P2.3 Concept Lab 30s Playable Mission Packs (16 existing labs) + 7 New Pure Deterministic `*LabMath.ts` Engines** (Tier 4 Exponents, Area-Tile Quadratics, Probability/Bayes Tree, Conics, Taylor/Maclaurin Series, 2×2 Matrix/Eigen Warper, Multivariable Gradient Field). Every job embeds its own bespoke Vitest + KaTeX + mathematical-invariant harness verified live inside Colab V4.
+- **Wave 6 (`export-wave6-jobs.mjs` / `verify-wave6-results.mjs`):**
+  **Track 6A — Wave 4 Forensic Generator Audit** across all 27 new generator files (`wave4Generators/*.ts`) + **Track 6B — 8 Next-Tier Pure Deterministic `*LabMath.ts` Engines** (Complex Plane, Parametric/Polar Curves, Law of Sines & Cosines, Binomial Distribution, Area/Volume Integrals, Separable ODE Slope Fields, Infinite Series Partial Sums, Orthogonality & Projections). Paired with Notebook V4.1 balanced-span inline KaTeX static precheck (zero closing-`$` false positives).
 
 ## Quick Run Guide (AUTO Wave Detection)
 
