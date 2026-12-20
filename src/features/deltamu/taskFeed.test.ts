@@ -738,7 +738,17 @@ describe("lapse prerequisite rescue in the task feed", () => {
       dueAt: now - day,
     });
 
-    const lapse = recordAttempt(state, "limits-continuity", {
+    const singleTypo = recordAttempt(state, "limits-continuity", {
+      correct: false,
+      responseMs: 20_000,
+      kind: "review",
+      now,
+    });
+    expect(getDueReviewNodes(singleTypo.state, now).map((item) => item.node.id)).not.toContain(
+      "rational-radical-expressions",
+    );
+
+    const lapse = recordAttempt(singleTypo.state, "limits-continuity", {
       correct: false,
       responseMs: 20_000,
       kind: "review",

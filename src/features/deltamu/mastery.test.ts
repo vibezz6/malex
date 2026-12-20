@@ -471,29 +471,63 @@ function masteredAt(
 }
 
 describe("downward FIRe prerequisite rescue", () => {
-  it("pulls both fresh parents due on an unassisted limits lapse without dropping mastery", () => {
+  it("does not touch or halve fresh parents on a single isolated review typo", () => {
     const now = 20_000_000_000;
     const state = createInitialState(now);
     for (const id of ["limits-continuity", ...LIMIT_PARENTS]) {
       state.mastery[id] = masteredAt(id, now);
     }
 
-    const lapse = recordAttempt(state, "limits-continuity", {
+    const singleTypo = recordAttempt(state, "limits-continuity", {
       correct: false,
       responseMs: 20_000,
       kind: "review",
       now,
     });
 
-    expect(lapse.rescuedNodeIds).toEqual([...LIMIT_PARENTS]);
-    expect(lapse.state.updatedAt).toBe(now);
-    expect(lapse.updatedNode.status).toBe("mastered");
-    expect(lapse.updatedNode.masteryScore).toBe(MASTERY_THRESHOLD);
-    expect(lapse.updatedNode.needsRepair).toBe(true);
-    expect(lapse.fireCreditedNodeIds).toEqual([]);
+    expect(singleTypo.rescuedNodeIds).toEqual([]);
+    expect(singleTypo.updatedNode.status).toBe("mastered");
+    expect(singleTypo.updatedNode.masteryScore).toBe(MASTERY_THRESHOLD);
+    expect(singleTypo.updatedNode.needsRepair).toBe(true);
+    expect(singleTypo.fireCreditedNodeIds).toEqual([]);
+    for (const id of LIMIT_PARENTS) {
+      expect(singleTypo.state.mastery[id]).toBe(state.mastery[id]);
+      expect(singleTypo.state.mastery[id]!.stabilityDays).toBe(30);
+    }
+  });
+
+  it("gently pulls fresh parents due on a confirmed repeat unassisted lapse without dropping mastery", () => {
+    const now = 20_000_000_000;
+    const state = createInitialState(now);
+    for (const id of ["limits-continuity", ...LIMIT_PARENTS]) {
+      state.mastery[id] = masteredAt(id, now);
+    }
+
+    const first = recordAttempt(state, "limits-continuity", {
+      correct: false,
+      responseMs: 20_000,
+      kind: "review",
+      now,
+    });
+    expect(first.rescuedNodeIds).toEqual([]);
+
+    const now2 = now + 30_000;
+    const repeatLapse = recordAttempt(first.state, "limits-continuity", {
+      correct: false,
+      responseMs: 20_000,
+      kind: "review",
+      now: now2,
+    });
+
+    expect(repeatLapse.rescuedNodeIds).toEqual([...LIMIT_PARENTS]);
+    expect(repeatLapse.state.updatedAt).toBe(now2);
+    expect(repeatLapse.updatedNode.status).toBe("mastered");
+    expect(repeatLapse.updatedNode.masteryScore).toBe(MASTERY_THRESHOLD);
+    expect(repeatLapse.updatedNode.needsRepair).toBe(true);
+    expect(repeatLapse.fireCreditedNodeIds).toEqual([]);
 
     for (const id of LIMIT_PARENTS) {
-      const rec = lapse.state.mastery[id]!;
+      const rec = repeatLapse.state.mastery[id]!;
       const before = state.mastery[id]!;
       expect(rec.status).toBe("mastered");
       expect(rec.masteryScore).toBe(100);
@@ -501,23 +535,25 @@ describe("downward FIRe prerequisite rescue", () => {
       expect(rec.reps).toBe(before.reps);
       expect(rec.everMastered).toBe(true);
       expect(rec.avgResponseMs).toBe(before.avgResponseMs);
-      expect(rec.stabilityDays).toBeLessThan(before.stabilityDays);
-      expect(rec.lastReviewedAt).toBe(now - 2 * RESCUE_DAY);
-      expect(rec.dueAt).toBeLessThanOrEqual(now);
-      expect(rec.updatedAt).toBe(now);
+      expect(rec.stabilityDays).toBe(22.5);
+      expect(rec.lastReviewedAt).toBe(now2 - 2 * RESCUE_DAY);
+      expect(rec.dueAt).toBeLessThanOrEqual(now2);
+      expect(rec.updatedAt).toBe(now2);
     }
   });
 
-  it("does not touch parents on an assisted miss", () => {
+  it("does not touch parents on an assisted miss even when needsRepair is already true", () => {
     const now = 21_000_000_000;
     const state = createInitialState(now);
-    for (const id of ["limits-continuity", ...LIMIT_PARENTS]) {
+    state.mastery["limits-continuity"] = masteredAt("limits-continuity", now, { needsRepair: true });
+    for (const id of LIMIT_PARENTS) {
       state.mastery[id] = masteredAt(id, now);
     }
 
     const assisted = recordAttempt(state, "limits-continuity", {
       correct: false,
       assisted: true,
+      confirmedWeakness: true,
       responseMs: 20_000,
       kind: "review",
       now,
@@ -531,10 +567,10 @@ describe("downward FIRe prerequisite rescue", () => {
     }
   });
 
-  it("leaves an already-due parent unchanged", () => {
+  it("leaves an already-due parent unchanged on confirmed weakness", () => {
     const now = 22_000_000_000;
     const state = createInitialState(now);
-    state.mastery["limits-continuity"] = masteredAt("limits-continuity", now);
+    state.mastery["limits-continuity"] = masteredAt("limits-continuity", now, { needsRepair: true });
     state.mastery["rational-radical-expressions"] = masteredAt("rational-radical-expressions", now, {
       lastReviewedAt: now,
       stabilityDays: 30,
@@ -573,7 +609,7 @@ describe("downward FIRe prerequisite rescue", () => {
   it("returns no rescued nodes for a root unassisted miss", () => {
     const now = 23_000_000_000;
     const state = createInitialState(now);
-    state.mastery["place-value"] = masteredAt("place-value", now);
+    state.mastery["place-value"] = masteredAt("place-value", now, { needsRepair: true });
 
     const lapse = recordAttempt(state, "place-value", {
       correct: false,
@@ -587,7 +623,7 @@ describe("downward FIRe prerequisite rescue", () => {
     expect(lapse.updatedNode.needsRepair).toBe(true);
   });
 
-  it("schedules the parents again after a fast remaster and a second unassisted miss", () => {
+  it("requires a fresh confirmed weakness after a clean repair before touching parents again", () => {
     const now = 24_000_000_000;
     const state = createInitialState(now);
     for (const id of ["limits-continuity", ...LIMIT_PARENTS]) {
@@ -596,6 +632,7 @@ describe("downward FIRe prerequisite rescue", () => {
 
     const first = recordAttempt(state, "limits-continuity", {
       correct: false,
+      confirmedWeakness: true,
       responseMs: 20_000,
       kind: "review",
       now,
@@ -619,32 +656,36 @@ describe("downward FIRe prerequisite rescue", () => {
       expect(retrievability(parent, now2)).toBeGreaterThanOrEqual(0.75);
     }
 
+    // One isolated miss after repair only flags needsRepair; parents stay intact.
     const now3 = now2 + 60_000;
-    const second = recordAttempt(repaired.state, "limits-continuity", {
+    const isolated = recordAttempt(repaired.state, "limits-continuity", {
       correct: false,
       responseMs: 20_000,
       kind: "review",
       now: now3,
     });
+    expect(isolated.rescuedNodeIds).toEqual([]);
+    expect(isolated.updatedNode.needsRepair).toBe(true);
+
+    // Second miss while needsRepair is active triggers gentle parent rescue.
+    const now4 = now3 + 60_000;
+    const second = recordAttempt(isolated.state, "limits-continuity", {
+      correct: false,
+      responseMs: 20_000,
+      kind: "review",
+      now: now4,
+    });
     expect(second.rescuedNodeIds).toEqual([...LIMIT_PARENTS]);
-    expect(second.updatedNode.status).toBe("mastered");
-    expect(second.updatedNode.needsRepair).toBe(true);
     for (const id of LIMIT_PARENTS) {
       const parent = second.state.mastery[id]!;
-      const before = state.mastery[id]!;
       expect(parent.status).toBe("mastered");
-      expect(parent.masteryScore).toBe(100);
-      expect(parent.lapses).toBe(before.lapses);
-      expect(parent.reps).toBe(before.reps);
-      expect(parent.lastReviewedAt).toBe(now3 - 2 * RESCUE_DAY);
-      expect(parent.dueAt).toBe(now3);
-      expect(parent.updatedAt).toBe(now3);
+      expect(parent.dueAt).toBe(now4);
     }
   });
 });
 
 describe("timed quiz miss scheduling", () => {
-  it("keeps a mastered quiz miss mastered, due now, and rescues fresh parents", () => {
+  it("keeps a mastered quiz miss mastered and due now without halving parents on a single typo", () => {
     const now = 25_000_000_000;
     const state = createInitialState(now);
     for (const id of ["limits-continuity", ...LIMIT_PARENTS]) {
@@ -668,21 +709,25 @@ describe("timed quiz miss scheduling", () => {
     expect(quiz.updatedNode.everMastered).toBe(true);
     expect(quiz.newlyMastered).toBe(false);
     expect(quiz.fireCreditedNodeIds).toEqual([]);
-    expect(quiz.rescuedNodeIds).toEqual([...LIMIT_PARENTS]);
+    expect(quiz.rescuedNodeIds).toEqual([]);
 
     const dueIds = getDueReviewNodes(quiz.state, now).map((item) => item.node.id);
-    expect(dueIds).toEqual(expect.arrayContaining(["limits-continuity", ...LIMIT_PARENTS]));
-
+    expect(dueIds).toContain("limits-continuity");
     for (const id of LIMIT_PARENTS) {
-      const rec = quiz.state.mastery[id]!;
-      const before = state.mastery[id]!;
-      expect(rec.status).toBe("mastered");
-      expect(rec.masteryScore).toBe(100);
-      expect(rec.lapses).toBe(before.lapses);
-      expect(rec.reps).toBe(before.reps);
-      expect(rec.stabilityDays).toBe(15);
-      expect(rec.lastReviewedAt).toBe(now - 2 * RESCUE_DAY);
-      expect(rec.dueAt).toBe(now);
+      expect(quiz.state.mastery[id]).toBe(state.mastery[id]);
+    }
+
+    // Confirmed repeat weakness rescues parents gently (0.75x stability)
+    const repeat = recordAttempt(quiz.state, "limits-continuity", {
+      correct: false,
+      responseMs: 20_000,
+      kind: "quiz",
+      now: now + 10_000,
+    });
+    expect(repeat.rescuedNodeIds).toEqual([...LIMIT_PARENTS]);
+    for (const id of LIMIT_PARENTS) {
+      expect(repeat.state.mastery[id]!.stabilityDays).toBe(22.5);
+      expect(repeat.state.mastery[id]!.dueAt).toBe(now + 10_000);
     }
   });
 
@@ -702,12 +747,14 @@ describe("timed quiz miss scheduling", () => {
     expect(reviewLapse.updatedNode.status).toBe("mastered");
     expect(reviewLapse.updatedNode.needsRepair).toBe(true);
     expect(reviewLapse.updatedNode.dueAt).toBe(now);
+    expect(reviewLapse.rescuedNodeIds).toEqual([]);
     expect(getDueReviewNodes(reviewLapse.state, now).map((item) => item.node.id)).toContain(
       "limits-continuity",
     );
 
     const lessonLapse = recordAttempt(state, "limits-continuity", {
       correct: false,
+      confirmedWeakness: true,
       responseMs: 20_000,
       kind: "lesson",
       now,
