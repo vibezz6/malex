@@ -8,6 +8,7 @@ import {
   type OperativeAttribute,
 } from "./operative";
 import { getTotalLabMissionProgress } from "./labMissionRegistry";
+import { computeMasterySpine, type SpineTier } from "./masterySpine";
 import { computePrerequisiteMasteryHealth } from "./misconceptionSummary";
 import { ScoreboardCard } from "./ScoreboardCard";
 import { useOptionalDeltaMuContext } from "./DeltaMuContext";
@@ -34,6 +35,8 @@ export function CharacterClient() {
   const now = ready ? Date.now() : 0;
   const [telemetry, setTelemetry] = useState<"cloud" | "local">("local");
   const [selectedAttributeId, setSelectedAttributeId] = useState<string | null>(null);
+  const [focusedSpineTier, setFocusedSpineTier] = useState<SpineTier | null>(null);
+  const [spineActiveOnly, setSpineActiveOnly] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -67,6 +70,14 @@ export function CharacterClient() {
   const labMissionsPct =
     labMissions.total > 0 ? Math.round((labMissions.completed / labMissions.total) * 100) : 0;
   const prereqHealth = computePrerequisiteMasteryHealth(state, now);
+  const masterySpine = computeMasterySpine(state);
+  const activeSpineTierId: SpineTier =
+    focusedSpineTier ?? masterySpine.activeTier?.tier ?? 1;
+  const focusedSpineRow =
+    masterySpine.tiers.find((row) => row.tier === activeSpineTierId) ?? masterySpine.tiers[0]!;
+  const displayedSpineTiers = spineActiveOnly
+    ? masterySpine.tiers.filter((row) => row.state !== "locked" || row.tier === activeSpineTierId)
+    : masterySpine.tiers;
   const prereqToneClass =
     prereqHealth.status === "strong"
       ? "text-[var(--ok)]"
@@ -353,6 +364,148 @@ export function CharacterClient() {
           </div>
         </section>
       </div>
+
+      {/* Foundations → Calculus 1 Mastery Spine (Tiers I–IX) */}
+      <section
+        aria-label="Foundations to Calculus 1 Mastery Spine"
+        data-testid="character-mastery-spine"
+        className="rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-4 shadow-[var(--sheet-shadow)]"
+      >
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <div className="flex flex-wrap items-baseline gap-2">
+            <h2 className="os-kicker text-[var(--muted)]">Foundations → Calculus 1 Spine</h2>
+            <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--accent-text)]">
+              Tiers I–IX
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="tabular font-mono text-xs font-medium text-[var(--ink)]">
+              {masterySpine.masteredNodes} / {masterySpine.totalNodes} Mastered ({masterySpine.pct}%)
+            </span>
+            <button
+              type="button"
+              aria-pressed={spineActiveOnly}
+              data-testid="character-spine-filter-toggle"
+              onClick={() => setSpineActiveOnly((prev) => !prev)}
+              className={
+                spineActiveOnly
+                  ? "inline-flex min-h-7 items-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent-soft)] px-2.5 font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-[var(--accent-text)] outline-none focus-visible:shadow-[var(--focus-ring)]"
+                  : "inline-flex min-h-7 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-2.5 font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--muted)] outline-none hover:border-[var(--accent)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
+              }
+            >
+              {spineActiveOnly ? "Active Tiers" : "All I–IX"}
+            </button>
+          </div>
+        </div>
+
+        <div
+          className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--sunken)]"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={masterySpine.pct}
+          aria-label="Foundations to Calculus 1 Spine mastery"
+        >
+          <div
+            className="h-full rounded-full bg-[var(--accent)] transition-all duration-300"
+            style={{ width: `${masterySpine.pct}%` }}
+          />
+        </div>
+
+        <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+          {displayedSpineTiers.map((row) => {
+            const selected = row.tier === activeSpineTierId;
+            const barTone =
+              row.state === "complete"
+                ? "bg-[var(--ok)]"
+                : row.state === "active"
+                  ? "bg-[var(--accent)]"
+                  : "bg-[var(--hairline)]";
+            return (
+              <li key={row.tier}>
+                <button
+                  type="button"
+                  aria-pressed={selected}
+                  data-testid={`character-spine-tier-${row.tier}`}
+                  onClick={() => setFocusedSpineTier(row.tier)}
+                  className={`w-full min-w-0 rounded-[var(--radius)] border px-3 py-2 text-left outline-none transition-colors focus-visible:shadow-[var(--focus-ring)] ${
+                    selected
+                      ? "border-[var(--accent)] bg-[var(--surface-2)]"
+                      : "border-[var(--hairline)] bg-[var(--bg)] hover:border-[var(--accent)]/60"
+                  }`}
+                >
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="truncate font-mono text-[11px] font-medium text-[var(--ink)]">
+                      {row.roman} · {row.shortLabel}
+                    </span>
+                    <span
+                      className={`tabular shrink-0 font-mono text-[10px] ${
+                        row.state === "complete"
+                          ? "font-semibold text-[var(--ok)]"
+                          : row.state === "active"
+                            ? "text-[var(--accent-text)]"
+                            : "text-[var(--muted)]"
+                      }`}
+                    >
+                      {row.mastered}/{row.total}
+                      {row.state === "complete" ? " ✓" : ""}
+                    </span>
+                  </div>
+                  <span
+                    className="mt-1.5 block h-1 w-full overflow-hidden rounded-full bg-[var(--sunken)]"
+                    aria-hidden
+                  >
+                    <span
+                      className={`block h-full rounded-full transition-all duration-300 ${barTone}`}
+                      style={{ width: `${row.pct}%` }}
+                    />
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+
+        <div
+          data-testid="character-spine-focus-detail"
+          className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3.5 py-2.5"
+        >
+          <div className="min-w-0 flex-1">
+            <p className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--accent-text)]">
+              Focused Tier · {focusedSpineRow.title} · {focusedSpineRow.pct}%
+            </p>
+            <p className="mt-0.5 text-xs text-[var(--muted)]">
+              {focusedSpineRow.subtitle}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {focusedSpineRow.nextNodeId && focusedSpineRow.nextNodeTitle ? (
+              <Link
+                href={`/session/${focusedSpineRow.nextNodeId}`}
+                className="inline-flex min-h-9 shrink-0 items-center rounded-[var(--radius)] bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-[var(--accent-fg)] outline-none transition-colors hover:bg-[var(--accent-hover)] focus-visible:shadow-[var(--focus-ring)]"
+              >
+                Study {focusedSpineRow.nextNodeTitle} →
+              </Link>
+            ) : null}
+            <Link
+              href={`/map?view=tree&spine=1&tier=${focusedSpineRow.tier}`}
+              className="inline-flex min-h-9 shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--ink)] outline-none transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] focus-visible:shadow-[var(--focus-ring)]"
+            >
+              Open Tier {focusedSpineRow.roman} on Map →
+            </Link>
+          </div>
+        </div>
+
+        <p className="mt-2.5 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-[var(--muted)]">
+          <span>
+            {masterySpine.completedTiers} / {masterySpine.totalTiers} spine tiers complete
+          </span>
+          <span className="tabular">
+            Bonus Depth (Tier X · Linear Algebra): {masterySpine.bonusMasteredCount}/
+            {masterySpine.bonusNodesCount} mastered
+          </span>
+        </p>
+      </section>
 
       {/* Mastery Badges & Weekly Standings */}
       <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,62fr)_minmax(0,38fr)]">

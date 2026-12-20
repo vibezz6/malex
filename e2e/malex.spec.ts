@@ -541,4 +541,39 @@ test.describe("Malex core UI", () => {
     await expect(page.locator(".katex-error")).toHaveCount(0);
     expect(pageErrors).toEqual([]);
   });
+
+  test("Foundations → Calculus 1 Mastery Spine tracks Tiers I–IX on /character and toggles non-destructively on /map", async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    const pageErrors: string[] = [];
+    page.on("pageerror", (err) => pageErrors.push(err.message));
+
+    await page.goto("/character");
+    const charSpine = page.getByTestId("character-mastery-spine");
+    await expect(charSpine).toBeVisible({ timeout: 15_000 });
+    await expect(charSpine).toContainText("Foundations → Calculus 1 Spine");
+    await expect(charSpine).toContainText("0 / 82 Mastered");
+
+    // Focus Tier IX and deep-link straight to /map?view=tree&spine=1&tier=9
+    await page.getByTestId("character-spine-tier-9").click();
+    const openTierMap = page.getByRole("link", { name: /Open Tier IX on Map/i });
+    await expect(openTierMap).toHaveAttribute("href", "/map?view=tree&spine=1&tier=9");
+    await openTierMap.click();
+
+    await expect(page).toHaveURL(/\/map\?view=tree&spine=1&tier=9/, { timeout: 15_000 });
+    const mapSpine = page.getByTestId("map-mastery-spine");
+    await expect(mapSpine).toBeVisible({ timeout: 15_000 });
+    await expect(mapSpine).toContainText("0/82");
+    const spineToggle = page.getByTestId("map-spine-focus-toggle");
+    await expect(spineToggle).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByText(/0\/82 Mastered/i)).toBeVisible();
+
+    // Toggling Spine I–IX off restores full 90-node readout non-destructively
+    await spineToggle.click();
+    await expect(spineToggle).toHaveAttribute("aria-checked", "false");
+    await expect(page.getByText(/0\/90 Mastered/i)).toBeVisible();
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    expect(pageErrors).toEqual([]);
+  });
 });

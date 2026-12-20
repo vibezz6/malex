@@ -31,6 +31,13 @@ import { getTransitiveEncompassing } from "./curriculumEnrichment";
 import { getNodeLabMissionProgress } from "./labMissionRegistry";
 import { retrievability } from "./mastery";
 import {
+  computeMasterySpine,
+  isSpineTier,
+  SPINE_NODES,
+  SPINE_TIERS,
+  type SpineTier,
+} from "./masterySpine";
+import {
   getActiveFireHubMap,
   getAllTierSentinelProgress,
   getSentinelForNode,
@@ -149,14 +156,22 @@ export function KnowledgeMapClient() {
   const view = searchParams.get("view") === "tree" ? "tree" : "universe";
   const [pathOn, setPathOn] = useState(false);
   const [filter, setFilter] = useState<FilterMode>("all");
-  const [tierFilter, setTierFilter] = useState<"all" | MathTier>("all");
+  const initialTierParam = Number(searchParams.get("tier") ?? "");
+  const initialTierFilter: "all" | MathTier =
+    Number.isInteger(initialTierParam) && initialTierParam >= 1 && initialTierParam <= 10
+      ? (initialTierParam as MathTier)
+      : "all";
+  const [tierFilter, setTierFilter] = useState<"all" | MathTier>(initialTierFilter);
+  const [spineFocus, setSpineFocus] = useState<boolean>(searchParams.get("spine") === "1");
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string>("place-value");
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [atlasFrame, setAtlasFrame] = useState<AtlasFrame>(ATLAS_HOME);
   const [atlasImmediate, setAtlasImmediate] = useState(false);
-  const [isolatedTier, setIsolatedTier] = useState<number | null>(null);
+  const [isolatedTier, setIsolatedTier] = useState<number | null>(
+    initialTierFilter === "all" ? null : initialTierFilter,
+  );
   const [hudHidden, setHudHidden] = useState(true);
   const [skyFilter, setSkyFilter] = useState<SkyFilter>("all");
   const [peekFullSyllabus, setPeekFullSyllabus] = useState(false);
@@ -182,20 +197,26 @@ export function KnowledgeMapClient() {
     return map;
   }, [state.mastery]);
 
+  const masterySpine = useMemo(() => computeMasterySpine(state), [state]);
+  const activeGraphNodes = spineFocus ? SPINE_NODES : KNOWLEDGE_GRAPH;
+  const activeTiers: readonly MathTier[] = spineFocus ? SPINE_TIERS : ALL_TIERS;
+
   const fog = useMemo(() => computeFogSummary(state.mastery), [state.mastery]);
   const sealedTiers = useMemo(
     () =>
       peekFullSyllabus
         ? []
-        : ALL_TIERS.map((tier) => getTierUnlockSummary(tier, state.mastery)).filter((summary) => summary.isTierSealed),
-    [peekFullSyllabus, state.mastery],
+        : activeTiers
+            .map((tier) => getTierUnlockSummary(tier, state.mastery))
+            .filter((summary) => summary.isTierSealed),
+    [activeTiers, peekFullSyllabus, state.mastery],
   );
   const atlasNodes = useMemo(
     () =>
       peekFullSyllabus
-        ? KNOWLEDGE_GRAPH
-        : KNOWLEDGE_GRAPH.filter((node) => fog.byNode[node.id] !== "sealed"),
-    [fog.byNode, peekFullSyllabus],
+        ? activeGraphNodes
+        : activeGraphNodes.filter((node) => fog.byNode[node.id] !== "sealed"),
+    [activeGraphNodes, fog.byNode, peekFullSyllabus],
   );
 
   const dueNodes = useMemo(() => getDueReviewNodes(state, now), [state, now]);
@@ -215,6 +236,7 @@ export function KnowledgeMapClient() {
   }, []);
 
   const matchesFilter = (node: KnowledgeNode): boolean => {
+    if (spineFocus && !isSpineTier(node.tier)) return false;
     if (!peekFullSyllabus && fog.byNode[node.id] === "sealed") return false;
     if (tierFilter !== "all" && node.tier !== tierFilter) return false;
     if (!vaultQueryMatches(query, node, DOMAIN_LABELS[node.domain])) return false;
@@ -305,6 +327,7 @@ export function KnowledgeMapClient() {
     setTierFilter("all");
     setFilter("all");
     setIsolatedTier(null);
+    if (!isSpineTier(nextNode.tier)) setSpineFocus(false);
     setSelectedId(nextNode.id);
     setInspectorOpen(true);
   };
@@ -684,6 +707,25 @@ export function KnowledgeMapClient() {
     setHoveredId(null);
     setAtlasFrame(ATLAS_HOME);
   };
+  const toggleSpineFocus = () => {
+    setSpineFocus((prev) => {
+      const next = !prev;
+      if (next && tierFilter === 10) {
+        setTierFilter("all");
+        setIsolatedTier(null);
+      }
+      return next;
+    });
+  };
+  const toggleSpineTier = (tier: SpineTier) => {
+    if (tierFilter === tier) {
+      setTierFilter("all");
+      resetAtlas();
+      return;
+    }
+    setTierFilter(tier);
+    isolateTier(tier);
+  };
 
   const corridorId = hoveredId ?? (inspectorOpen ? selectedId : null);
   const corridor = useMemo(
@@ -953,8 +995,8 @@ export function KnowledgeMapClient() {
             }}
             className="h-9 shrink-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 font-mono text-[11px] text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
           >
-            <option value="all">All Tiers</option>
-            {ALL_TIERS.map((tier) => (
+            <option value="all">{spineFocus ? "All Spine (I–IX)" : "All Tiers"}</option>
+            {activeTiers.map((tier) => (
               <option key={tier} value={String(tier)}>
                 {tier === 10 ? "Bonus" : `Tier ${REGION_ROMAN[tier - 1] ?? tier}`}
               </option>
@@ -974,7 +1016,32 @@ export function KnowledgeMapClient() {
           </select>
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
+          <button
+            type="button"
+            role="switch"
+            aria-checked={spineFocus}
+            aria-label="Focus Foundations to Calculus 1 Spine"
+            data-testid="map-spine-focus-toggle"
+            onClick={toggleSpineFocus}
+            className={
+              spineFocus
+                ? "inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent-soft)] px-2.5 font-mono text-[10px] font-medium uppercase tracking-[0.06em] text-[var(--accent-text)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                : "inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 font-mono text-[10px] uppercase tracking-[0.06em] text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+            }
+          >
+            Spine I–IX
+            <span
+              aria-hidden
+              className={
+                spineFocus
+                  ? "inline-flex h-3.5 w-6 items-center justify-end rounded-full border border-[var(--accent)] bg-[var(--accent)] p-0.5"
+                  : "inline-flex h-3.5 w-6 items-center justify-start rounded-full border border-[var(--hairline)] bg-[var(--sunken)] p-0.5"
+              }
+            >
+              <span className="h-2 w-2 rounded-full bg-[var(--surface)]" />
+            </span>
+          </button>
           <button
             type="button"
             role="switch"
@@ -1000,6 +1067,66 @@ export function KnowledgeMapClient() {
           >
             Continue Frontier →
           </Link>
+        </div>
+      </div>
+      <div
+        role="region"
+        aria-label="Foundations to Calculus 1 Mastery Spine"
+        data-testid="map-mastery-spine"
+        className="flex w-full max-w-full min-w-0 items-center justify-between gap-3 overflow-x-auto border-b border-[var(--hairline)] bg-[var(--surface-2)] px-4 py-1.5"
+      >
+        <div className="flex shrink-0 items-center gap-2 font-mono text-[10px] uppercase tracking-[0.12em]">
+          <span className="font-semibold text-[var(--ink)]">Foundations → Calc 1 Spine</span>
+          <span className="tabular text-[var(--accent-text)]">
+            {masterySpine.masteredNodes}/{masterySpine.totalNodes} ({masterySpine.pct}%)
+          </span>
+          <span className="hidden text-[var(--muted)] sm:inline" aria-hidden>
+            ·
+          </span>
+          <span className="tabular hidden text-[var(--muted)] sm:inline">
+            {masterySpine.completedTiers}/{masterySpine.totalTiers} Tiers
+          </span>
+        </div>
+        <div className="flex shrink-0 items-center gap-1" role="group" aria-label="Focus spine tier">
+          {masterySpine.tiers.map((row) => {
+            const focused = tierFilter === row.tier;
+            const toneClass = focused
+              ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]"
+              : row.state === "complete"
+                ? "border-[var(--ok)]/45 bg-[var(--surface)] text-[var(--ok)] hover:border-[var(--ok)]"
+                : row.state === "active"
+                  ? "border-[var(--accent)]/40 bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--accent)]"
+                  : "border-[var(--hairline)] bg-[var(--surface)] text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--ink)]";
+            return (
+              <button
+                key={row.tier}
+                type="button"
+                aria-pressed={focused}
+                aria-label={`Focus Tier ${row.roman} ${row.shortLabel}, ${row.mastered} of ${row.total} mastered`}
+                data-testid={`map-spine-tier-${row.tier}`}
+                title={`${row.title} · ${row.mastered}/${row.total} mastered (${row.pct}%)`}
+                onClick={() => toggleSpineTier(row.tier)}
+                className={`tabular inline-flex h-7 shrink-0 items-center gap-1 rounded-[6px] border px-2 font-mono text-[10px] font-medium outline-none transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${toneClass}`}
+              >
+                <span>{row.roman}</span>
+                <span className={focused ? "opacity-90" : "opacity-75"}>
+                  {row.mastered}/{row.total}
+                </span>
+              </button>
+            );
+          })}
+          {tierFilter !== "all" ? (
+            <button
+              type="button"
+              onClick={() => {
+                setTierFilter("all");
+                resetAtlas();
+              }}
+              className="inline-flex h-7 shrink-0 items-center rounded-[6px] border border-[var(--hairline)] bg-[var(--surface)] px-2 font-mono text-[10px] text-[var(--muted)] outline-none hover:border-[var(--accent)] hover:text-[var(--ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+            >
+              All
+            </button>
+          ) : null}
         </div>
       </div>
       {nextHidden ? (
@@ -1217,7 +1344,7 @@ export function KnowledgeMapClient() {
       {view === "tree" ? (
       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col lg:min-h-0 lg:overflow-hidden">
           <SkillTreeCanvas
-            nodes={KNOWLEDGE_GRAPH}
+            nodes={activeGraphNodes}
             statusMap={statusMap}
             dueSet={dueSet}
             slipSet={slipIds}
