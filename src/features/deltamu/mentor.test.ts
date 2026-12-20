@@ -1805,7 +1805,11 @@ describe("mentor mistake diagnosis", () => {
           const expressions = [`${a}*${b}`];
           if ("expanded" in spec && spec.expanded) expressions.push(`${a}*10+${a}*(${b}-10)`);
           const partial =
-            spec.patternId === "multi-digit-multiply-small" ? a * (b - 1) : a * (b - 10);
+            spec.patternId === "multi-digit-multiply-small"
+              ? a * (b - 1)
+              : spec.patternId === "multi-digit-multiply-large"
+                ? a * (b - (b % 10))
+                : a * (b - 10);
           expectEvaluatedInteger(problem, expressions, [
             { id: "dropped-ones-partial", answer: String(partial) },
           ]);

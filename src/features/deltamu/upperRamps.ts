@@ -22,6 +22,7 @@ export interface UpperRamp {
 }
 
 function complexText(real: number, imag: number): string {
+  if (imag === 0) return String(real);
   const imagBody = Math.abs(imag) === 1 ? "i" : `${Math.abs(imag)}i`;
   if (real === 0) return imag < 0 ? `-${imagBody}` : imagBody;
   return `${real} ${imag < 0 ? "-" : "+"} ${imagBody}`;
@@ -166,7 +167,7 @@ export function createUpperRamps(tools: UpperRampTools): Record<string, UpperRam
       {
         prompt: `Write $${k}(${real} + ${imag}i)$ in the form $a + bi$.`,
         answer,
-        acceptableAnswers: [answer.replace(/\s+/g, "")],
+        acceptableAnswers: [answer, answer.replace(/\s+/g, "")],
         choices: makeChoices(rng, answer, [
           added,
           forgotImag,
@@ -400,7 +401,7 @@ export function createUpperRamps(tools: UpperRampTools): Record<string, UpperRam
       {
         prompt: `Let $f(x) = ${formatLinear(1, shift)}$ and $g(x) = ${formatLinear(1, inner)}$. Write $f(g(x))$ as an expression in $x$.`,
         answer,
-        acceptableAnswers: [answer.replace(/\s+/g, "")],
+        acceptableAnswers: [answer, answer.replace(/\s+/g, "")],
         choices: makeChoices(rng, answer, [
           formatLinear(1, shift),
           formatLinear(1, product),
@@ -437,7 +438,7 @@ export function createUpperRamps(tools: UpperRampTools): Record<string, UpperRam
       {
         prompt: `Let $f(x) = ${formatLinear(slope, intercept)}$. Write $f(f(x))$ as an expression in $x$.`,
         answer,
-        acceptableAnswers: [answer.replace(/\s+/g, "")],
+        acceptableAnswers: [answer, answer.replace(/\s+/g, "")],
         choices: makeChoices(rng, answer, [
           formatLinear(slope, intercept),
           formatLinear(slope * slope, intercept),
@@ -550,24 +551,50 @@ export function createUpperRamps(tools: UpperRampTools): Record<string, UpperRam
   }
 
   function matrixWarmup(rng: Rng): ProblemDraft {
-    const a = randInt(rng, 1, 8);
-    const b = randInt(rng, 0, 5);
-    const c = randInt(rng, 0, 5);
-    const d = randInt(rng, 1, 8);
-    const e = randInt(rng, 1, 8);
-    const f = randInt(rng, 0, 5);
-    const g = randInt(rng, 0, 5);
-    const h = randInt(rng, 1, 8);
-    const sum = a + e;
-    const product = a * e;
-    const slip = product === sum ? sum + 1 : product;
+    let a = randInt(rng, 1, 8);
+    let b = randInt(rng, 0, 5);
+    let c = randInt(rng, 0, 5);
+    let d = randInt(rng, 1, 8);
+    let e = randInt(rng, 1, 8);
+    let f = randInt(rng, 0, 5);
+    let g = randInt(rng, 0, 5);
+    let h = randInt(rng, 1, 8);
+    let sum = a + e;
+    let product = a * e;
+    let slip = product === sum ? sum + 1 : product;
+    let extra = slip === sum + 1 ? sum + 2 : sum + 1;
+    for (let attempt = 0; attempt < 24; attempt += 1) {
+      sum = a + e;
+      product = a * e;
+      slip = product === sum ? sum + 1 : product;
+      extra = slip === sum + 1 ? sum + 2 : sum + 1;
+      if (new Set([sum, slip, b + f, extra, a]).size === 5) break;
+      a = randInt(rng, 1, 8);
+      b = randInt(rng, 0, 5);
+      c = randInt(rng, 0, 5);
+      d = randInt(rng, 1, 8);
+      e = randInt(rng, 1, 8);
+      f = randInt(rng, 0, 5);
+      g = randInt(rng, 0, 5);
+      h = randInt(rng, 1, 8);
+    }
+    if (new Set([sum, slip, b + f, extra, a]).size < 5) {
+      a = 3;
+      b = 1;
+      e = 4;
+      f = 1;
+      sum = a + e;
+      product = a * e;
+      slip = product;
+      extra = sum + 1;
+    }
     return attachMentor(
       "matrix-add-11",
       {
         prompt: `Find the $(1,1)$ entry of $${pmatrix(a, b, c, d)}+${pmatrix(e, f, g, h)}$.`,
         answer: String(sum),
         acceptableAnswers: [String(sum)],
-        choices: makeChoices(rng, String(sum), [String(slip), String(b + f), String(sum + 1), String(a)]),
+        choices: makeChoices(rng, String(sum), [String(slip), String(b + f), String(extra), String(a)]),
         hint: "Matrix addition adds entries that sit in the same position.",
         steps: [
           `The $(1,1)$ entries are $${a}$ and $${e}$.`,
@@ -590,17 +617,44 @@ export function createUpperRamps(tools: UpperRampTools): Record<string, UpperRam
   }
 
   function matrixMastery(rng: Rng): ProblemDraft {
-    const a = randInt(rng, 1, 4);
-    const b = randInt(rng, 1, 4);
-    const c = randInt(rng, 1, 4);
-    const d = randInt(rng, 1, 4);
-    const e = randInt(rng, 1, 4);
-    const f = randInt(rng, 1, 4);
-    const g = randInt(rng, 1, 4);
-    const h = randInt(rng, 1, 4);
-    const top = a * e + b * g;
-    const bottom = c * f + d * h;
-    const trace = top + bottom;
+    let a = randInt(rng, 1, 4);
+    let b = randInt(rng, 1, 4);
+    let c = randInt(rng, 1, 4);
+    let d = randInt(rng, 1, 4);
+    let e = randInt(rng, 1, 4);
+    let f = randInt(rng, 1, 4);
+    let g = randInt(rng, 1, 4);
+    let h = randInt(rng, 1, 4);
+    let top = a * e + b * g;
+    let bottom = c * f + d * h;
+    let trace = top + bottom;
+    for (let attempt = 0; attempt < 24; attempt += 1) {
+      top = a * e + b * g;
+      bottom = c * f + d * h;
+      trace = top + bottom;
+      if (new Set([trace, top, bottom, a + d + e + h, trace + 1]).size === 5) break;
+      a = randInt(rng, 1, 4);
+      b = randInt(rng, 1, 4);
+      c = randInt(rng, 1, 4);
+      d = randInt(rng, 1, 4);
+      e = randInt(rng, 1, 4);
+      f = randInt(rng, 1, 4);
+      g = randInt(rng, 1, 4);
+      h = randInt(rng, 1, 4);
+    }
+    if (new Set([trace, top, bottom, a + d + e + h, trace + 1]).size < 5) {
+      a = 2;
+      b = 1;
+      c = 3;
+      d = 4;
+      e = 2;
+      f = 1;
+      g = 1;
+      h = 3;
+      top = a * e + b * g;
+      bottom = c * f + d * h;
+      trace = top + bottom;
+    }
     return attachMentor(
       "matrix-product-trace",
       {
@@ -636,9 +690,10 @@ export function createUpperRamps(tools: UpperRampTools): Record<string, UpperRam
 
   function determinantWarmup(rng: Rng): ProblemDraft {
     const a = randInt(rng, 2, 9);
-    const d = randInt(rng, 2, 9);
+    let d = randInt(rng, 2, 9);
+    if (d === a) d = a < 9 ? a + 1 : a - 1;
     const det = a * d;
-    const added = a + d === det ? det + 1 : a + d;
+    const added = a + d;
     return attachMentor(
       "determinant-diagonal",
       {
@@ -659,9 +714,13 @@ export function createUpperRamps(tools: UpperRampTools): Record<string, UpperRam
           id: "determinant-added-diagonal",
           answer: String(added),
           diagnosis:
-            a + d === det
-              ? "An extra unit was added to the product of the diagonal entries. For a diagonal matrix, multiply the two diagonal entries and stop there."
-              : "The diagonal entries are multiplied, not added. For a diagonal matrix, the determinant equals the product of the two diagonal entries.",
+            "The diagonal entries are multiplied, not added. For a diagonal matrix, the determinant equals the product of the two diagonal entries.",
+        },
+        {
+          id: "determinant-single-entry",
+          answer: String(a),
+          diagnosis:
+            "Only one diagonal entry was reported. For a diagonal matrix, the determinant is the product of both diagonal entries.",
         },
       ],
     );
@@ -669,19 +728,31 @@ export function createUpperRamps(tools: UpperRampTools): Record<string, UpperRam
 
   function determinantMastery(rng: Rng): ProblemDraft {
     let a = randInt(rng, 1, 5);
-    const b = randInt(rng, 0, 3);
-    const c = randInt(rng, 0, 3);
+    let b = randInt(rng, 1, 3);
+    let c = randInt(rng, 1, 3);
     let d = randInt(rng, 1, 5);
     let det = a * d - b * c;
-    if (Math.abs(det) < 2) {
-      d += 2;
+    let squared = det * det;
+    for (let attempt = 0; attempt < 24; attempt += 1) {
       det = a * d - b * c;
+      squared = det * det;
+      if (Math.abs(det) >= 2 && new Set([squared, det, a * d, squared + 1, a + d]).size === 5) {
+        break;
+      }
+      a = randInt(rng, 1, 5);
+      b = randInt(rng, 1, 3);
+      c = randInt(rng, 1, 3);
+      d = randInt(rng, 1, 5);
     }
-    if (Math.abs(det) < 2) {
-      a += 2;
+    if (Math.abs(det) < 2 || new Set([squared, det, a * d, squared + 1, a + d]).size < 5) {
+      a = 4;
+      b = 2;
+      c = 1;
+      d = 3;
       det = a * d - b * c;
+      squared = det * det;
     }
-    const squared = det * det;
+    const detBase = det < 0 ? `(${det})` : String(det);
     return attachMentor(
       "determinant-squared",
       {
@@ -692,7 +763,7 @@ export function createUpperRamps(tools: UpperRampTools): Record<string, UpperRam
         hint: "The determinant of a product multiplies. $\\det(A^2) = \\det(A) \\cdot \\det(A)$.",
         steps: [
           `$\\det(A) = ${a} \\cdot ${d} - ${b} \\cdot ${c} = ${det}$.`,
-          `$\\det(A^{2}) = ${det}^2 = ${squared}$.`,
+          `$\\det(A^{2}) = ${detBase}^2 = ${squared}$.`,
         ],
         formatConstraint: "evaluated-integer",
       },
@@ -703,6 +774,12 @@ export function createUpperRamps(tools: UpperRampTools): Record<string, UpperRam
           answer: String(det),
           diagnosis:
             "The determinant of a squared matrix equals the square of $\\det(A)$. Compute $\\det(A)$ first, then multiply that value by itself.",
+        },
+        {
+          id: "determinant-dropped-off-diagonal",
+          answer: String(a * d),
+          diagnosis:
+            "Only the main-diagonal product was computed. Subtract the off-diagonal product to find $\\det(A)$, then square that determinant.",
         },
         {
           id: "determinant-off-by-one",
@@ -717,13 +794,14 @@ export function createUpperRamps(tools: UpperRampTools): Record<string, UpperRam
   function eigenWarmup(rng: Rng): ProblemDraft {
     const scale = randInt(rng, 2, 8);
     const answer = String(scale);
+    const secondDistractor = scale === 2 ? scale * 3 : scale * scale;
     return attachMentor(
       "scalar-eigenvalue",
       {
         prompt: `What is an eigenvalue of $${pmatrix(scale, 0, 0, scale)}$?`,
         answer,
         acceptableAnswers: [answer],
-        choices: makeChoices(rng, answer, [String(scale * 2), String(scale * scale), "0", String(scale + 1)]),
+        choices: makeChoices(rng, answer, [String(scale * 2), String(secondDistractor), "0", String(scale + 1)]),
         hint: "A scalar matrix $kI$ stretches every nonzero vector by $k$. That stretch is the eigenvalue.",
         steps: [
           `Both diagonal entries are $${scale}$, and the off-diagonal entries are $0$.`,
@@ -762,17 +840,19 @@ export function createUpperRamps(tools: UpperRampTools): Record<string, UpperRam
     const left = randInt(rng, 2, 6);
     let right = randInt(rng, 2, 6);
     if (left * right === left + right) right += 1;
-    const off = randInt(rng, 1, 5);
+    const validOffs = [1, 2, 3, 4, 5].filter(
+      (value) => value !== left && value !== right && value !== left + right,
+    );
+    const off = pick(rng, validOffs);
     const product = left * right;
     const answer = String(product);
-    const offSlip = off === product || off === left + right ? product + 1 : off;
     return attachMentor(
       "eigenvalue-product",
       {
         prompt: `What is the product of the eigenvalues of $${pmatrix(left, off, 0, right)}$?`,
         answer,
         acceptableAnswers: [answer],
-        choices: makeChoices(rng, answer, [String(left + right), String(offSlip), String(left), String(product + off)]),
+        choices: makeChoices(rng, answer, [String(left + right), String(off), String(left), String(product + off)]),
         hint: "The eigenvalues of a triangular matrix are the diagonal entries. Their product is the determinant.",
         steps: [
           `The matrix is upper triangular, so the eigenvalues are $${left}$ and $${right}$.`,
@@ -799,11 +879,9 @@ export function createUpperRamps(tools: UpperRampTools): Record<string, UpperRam
         },
         {
           id: "eigenvalue-off-diagonal",
-          answer: String(offSlip),
+          answer: String(off),
           diagnosis:
-            offSlip === off
-              ? "The off-diagonal entry is not an eigenvalue of a triangular matrix. Multiply the two diagonal entries to find the product of the eigenvalues."
-              : "An extra unit was added onto the product of the eigenvalues. Multiply the two diagonal entries of the triangular matrix and stop there.",
+            "The off-diagonal entry is not an eigenvalue of a triangular matrix. Multiply the two diagonal entries to find the product of the eigenvalues.",
         },
       ],
     );

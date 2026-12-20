@@ -86,6 +86,15 @@ function polyDistractors(highToLow: readonly number[]): string[] {
     out.push(text);
     if (out.length >= 3) break;
   }
+  for (let delta = 2; out.length < 3 && delta <= 8; delta += 1) {
+    for (const signed of [delta, -delta]) {
+      const text = formatPoly(shiftPoly(highToLow, highToLow.length - 1, signed));
+      if (seen.has(text) || text === "0") continue;
+      seen.add(text);
+      out.push(text);
+      if (out.length >= 3) break;
+    }
+  }
   return out;
 }
 
@@ -137,6 +146,19 @@ function fractionDistractors(
     out.push(text);
     if (out.length >= 3) break;
   }
+  for (let step = 2; out.length < 3 && step <= 12; step += 1) {
+    for (const [n, d] of [
+      [num + step, den],
+      [num, den + step],
+    ] as const) {
+      if (d === 0 || Math.abs(n / d - value) < 1e-9) continue;
+      const text = formatFrac(n, d);
+      if (seen.has(text)) continue;
+      seen.add(text);
+      out.push(text);
+      if (out.length >= 3) break;
+    }
+  }
   return out;
 }
 
@@ -166,6 +188,7 @@ function pairDistractors(x: number, y: number): string[] {
 }
 
 function complexText(real: number, imag: number): string {
+  if (imag === 0) return String(real);
   const imagBody = Math.abs(imag) === 1 ? "i" : `${Math.abs(imag)}i`;
   if (real === 0) return imag < 0 ? `-${imagBody}` : imagBody;
   return `${real} ${imag < 0 ? "-" : "+"} ${imagBody}`;
@@ -256,6 +279,7 @@ const INTEGRALS = [
 ] as const;
 
 function intPow(base: number, exp: number): number {
+  if (exp < 0) return base === 0 ? Number.NaN : 1 / intPow(base, -exp);
   let value = 1;
   for (let i = 0; i < exp; i++) value *= base;
   return value;
@@ -343,7 +367,7 @@ export function createUpperGenerators(
         choices: makeChoices(rng, answer, [
           wrongMiddle,
           formatPoly([1, middle, p * q]),
-          formatPoly([2, middle, p + q]),
+          formatPoly([2, middle, p * q === p + q ? p * q + 1 : p + q]),
         ]),
         hint: "Distribute each term of the first binomial across the second. The middle coefficient adds both cross terms.",
         steps: [
@@ -2589,7 +2613,8 @@ export function createUpperGenerators(
       }
       if (mode === 1) {
         const p = randInt(rng, 1, 6);
-        const q = randInt(rng, 1, 6);
+        let q = randInt(rng, 1, 6);
+        if (p === 2 && q === 2) q = 3;
         const trace = p + q;
         const axes: VectorSpec = {
           kind: "vector",
@@ -2633,7 +2658,8 @@ export function createUpperGenerators(
         );
       }
       const kx = randInt(rng, 1, 6);
-      const ky = randInt(rng, 1, 6);
+      let ky = randInt(rng, 1, 6);
+      if (ky === kx) ky = kx === 6 ? 1 : kx + 1;
       const x = randInt(rng, 1, 3);
       const y = randInt(rng, 1, 3);
       const answer = pairText(kx * x, ky * y);
@@ -2673,6 +2699,12 @@ export function createUpperGenerators(
             answer: pairText(kx * x, ky * y + 1),
             diagnosis:
               "The second coordinate was scaled and then increased by $1$. A diagonal matrix multiplies each coordinate and stops there.",
+          },
+          {
+            id: "transform-unscaled-input",
+            answer: pairText(x, y),
+            diagnosis:
+              "The original point was returned unchanged. Multiply the first coordinate by the top-left diagonal entry and the second coordinate by the bottom-right entry.",
           },
         ],
       );

@@ -93,6 +93,7 @@ function stripOuter(raw: string): string {
     .replaceAll("≤", "<=")
     .replaceAll("×", "*")
     .replaceAll("÷", "/")
+    .replace(/\\pm(?![a-zA-Z])/g, "±")
     .replace(/^\$+/, "")
     .replace(/[%°]+$/g, "")
     .replace(UNIT_SUFFIX_RE, "")
@@ -782,8 +783,48 @@ export function replaceMixedNumbers(input: string): string {
   );
 }
 
+const UNICODE_SUPERSCRIPTS: Record<string, string> = {
+  "⁰": "0",
+  "¹": "1",
+  "²": "2",
+  "³": "3",
+  "⁴": "4",
+  "⁵": "5",
+  "⁶": "6",
+  "⁷": "7",
+  "⁸": "8",
+  "⁹": "9",
+  "⁺": "+",
+  "⁻": "-",
+};
+
+function mapUnicodeSuperscripts(run: string): string {
+  return [...run].map((ch) => UNICODE_SUPERSCRIPTS[ch] ?? ch).join("");
+}
+
+function normalizeUnicodeSuperscripts(input: string): string {
+  return input
+    .replace(
+      /\^\s*\{\s*([+-]?[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]+)\s*\}/g,
+      (_match, run: string) => `^(${mapUnicodeSuperscripts(run)})`,
+    )
+    .replace(
+      /\^\s*\(\s*([+-]?[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]+)\s*\)/g,
+      (_match, run: string) => `^(${mapUnicodeSuperscripts(run)})`,
+    )
+    .replace(
+      /\^\s*([⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]+)/g,
+      (_match, run: string) => `^(${mapUnicodeSuperscripts(run)})`,
+    )
+    .replace(
+      /([⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]+)/g,
+      (_match, run: string) => `^(${mapUnicodeSuperscripts(run)})`,
+    );
+}
+
 function normalizeExpression(raw: string): string {
-  let s = replaceLatex(raw.trim().toLowerCase());
+  let s = normalizeUnicodeSuperscripts(raw.trim().toLowerCase());
+  s = replaceLatex(s);
   s = s
     .replaceAll("−", "-")
     .replaceAll("–", "-")
@@ -791,9 +832,7 @@ function normalizeExpression(raw: string): string {
     .replaceAll("·", "*")
     .replaceAll("⋅", "*")
     .replaceAll("÷", "/")
-    .replaceAll("π", "pi")
-    .replaceAll("²", "^2")
-    .replaceAll("³", "^3");
+    .replaceAll("π", "pi");
   s = replaceBareBraces(s);
   return replaceMixedNumbers(s);
 }
@@ -888,10 +927,23 @@ function consumeOp(scan: Scan, op: BinOp): boolean {
   return false;
 }
 
-function startsAtom(scan: Scan): boolean {
+function startsValue(scan: Scan): boolean {
   const tok = peek(scan);
-  // A bar starts an absolute value only when a value is required. Treating it
-  // as juxtaposition would swallow the closing bar of `|x|`.
+  return (
+    tok?.type === "num" ||
+    tok?.type === "id" ||
+    tok?.type === "lp" ||
+    tok?.type === "sqrt" ||
+    tok?.type === "bar"
+  );
+}
+
+function startsJuxtaposedAtom(scan: Scan, absDepth: number): boolean {
+  const tok = peek(scan);
+  // Inside an open `|...|`, a bar closes that absolute value rather than starting
+  // juxtaposition. Outside `|...|` (absDepth === 0), `2|x|`, `(x)|y|`, and `|x||y|`
+  // open a juxtaposed absolute value.
+  if (tok?.type === "bar") return absDepth === 0;
   return tok?.type === "num" || tok?.type === "id" || tok?.type === "lp" || tok?.type === "sqrt";
 }
 
@@ -901,64 +953,64 @@ function parseExpression(raw: string): Expr {
   if (!normalized.trim() || normalized.length > 2500) throw new Error("Expression is empty");
   const scan: Scan = { tokens: tokenize(normalized), index: 0 };
   if (scan.tokens.length === 0) throw new Error("Expression is empty");
-  const expr = parseSum(scan, 0);
+  const expr = parseSum(scan, 0, 0);
   if (scan.index !== scan.tokens.length) throw new Error("Trailing input");
   return expr;
 }
 
-function parseSum(scan: Scan, depth: number): Expr {
-  let left = parseTerm(scan, depth);
+function parseSum(scan: Scan, depth: number, absDepth: number): Expr {
+  let left = parseTerm(scan, depth, absDepth);
   for (;;) {
     const tok = peek(scan);
     if (tok?.type !== "op" || (tok.op !== "+" && tok.op !== "-")) break;
     const op = tok.op;
     scan.index += 1;
-    left = { kind: "binary", op, left, right: parseTerm(scan, depth) };
+    left = { kind: "binary", op, left, right: parseTerm(scan, depth, absDepth) };
   }
   return left;
 }
 
-function parseTerm(scan: Scan, depth: number): Expr {
-  let left = parseFactor(scan, depth);
+function parseTerm(scan: Scan, depth: number, absDepth: number): Expr {
+  let left = parseFactor(scan, depth, absDepth);
   for (;;) {
     if (consumeOp(scan, "*")) {
-      left = { kind: "binary", op: "*", left, right: parseFactor(scan, depth) };
+      left = { kind: "binary", op: "*", left, right: parseFactor(scan, depth, absDepth) };
       continue;
     }
     if (consumeOp(scan, "/")) {
-      left = { kind: "binary", op: "/", left, right: parseFactor(scan, depth) };
+      left = { kind: "binary", op: "/", left, right: parseFactor(scan, depth, absDepth) };
       continue;
     }
-    if (!startsAtom(scan)) break;
-    left = { kind: "binary", op: "*", left, right: parseFactor(scan, depth) };
+    if (!startsJuxtaposedAtom(scan, absDepth)) break;
+    left = { kind: "binary", op: "*", left, right: parseFactor(scan, depth, absDepth) };
   }
   return left;
 }
 
 /** Signed factor. Unary +/- bind looser than ^ and tighter than * and +. */
-function parseFactor(scan: Scan, depth: number): Expr {
+function parseFactor(scan: Scan, depth: number, absDepth: number): Expr {
   if (depth > MAX_PARSE_DEPTH) throw new Error("Expression is too deep");
-  if (consumeOp(scan, "+")) return parseFactor(scan, depth + 1);
+  if (consumeOp(scan, "+")) return parseFactor(scan, depth + 1, absDepth);
   if (consumeOp(scan, "-")) {
-    return { kind: "unary", op: "-", arg: parseFactor(scan, depth + 1) };
+    return { kind: "unary", op: "-", arg: parseFactor(scan, depth + 1, absDepth) };
   }
-  return parsePower(scan, depth);
+  return parsePower(scan, depth, absDepth);
 }
 
-function parsePower(scan: Scan, depth: number): Expr {
-  const base = parseAtom(scan, depth);
+function parsePower(scan: Scan, depth: number, absDepth: number): Expr {
+  const base = parseAtom(scan, depth, absDepth);
   if (!consumeOp(scan, "^")) return base;
-  return { kind: "binary", op: "^", left: base, right: parseFactor(scan, depth + 1) };
+  return { kind: "binary", op: "^", left: base, right: parseFactor(scan, depth + 1, absDepth) };
 }
 
-function parseAtom(scan: Scan, depth: number): Expr {
+function parseAtom(scan: Scan, depth: number, absDepth: number): Expr {
   if (depth > MAX_PARSE_DEPTH) throw new Error("Expression is too deep");
   const tok = peek(scan);
   if (!tok) throw new Error("Expected a value");
 
   if (tok.type === "bar") {
     scan.index += 1;
-    const inner = parseSum(scan, depth + 1);
+    const inner = parseSum(scan, depth + 1, absDepth + 1);
     if (peek(scan)?.type !== "bar") throw new Error("Expected closing absolute value");
     scan.index += 1;
     return { kind: "call", name: "abs", arg: inner };
@@ -966,17 +1018,17 @@ function parseAtom(scan: Scan, depth: number): Expr {
 
   if (tok.type === "sqrt") {
     scan.index += 1;
-    if (!startsAtom(scan)) throw new Error("Expected a radical");
-    return { kind: "call", name: "sqrt", arg: parseAtom(scan, depth + 1) };
+    if (!startsValue(scan)) throw new Error("Expected a radical");
+    return { kind: "call", name: "sqrt", arg: parseAtom(scan, depth + 1, absDepth) };
   }
 
   if (tok.type === "id" && CALL_NAMES.has(tok.name)) {
     scan.index += 1;
-    if (!startsAtom(scan)) throw new Error("Expected a function argument");
+    if (!startsValue(scan)) throw new Error("Expected a function argument");
     return {
       kind: "call",
       name: tok.name as CallName,
-      arg: parseAtom(scan, depth + 1),
+      arg: parseAtom(scan, depth + 1, absDepth),
     };
   }
 
@@ -998,7 +1050,7 @@ function parseAtom(scan: Scan, depth: number): Expr {
   if (tok.type === "lp") {
     scan.index += 1;
     if (peek(scan)?.type === "rp") throw new Error("Empty parentheses");
-    const inner = parseSum(scan, depth + 1);
+    const inner = parseSum(scan, depth + 1, 0);
     if (peek(scan)?.type !== "rp") throw new Error("Expected closing parenthesis");
     scan.index += 1;
     return inner;
@@ -1332,6 +1384,53 @@ export function classifyMathResiduals(
   return hits >= MIN_SAMPLE_HITS ? "equivalent" : "mismatch";
 }
 
+const LEADING_ASSIGN_RE = /^([a-zA-Z])\s*=\s*/;
+
+/**
+ * Strip a leading `x =` assignment when one side is a bare value/expression,
+ * or when both sides name the exact same leading variable. Never strip mismatched
+ * labels such as `y = 3` vs `x = 3`.
+ */
+function stripCompatibleLeadingAssignments(left: string, right: string): [string, string] {
+  const leftHasEq = left.includes("=");
+  const rightHasEq = right.includes("=");
+  const leftAssign = left.match(LEADING_ASSIGN_RE);
+  const rightAssign = right.match(LEADING_ASSIGN_RE);
+  const compatible =
+    leftHasEq !== rightHasEq ||
+    (Boolean(leftAssign && rightAssign) &&
+      leftAssign![1]!.toLowerCase() === rightAssign![1]!.toLowerCase());
+  if (!compatible) return [left, right];
+  return [
+    leftAssign ? left.slice(leftAssign[0].length) : left,
+    rightAssign ? right.slice(rightAssign[0].length) : right,
+  ];
+}
+
+function plusMinusEquivalent(user: string, target: string): boolean {
+  if (!user.includes("±") || !target.includes("±")) return false;
+  const [uStripped, tStripped] = stripCompatibleLeadingAssignments(user, target);
+  if (uStripped.replace(/\s+/g, "").toLowerCase() === tStripped.replace(/\s+/g, "").toLowerCase()) {
+    return true;
+  }
+  const uParts = uStripped.split("±");
+  const tParts = tStripped.split("±");
+  if (uParts.length !== 2 || tParts.length !== 2) return false;
+  const uPlus = `${uParts[0]}+${uParts[1]}`;
+  const uMinus = `${uParts[0]}-${uParts[1]}`;
+  const tPlus = `${tParts[0]}+${tParts[1]}`;
+  const tMinus = `${tParts[0]}-${tParts[1]}`;
+  return (
+    (expressionsEquivalent(uPlus, tPlus) && expressionsEquivalent(uMinus, tMinus)) ||
+    (expressionsEquivalent(uPlus, tMinus) && expressionsEquivalent(uMinus, tPlus))
+  );
+}
+
+/**
+ * Final-answer equation equivalence intentionally rejects nonzero scalar multiples
+ * such as `2x = 6` against `x = 3` so unsolved lines are not graded as solved.
+ * Step-by-step scaling equivalence lives in `classifyMathResiduals`.
+ */
 function equationsEquivalent(left: [string, string], right: [string, string]): boolean {
   const [leftSide, leftValue] = left;
   const [rightSide, rightValue] = right;
@@ -1353,8 +1452,7 @@ function symbolicMatch(left: string, right: string): boolean {
     const leftEq = trySplitMathEquation(left);
     const rightEq = trySplitMathEquation(right);
     if (leftEq && rightEq) return equationsEquivalent(leftEq, rightEq);
-    const leftExpr = left.replace(/^[a-zA-Z]\s*=\s*/, "");
-    const rightExpr = right.replace(/^[a-zA-Z]\s*=\s*/, "");
+    const [leftExpr, rightExpr] = stripCompatibleLeadingAssignments(left, right);
     if (leftExpr.includes("=") || rightExpr.includes("=")) return false;
     return expressionsEquivalent(leftExpr, rightExpr);
   } catch {
@@ -1369,14 +1467,14 @@ function matchesSingle(user: string, target: string): boolean {
 
   if (u === "∞" || t === "∞") return u === "∞" && t === "∞";
   if (u.includes("±") || t.includes("±")) {
-    return u.replace(/\s+/g, "").toLowerCase() === t.replace(/\s+/g, "").toLowerCase();
+    return plusMinusEquivalent(u, t);
   }
 
   if (u.toLowerCase() === t.toLowerCase()) return true;
 
-  // Strip leading "x =" if canonical target is a bare number (or vice-versa)
-  const uNoEq = u.replace(/^[a-zA-Z]\s*=\s*/, "");
-  const tNoEq = t.replace(/^[a-zA-Z]\s*=\s*/, "");
+  // Strip leading "x =" if canonical target is a bare number (or vice-versa),
+  // or when both sides assign the exact same variable label.
+  const [uNoEq, tNoEq] = stripCompatibleLeadingAssignments(u, t);
   if (uNoEq.toLowerCase() === tNoEq.toLowerCase()) return true;
 
   // Inequality check

@@ -117,13 +117,15 @@ export function createAlgebraRamps(tools: AlgebraTools): Record<string, AlgebraR
     const exp = randInt(rng, 1, 2);
     const val = coeff * 10 ** exp;
     const ans = String(val);
+    const oneFewer = Math.max(1, val / 10);
+    const multSlip = exp === 1 ? coeff + 10 : coeff * exp;
     return attachMentor(
       "sci-notation-whole-power",
       {
         prompt: `Write $${coeff} \\times 10^{${exp}}$ as a whole number.`,
         answer: ans,
         acceptableAnswers: [ans],
-        choices: makeChoices(rng, ans, [String(val * 10), String(Math.max(1, val / 10)), String(coeff * exp)]),
+        choices: makeChoices(rng, ans, [String(val * 10), String(oneFewer), String(multSlip)]),
         hint: `Move the decimal point $${exp}$ place${exp === 1 ? "" : "s"} to the right.`,
         steps: [
           `$${coeff} \\times 10^{${exp}}$ shifts $${coeff}$ exactly $${exp}$ place${exp === 1 ? "" : "s"}.`,
@@ -138,6 +140,12 @@ export function createAlgebraRamps(tools: AlgebraTools): Record<string, AlgebraR
           answer: String(val * 10),
           diagnosis:
             "The decimal moved one place too far. Count the exponent on ten carefully so you shift only that many places to the right.",
+        },
+        {
+          id: "shifted-one-fewer-place",
+          answer: String(oneFewer),
+          diagnosis:
+            "The decimal stopped one place early. Count the exponent on ten carefully so you shift exactly that many places to the right.",
         },
       ],
     );
@@ -261,13 +269,14 @@ export function createAlgebraRamps(tools: AlgebraTools): Record<string, AlgebraR
     let b = randInt(rng, 2, 6);
     if (a * b === a + b) b = 3;
     const ans = formatLinear(a + b, 0);
+    const offByOne = a * b === a + b + 1 ? a + b - 1 : a + b + 1;
     return attachMentor(
       "combine-like-terms",
       {
         prompt: `Simplify $${a}x + ${b}x$.`,
         answer: ans,
         acceptableAnswers: [ans, ans.replace(/\s+/g, "")],
-        choices: makeChoices(rng, ans, [formatLinear(a * b, 0), formatLinear(a, 0), formatLinear(a + b + 1, 0)]),
+        choices: makeChoices(rng, ans, [formatLinear(a * b, 0), formatLinear(a, 0), formatLinear(offByOne, 0)]),
         hint: "Add the coefficients of the matching $x$ terms.",
         steps: [
           `$${a}x$ and $${b}x$ are like terms.`,
@@ -327,13 +336,14 @@ export function createAlgebraRamps(tools: AlgebraTools): Record<string, AlgebraR
     if (p * q === p + q) q = 3;
     const net = p + q;
     const ans = String(net);
+    const offByOne = p * q === net + 1 ? net - 1 : net + 1;
     return attachMentor(
       "product-of-powers",
       {
         prompt: `Simplify $x^{${p}} \\cdot x^{${q}}$. What is the exponent of $x$?`,
         answer: ans,
         acceptableAnswers: [ans, `n = ${ans}`, `x^${ans}`],
-        choices: makeChoices(rng, ans, [String(p * q), String(net + 1), String(p)]),
+        choices: makeChoices(rng, ans, [String(p * q), String(offByOne), String(p)]),
         hint: "Multiplying powers of the same base adds the exponents.",
         steps: [
           `$x^{${p}} \\cdot x^{${q}} = x^{${p}+${q}}$.`,
@@ -409,13 +419,14 @@ export function createAlgebraRamps(tools: AlgebraTools): Record<string, AlgebraR
     const rhs = randInt(rng, 2, 12);
     const x = rhs + b;
     const ans = String(x);
+    const third = b === rhs || b === rhs - b ? x + 1 : b;
     return attachMentor(
       "one-step-subtract",
       {
         prompt: `Solve for $x$: $x - ${b} = ${rhs}$.`,
         answer: ans,
         acceptableAnswers: [ans, `x = ${ans}`],
-        choices: makeChoices(rng, ans, [String(rhs - b), String(rhs), String(b)]),
+        choices: makeChoices(rng, ans, [String(rhs - b), String(rhs), String(third)]),
         hint: `Add $${b}$ to both sides.`,
         steps: [
           `$x = ${rhs} + ${b}$.`,

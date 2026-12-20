@@ -42,17 +42,21 @@ function latexInt(value: number): string {
   return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, "{,}");
 }
 
-function fromTenths(tenths: number): string {
-  const whole = Math.trunc(tenths / 10);
-  return `${whole}.${Math.abs(tenths % 10)}`;
+export function fromTenths(tenths: number): string {
+  const sign = tenths < 0 ? "-" : "";
+  const abs = Math.abs(tenths);
+  const whole = Math.trunc(abs / 10);
+  return `${sign}${whole}.${abs % 10}`;
 }
 
-function fromPlaces(numer: number, places: number): string {
+export function fromPlaces(numer: number, places: number): string {
+  const sign = numer < 0 ? "-" : "";
+  const abs = Math.abs(numer);
   const scale = 10 ** places;
-  const whole = Math.trunc(numer / scale);
-  const frac = numer % scale;
+  const whole = Math.trunc(abs / scale);
+  const frac = abs % scale;
   const digits = String(frac).padStart(places, "0").replace(/0+$/, "");
-  return digits.length > 0 ? `${whole}.${digits}` : String(whole);
+  return digits.length > 0 ? `${sign}${whole}.${digits}` : `${sign}${whole}`;
 }
 
 function distinctDigits(rng: Rng, count: number): number[] {
@@ -141,6 +145,11 @@ export function createFoundationsRamps(tools: FoundationsTools): FoundationsRamp
           id: "wrong-place-column",
           answer: wrong,
           diagnosis: `That digit was placed in the wrong column. Count from the ones place to reach the ${placeName} column and multiply the digit by that place value.`,
+        },
+        {
+          id: "farther-place-column",
+          answer: fartherValue,
+          diagnosis: `That digit was read in a column farther from the ones place than its actual position. Count from the ones place to reach the ${placeName} column and multiply by that place value.`,
         },
       ],
     );
@@ -269,9 +278,13 @@ export function createFoundationsRamps(tools: FoundationsTools): FoundationsRamp
   function multiDigitMastery(rng: Rng): ProblemDraft {
     if (rng() < 0.5) {
       const a = randInt(rng, 100, 999);
-      const b = randInt(rng, 12, 99);
+      let b = randInt(rng, 12, 99);
+      if (b % 10 === 0) b += 1;
+      const tens = b - (b % 10);
+      const ones = b % 10;
       const prod = a * b;
-      const partial = a * (b - 10);
+      const partial = a * tens;
+      const onesOnly = a * ones;
       const ans = String(prod);
       return attachMentor(
         "multi-digit-multiply-large",
@@ -279,10 +292,10 @@ export function createFoundationsRamps(tools: FoundationsTools): FoundationsRamp
           prompt: `Compute $${a} \\times ${b}$.`,
           answer: ans,
           acceptableAnswers: [ans],
-          choices: makeChoices(rng, ans, [String(partial), String(a * 10), String(prod + a)]),
+          choices: makeChoices(rng, ans, [String(partial), String(onesOnly), String(prod + a)]),
           hint: `Split $${b}$ into tens and ones, multiply each part by $${a}$, then add.`,
           steps: [
-            `$${a} \\times ${b - (b % 10)} = ${a * (b - (b % 10))}$ and $${a} \\times ${b % 10} = ${a * (b % 10)}$.`,
+            `$${a} \\times ${tens} = ${partial}$ and $${a} \\times ${ones} = ${onesOnly}$.`,
             `Add the partial products: $${prod}$.`,
           ],
           formatConstraint: "evaluated-integer",
@@ -292,7 +305,7 @@ export function createFoundationsRamps(tools: FoundationsTools): FoundationsRamp
           {
             id: "dropped-ones-partial",
             answer: String(partial),
-            diagnosis: `Only part of $${b}$ was multiplied. The ones still have to be included: $${a} \\times ${b} = ${prod}$.`,
+            diagnosis: `Only the tens part of $${b}$ was multiplied. The ones still have to be included: $${a} \\times ${b} = ${prod}$.`,
           },
         ],
       );
@@ -360,7 +373,7 @@ export function createFoundationsRamps(tools: FoundationsTools): FoundationsRamp
         answer: ans,
         acceptableAnswers: [ans],
         choices: makeChoices(rng, ans, [multiple, String(a * b), "1"]),
-        hint: `$${a}$ divides $${b}$, so the greatest common factor is $${a}$ itself.`,
+        hint: "Check whether the smaller number divides the larger one evenly. If it does, the largest shared factor is that smaller number.",
         steps: [
           `$${b} = ${a} \\times ${k}$, so $${a}$ is a factor of both numbers.`,
           `No larger factor of $${a}$ can divide both, so $\\text{GCF}(${a}, ${b}) = ${ans}$.`,
@@ -443,7 +456,7 @@ export function createFoundationsRamps(tools: FoundationsTools): FoundationsRamp
         prompt: `Start at $${start}$ on a number line and move $${move}$ units to the right. Where do you land?`,
         answer: ans,
         acceptableAnswers: [ans],
-        choices: makeChoices(rng, ans, [wrongWay, String(-end), String(end + 1)]),
+        choices: makeChoices(rng, ans, [wrongWay, start === 0 ? String(end - 1) : String(-end), String(end + 1)]),
         hint: "Moving right adds the number of units to the starting point.",
         steps: [
           `Moving right means add: $${start} + ${move}$.`,
