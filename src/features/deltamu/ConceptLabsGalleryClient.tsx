@@ -18,18 +18,25 @@ import type { MathTier } from "./types";
 const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"] as const;
 const PAGE_SIZE = 6;
 
-/** Curated instruments. Every id is a real Concept Lab node (31 interactive labs). */
+/** Complete 42-instrument suite covering 90/90 Knowledge Graph nodes (100%). */
 const LAB_IDS = [
+  "place-value",
+  "factors-multiples",
+  "order-of-ops",
   "integers-negatives",
   "fraction-meaning",
   "ratios-rates",
   "exponents-roots",
   "like-terms-distributive",
   "one-step-equations",
+  "linear-inequalities",
   "slope-intercept",
   "linear-systems",
+  "perimeter-area",
+  "pythagorean-theorem",
   "right-triangle-trig",
   "stats-probability",
+  "polynomial-operations",
   "quadratic-formula",
   "rational-radical-expressions",
   "exponentials-logarithms",
@@ -40,10 +47,14 @@ const LAB_IDS = [
   "conic-sections",
   "law-of-sines-cosines",
   "parametric-polar-curves",
+  "logic-sets-proofs",
   "limits-continuity",
   "derivatives-power-chain",
+  "product-quotient-rules",
+  "linear-approximation-differentials",
   "derivative-applications",
   "definite-integrals",
+  "u-substitution-integrals",
   "area-between-curves-volumes",
   "separable-first-order-odes",
   "infinite-series-convergence",
@@ -792,6 +803,115 @@ function LabPreview({ kind, muted = false }: { kind: ConceptLabKind; muted?: boo
           <line x1="56" y1="86" x2="136" y2="24" stroke={ink} strokeWidth="1.7" />
           <circle cx="136" cy="24" r="3" fill={ink} />
           <text x="148" y="34" fill={ok} fontSize="8.5" fontFamily={mono}>u⊥</text>
+        </>
+      ) : null}
+      {kind === "place-value-zoom" ? (
+        <>
+          <line x1="26" y1="84" x2="194" y2="84" stroke={ink} strokeWidth="1.1" />
+          {[
+            [38, 22, accent],
+            [70, 40, accent],
+            [102, 54, accent],
+            [138, 34, ok],
+            [170, 26, ok],
+          ].map(([x, h, col]) => (
+            <rect key={String(x)} x={Number(x)} y={84 - Number(h)} width="20" height={Number(h)} rx="2" fill={String(col)} fillOpacity="0.25" stroke={String(col)} strokeWidth="1.2" />
+          ))}
+          <circle cx="130" cy="82" r="3" fill={warn} />
+          <text x="110" y="22" fill={ink} fontSize="8.5" fontFamily={mono} textAnchor="middle">×10ⁿ place shift</text>
+        </>
+      ) : null}
+      {kind === "number-theory-mod" ? (
+        <>
+          <rect x="24" y="32" width="76" height="10" rx="2" fill={accent} fillOpacity="0.25" stroke={accent} />
+          <rect x="24" y="52" width="52" height="10" rx="2" fill={ok} fillOpacity="0.25" stroke={ok} />
+          <rect x="24" y="72" width="24" height="10" rx="2" fill={warn} fillOpacity="0.3" stroke={warn} />
+          <circle cx="158" cy="58" r="28" stroke={ink} strokeWidth="1.25" />
+          <line x1="158" y1="58" x2="178" y2="42" stroke={accent} strokeWidth="1.8" />
+          <circle cx="158" cy="58" r="2.5" fill={ink} />
+          <text x="158" y="99" fill={ink} fontSize="8.5" fontFamily={mono} textAnchor="middle">gcd · mod m</text>
+        </>
+      ) : null}
+      {kind === "expression-tree" ? (
+        <>
+          <circle cx="110" cy="24" r="10" stroke={accent} strokeWidth="1.5" fill={accent} fillOpacity="0.16" />
+          <text x="110" y="27" fill={accent} fontSize="9" fontFamily={mono} textAnchor="middle">+</text>
+          <line x1="102" y1="32" x2="72" y2="54" stroke={ink} strokeWidth="1.2" />
+          <line x1="118" y1="32" x2="148" y2="54" stroke={ink} strokeWidth="1.2" />
+          <circle cx="72" cy="62" r="10" stroke={ok} strokeWidth="1.4" fill={ok} fillOpacity="0.16" />
+          <text x="72" y="65" fill={ok} fontSize="9" fontFamily={mono} textAnchor="middle">a</text>
+          <circle cx="148" cy="62" r="10" stroke={warn} strokeWidth="1.5" fill={warn} fillOpacity="0.16" />
+          <text x="148" y="65" fill={warn} fontSize="9" fontFamily={mono} textAnchor="middle">×</text>
+          <text x="110" y="96" fill="var(--muted)" fontSize="8.5" fontFamily={mono} textAnchor="middle">a + b·x + c</text>
+        </>
+      ) : null}
+      {kind === "inequality-interval" ? (
+        <>
+          <line x1="24" y1="62" x2="196" y2="62" stroke={ink} strokeWidth="1.2" />
+          <line x1="68" y1="62" x2="154" y2="62" stroke={accent} strokeWidth="4.5" />
+          <circle cx="68" cy="62" r="4.5" fill={accent} />
+          <circle cx="154" cy="62" r="4.5" fill="var(--surface)" stroke={accent} strokeWidth="2" />
+          <text x="111" y="38" fill={ok} fontSize="9" fontFamily={mono} textAnchor="middle">|x − c| ≤ r</text>
+        </>
+      ) : null}
+      {kind === "polygon-circle-geo" ? (
+        <>
+          <polygon points="34,82 104,82 90,34 48,34" fill={accent} fillOpacity="0.18" stroke={accent} strokeWidth="1.5" />
+          <circle cx="156" cy="58" r="24" fill={ok} fillOpacity="0.15" stroke={ok} strokeWidth="1.5" />
+          <line x1="156" y1="58" x2="180" y2="58" stroke={ink} strokeWidth="1.4" />
+          <text x="156" y="96" fill="var(--muted)" fontSize="8" fontFamily={mono} textAnchor="middle">A · C · V</text>
+        </>
+      ) : null}
+      {kind === "coordinate-geo-angle" ? (
+        <>
+          <path d="M36 84 H104 V34 Z" fill={accent} fillOpacity="0.15" stroke={accent} strokeWidth="1.6" />
+          <circle cx="70" cy="59" r="3" fill={ok} />
+          <line x1="132" y1="42" x2="194" y2="42" stroke={ink} strokeWidth="1.2" />
+          <line x1="132" y1="78" x2="194" y2="78" stroke={ink} strokeWidth="1.2" />
+          <line x1="142" y1="92" x2="184" y2="26" stroke={warn} strokeWidth="1.7" />
+        </>
+      ) : null}
+      {kind === "polynomial-roots" ? (
+        <>
+          <line x1="24" y1="58" x2="196" y2="58" stroke="var(--hairline)" strokeWidth="1" />
+          <line x1="146" y1="16" x2="146" y2="96" stroke={warn} strokeWidth="1.2" strokeDasharray="3 3" />
+          <path d="M30 88 C62 24, 96 92, 134 22" stroke={accent} strokeWidth="1.8" />
+          <circle cx="88" cy="58" r="3.5" fill={ok} />
+          <circle cx="114" cy="40" r="4" fill="var(--surface)" stroke={warn} strokeWidth="1.8" />
+        </>
+      ) : null}
+      {kind === "venn-inclusion" ? (
+        <>
+          <circle cx="92" cy="50" r="26" fill={accent} fillOpacity="0.15" stroke={accent} strokeWidth="1.4" />
+          <circle cx="128" cy="50" r="26" fill={ok} fillOpacity="0.15" stroke={ok} strokeWidth="1.4" />
+          <circle cx="110" cy="74" r="26" fill={warn} fillOpacity="0.15" stroke={warn} strokeWidth="1.4" />
+          <text x="110" y="62" fill={ink} fontSize="8.5" fontFamily={mono} textAnchor="middle">A∩B∩C</text>
+        </>
+      ) : null}
+      {kind === "linearization-lhopital" ? (
+        <>
+          <line x1="26" y1="88" x2="194" y2="88" stroke="var(--hairline)" strokeWidth="1" />
+          <path d="M32 82 Q96 36 184 26" stroke={accent} strokeWidth="1.8" />
+          <line x1="50" y1="68" x2="184" y2="16" stroke={ok} strokeWidth="1.4" strokeDasharray="3 3" />
+          <circle cx="102" cy="48" r="3.5" fill={ok} />
+          <text x="156" y="76" fill={ink} fontSize="8.5" fontFamily={mono}>L(x)</text>
+        </>
+      ) : null}
+      {kind === "implicit-rates" ? (
+        <>
+          <line x1="46" y1="22" x2="46" y2="88" stroke={ink} strokeWidth="1.6" />
+          <line x1="46" y1="88" x2="184" y2="88" stroke={ink} strokeWidth="1.6" />
+          <line x1="46" y1="36" x2="132" y2="88" stroke={accent} strokeWidth="2.4" />
+          <circle cx="46" cy="36" r="3.2" fill={warn} />
+          <circle cx="132" cy="88" r="3.2" fill={ok} />
+          <text x="148" y="54" fill={accent} fontSize="8.5" fontFamily={mono}>dy/dt</text>
+        </>
+      ) : null}
+      {kind === "integration-tech" ? (
+        <>
+          <line x1="24" y1="88" x2="196" y2="88" stroke={ink} strokeWidth="1.1" />
+          <path d="M46 88 L46 66 Q104 20 166 44 L166 88 Z" fill={accent} fillOpacity="0.22" stroke={accent} strokeWidth="1.6" />
+          <text x="106" y="74" fill={ink} fontSize="9" fontFamily={mono} textAnchor="middle">∫ u du</text>
         </>
       ) : null}
     </svg>

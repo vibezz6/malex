@@ -42,6 +42,19 @@ import {
   OrthogonalityProjLab,
   ParametricPolarLab,
 } from "./Wave6ConceptLabs";
+import {
+  CoordinateGeoAngleLab,
+  ExpressionTreeLab,
+  ImplicitRatesLab,
+  InequalityIntervalLab,
+  IntegrationTechLab,
+  LinearizationLhopitalLab,
+  NumberTheoryModLab,
+  PlaceValueZoomLab,
+  PolygonCircleGeoLab,
+  PolynomialRootsLab,
+  VennInclusionLab,
+} from "./Wave7ConceptLabs";
 
 /**
  * Resolves and renders the interactive Concept Lab for a backbone DeltaMu node.
@@ -112,6 +125,28 @@ export function ConceptLab({ nodeId }: { nodeId: string }) {
       return <InfiniteSeriesLab nodeId={nodeId} />;
     case "orthogonality-proj":
       return <OrthogonalityProjLab nodeId={nodeId} />;
+    case "place-value-zoom":
+      return <PlaceValueZoomLab nodeId={nodeId} />;
+    case "number-theory-mod":
+      return <NumberTheoryModLab nodeId={nodeId} />;
+    case "expression-tree":
+      return <ExpressionTreeLab nodeId={nodeId} />;
+    case "inequality-interval":
+      return <InequalityIntervalLab nodeId={nodeId} />;
+    case "polygon-circle-geo":
+      return <PolygonCircleGeoLab nodeId={nodeId} />;
+    case "coordinate-geo-angle":
+      return <CoordinateGeoAngleLab nodeId={nodeId} />;
+    case "polynomial-roots":
+      return <PolynomialRootsLab nodeId={nodeId} />;
+    case "venn-inclusion":
+      return <VennInclusionLab nodeId={nodeId} />;
+    case "linearization-lhopital":
+      return <LinearizationLhopitalLab nodeId={nodeId} />;
+    case "implicit-rates":
+      return <ImplicitRatesLab nodeId={nodeId} />;
+    case "integration-tech":
+      return <IntegrationTechLab nodeId={nodeId} />;
     default:
       return null;
   }

@@ -42,8 +42,10 @@ describe("conceptLabMath", () => {
     expect(getConceptLabKind("derivative-applications")).toBe("extrema");
     expect(getConceptLabKind("definite-integrals")).toBe("riemann");
 
-    expect(hasConceptLab("place-value")).toBe(false);
-    expect(getConceptLabKind("place-value")).toBeNull();
+    expect(hasConceptLab("place-value")).toBe(true);
+    expect(getConceptLabKind("place-value")).toBe("place-value-zoom");
+    expect(hasConceptLab("nonexistent-node")).toBe(false);
+    expect(getConceptLabKind("nonexistent-node")).toBeNull();
   });
 
   it("analyzes linear slope-intercept including horizontal m = 0", () => {
@@ -191,12 +193,11 @@ describe("conceptLabMath", () => {
     expect(getConceptLabKind("graphing-systems")).toBe("systems-lines");
 
     expect(getConceptLabKind("slope-intercept")).toBe("slope");
-    expect(hasConceptLab("place-value")).toBe(false);
-    expect(getConceptLabKind("place-value")).toBeNull();
-    expect(hasConceptLab("decimal-place-ops")).toBe(false);
-    expect(hasConceptLab("fractions-decimals-conv")).toBe(false);
-    expect(hasConceptLab("word-problem-modeling")).toBe(false);
-    expect(hasConceptLab("linear-inequalities")).toBe(false);
+    expect(getConceptLabKind("place-value")).toBe("place-value-zoom");
+    expect(getConceptLabKind("decimal-place-ops")).toBe("place-value-zoom");
+    expect(getConceptLabKind("fractions-decimals-conv")).toBe("place-value-zoom");
+    expect(getConceptLabKind("word-problem-modeling")).toBe("expression-tree");
+    expect(getConceptLabKind("linear-inequalities")).toBe("inequality-interval");
   });
 
   it("builds equivalent fraction bars and clamps numerator, denominator, and scale", () => {
@@ -440,11 +441,10 @@ describe("conceptLabMath", () => {
     }
   });
 
-  it("maps right-triangle trig and leaves the Pythagorean theorem unmapped", () => {
+  it("maps right-triangle trig separately from Pythagorean coordinate geometry", () => {
     expect(getConceptLabKind("right-triangle-trig")).toBe("right-triangle");
     expect(hasConceptLab("right-triangle-trig")).toBe(true);
-    expect(hasConceptLab("pythagorean-theorem")).toBe(false);
-    expect(getConceptLabKind("pythagorean-theorem")).toBeNull();
+    expect(getConceptLabKind("pythagorean-theorem")).toBe("coordinate-geo-angle");
   });
 
   it("returns exact 3-4-5 and 30/45/60 ratios", () => {
@@ -534,10 +534,8 @@ describe("conceptLabMath", () => {
   it("maps exponentials and logarithms without taking place value or the Pythagorean theorem", () => {
     expect(getConceptLabKind("exponentials-logarithms")).toBe("exp-log");
     expect(hasConceptLab("exponentials-logarithms")).toBe(true);
-    expect(getConceptLabKind("place-value")).toBeNull();
-    expect(hasConceptLab("place-value")).toBe(false);
-    expect(getConceptLabKind("pythagorean-theorem")).toBeNull();
-    expect(hasConceptLab("pythagorean-theorem")).toBe(false);
+    expect(getConceptLabKind("place-value")).toBe("place-value-zoom");
+    expect(getConceptLabKind("pythagorean-theorem")).toBe("coordinate-geo-angle");
     expect(getConceptLabKind("integer-exponents")).toBe("exponent-power");
     expect(getConceptLabKind("function-composition-inverses")).toBe("composition");
     expect(hasConceptLab("function-composition-inverses")).toBe(true);
@@ -637,8 +635,8 @@ describe("conceptLabMath", () => {
     expect(getConceptLabKind("function-composition-inverses")).toBe("composition");
     expect(hasConceptLab("function-composition-inverses")).toBe(true);
     expect(getConceptLabKind("trig-identities-equations")).toBe("unit-circle");
-    expect(getConceptLabKind("place-value")).toBeNull();
-    expect(getConceptLabKind("pythagorean-theorem")).toBeNull();
+    expect(getConceptLabKind("place-value")).toBe("place-value-zoom");
+    expect(getConceptLabKind("pythagorean-theorem")).toBe("coordinate-geo-angle");
     expect(getConceptLabKind("integer-exponents")).toBe("exponent-power");
     expect(getConceptLabKind("complex-numbers")).toBe("complex-plane");
     expect(hasConceptLab("complex-numbers")).toBe(true);
@@ -774,9 +772,9 @@ describe("conceptLabMath", () => {
     // Exponents and roots now map to their own Wave 5B exponent-power lab (not radical-rational).
     expect(getConceptLabKind("exponents-roots")).toBe("exponent-power");
     expect(hasConceptLab("exponents-roots")).toBe(true);
-    expect(getConceptLabKind("place-value")).toBeNull();
+    expect(getConceptLabKind("place-value")).toBe("place-value-zoom");
     expect(getConceptLabKind("integer-exponents")).toBe("exponent-power");
-    expect(getConceptLabKind("pythagorean-theorem")).toBeNull();
+    expect(getConceptLabKind("pythagorean-theorem")).toBe("coordinate-geo-angle");
     expect(getConceptLabKind("complex-numbers")).toBe("complex-plane");
     expect(hasConceptLab("complex-numbers")).toBe(true);
     expect(getConceptLabKind("function-composition-inverses")).toBe("composition");

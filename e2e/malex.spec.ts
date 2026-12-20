@@ -363,7 +363,7 @@ test.describe("Malex core UI", () => {
     expect(pageErrors).toEqual([]);
   });
 
-  test("Concept Labs gallery exposes all 31 interactive labs with 30s Playable Missions and Wave 5B instruments", async ({
+  test("Concept Labs gallery exposes all 42 interactive labs (100% coverage) with 30s Playable Missions and Wave 5B instruments", async ({
     page,
   }) => {
     test.setTimeout(60_000);
@@ -371,7 +371,7 @@ test.describe("Malex core UI", () => {
     page.on("pageerror", (err) => pageErrors.push(err.message));
 
     await page.goto("/labs");
-    await expect(page.getByText(/of 31 Labs Unlocked/i)).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/of 42 Labs Unlocked/i)).toBeVisible({ timeout: 15_000 });
 
     // Open an initially unlocked Tier 1 lab (Number Line) and verify its 30s Playable Mission bar
     await page.getByRole("button", { name: /open lab/i }).first().click();
@@ -383,6 +383,7 @@ test.describe("Malex core UI", () => {
     // Return to gallery, enable Peek All Labs, and open a Tier 4 Wave 5B lab (Exponents & Roots)
     await page.getByRole("button", { name: /back to gallery/i }).click();
     await page.getByRole("switch", { name: /peek all labs/i }).click();
+    await page.getByRole("button", { name: /^Next$/i }).click();
     const expCard = page.locator("article[aria-label='Exponents & Roots']");
     await expect(expCard).toBeVisible({ timeout: 10_000 });
     await expCard.getByRole("button", { name: /open lab/i }).click();
@@ -400,10 +401,18 @@ test.describe("Malex core UI", () => {
     ).toBeVisible({ timeout: 10_000 });
     await expect(page.getByRole("region", { name: /playable lab mission/i })).toBeVisible();
     await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    // Open a Wave 7A lab (Inequality Rays & |x - c| Distance) directly via peek deep-link
+    await page.goto("/labs?lab=linear-inequalities&peek=1");
+    await expect(
+      page.getByRole("region", { name: /interactive lab: inequality rays/i }),
+    ).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole("region", { name: /playable lab mission/i })).toBeVisible();
+    await expect(page.locator(".katex-error")).toHaveCount(0);
     expect(pageErrors).toEqual([]);
   });
 
-  test("Concept Lab discovery loop: /map Has Lab filter jumps to /labs and updates X / 93 Missions counter", async ({
+  test("Concept Lab discovery loop: /map Has Lab filter jumps to /labs and updates X / 126 Missions counter", async ({
     page,
   }) => {
     test.setTimeout(60_000);
@@ -413,7 +422,7 @@ test.describe("Malex core UI", () => {
     await page.addInitScript(() => {
       window.localStorage.setItem(
         "malex_lab_missions_v1",
-        JSON.stringify(["number-line-warm-up"]),
+        JSON.stringify(["number-line-warm-up", "place-value-zoom-tenths"]),
       );
     });
 
@@ -440,7 +449,7 @@ test.describe("Malex core UI", () => {
 
     // Return to gallery and confirm total X / 93 Missions and per-lab X/3 Missions badges
     await page.getByRole("button", { name: /back to gallery/i }).click();
-    await expect(page.getByTestId("labs-missions-total")).toContainText("1 / 93 Missions");
+    await expect(page.getByTestId("labs-missions-total")).toContainText("2 / 126 Missions");
     await expect(page.getByTestId("lab-mission-badge-integers-negatives")).toContainText(
       "1/3 Missions",
     );
@@ -537,7 +546,7 @@ test.describe("Malex core UI", () => {
     await page.goto("/character");
     const labMissionsCard = page.getByTestId("character-lab-missions");
     await expect(labMissionsCard).toBeVisible({ timeout: 15_000 });
-    await expect(labMissionsCard).toContainText("2 / 93");
+    await expect(labMissionsCard).toContainText("2 / 126");
 
     const prereqCard = page.getByTestId("character-prereq-health");
     await expect(prereqCard).toBeVisible();

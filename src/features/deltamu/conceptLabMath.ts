@@ -34,7 +34,18 @@ export type ConceptLabKind =
   | "area-volume-integral"
   | "ode-slope-field"
   | "infinite-series"
-  | "orthogonality-proj";
+  | "orthogonality-proj"
+  | "place-value-zoom"
+  | "number-theory-mod"
+  | "expression-tree"
+  | "inequality-interval"
+  | "polygon-circle-geo"
+  | "coordinate-geo-angle"
+  | "polynomial-roots"
+  | "venn-inclusion"
+  | "linearization-lhopital"
+  | "implicit-rates"
+  | "integration-tech";
 
 const NODE_LAB_MAP: Readonly<Record<string, ConceptLabKind>> = {
   "slope-intercept": "slope",
@@ -100,6 +111,37 @@ const NODE_LAB_MAP: Readonly<Record<string, ConceptLabKind>> = {
   "orthogonality-projections": "orthogonality-proj",
   "vector-spaces-span-basis": "orthogonality-proj",
   "gaussian-elimination-rref": "orthogonality-proj",
+  // Wave 7A Final 11 Interactive Concept Labs (90/90 = 100% Coverage)
+  "place-value": "place-value-zoom",
+  "multi-digit-ops": "place-value-zoom",
+  "decimal-place-ops": "place-value-zoom",
+  "fractions-decimals-conv": "place-value-zoom",
+  "factors-multiples": "number-theory-mod",
+  "modular-arithmetic-number-theory": "number-theory-mod",
+  "order-of-ops": "expression-tree",
+  "algebra-expressions": "expression-tree",
+  "word-problem-modeling": "expression-tree",
+  "linear-inequalities": "inequality-interval",
+  "absolute-value-equations": "inequality-interval",
+  "perimeter-area": "polygon-circle-geo",
+  "circles": "polygon-circle-geo",
+  "surface-area-volume": "polygon-circle-geo",
+  "pythagorean-theorem": "coordinate-geo-angle",
+  "distance-midpoint": "coordinate-geo-angle",
+  "parallel-transversals": "coordinate-geo-angle",
+  "polynomial-operations": "polynomial-roots",
+  "polynomial-division-roots": "polynomial-roots",
+  "domain-range-asymptotes": "polynomial-roots",
+  "logic-sets-proofs": "venn-inclusion",
+  "linear-approximation-differentials": "linearization-lhopital",
+  "lhopital-indeterminate-limits": "linearization-lhopital",
+  "product-quotient-rules": "implicit-rates",
+  "implicit-logarithmic-diff": "implicit-rates",
+  "related-rates-optimization": "implicit-rates",
+  "u-substitution-integrals": "integration-tech",
+  "integration-by-parts": "integration-tech",
+  "partial-fractions-integration": "integration-tech",
+  "trig-integrals-substitution": "integration-tech",
 };
 
 export function getConceptLabKind(nodeId: string): ConceptLabKind | null {
