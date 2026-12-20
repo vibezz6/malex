@@ -1,30 +1,27 @@
 # Malex Colab GPU Subagent Factory (Meta Muse Glimmer 1.5 30B)
 
-Uses your included **Google AI Pro** Colab compute units (200 units/month) to run **Meta's `Muse-Glimmer-1.5-30B`** (Dec 2026 SOTA, Intelligence Index **31–34**, HLE Diamond **24.7**) with **DFlash-2 speculative decoding** locally inside Colab via `llama.cpp`—100% ToS-safe, crash-resumable, and auto-disconnects when finished so zero compute units are wasted.
+Runs **Meta's `Muse-Glimmer-1.5-30B`** (QAD INT4 + **DFlash-2** speculative drafter) locally inside Google Colab via `llama.cpp`—100% ToS-safe (no external tunnels), crash-resumable, and auto-disconnects when finished so zero compute units are wasted.
 
-## 5-Step Run Guide (Wave 1)
+## Waves
 
-1. **Create a folder in Google Drive:**
-   Open [drive.google.com](https://drive.google.com) and create a folder named **`malex-colab`** inside **My Drive**.
+- **Wave 1 (`export-wave1-jobs.mjs` / `verify-wave1-results.mjs` / `integrate-wave1.mjs`):**
+  Upgraded Malex's 63 existing nodes with Math Academy weighted FIRe encompassing links + 3-KP micro-lessons (`curriculumEnrichment.generated.ts`).
+- **Wave 2 (`export-wave2-jobs.mjs` / `verify-wave2-results.mjs`):**
+  Line-by-line forensic math & generator audit across all 9 core engine files (`13,309` LOC, 35 chunks — fixed & merged in PR #261).
+- **Wave 3 (`export-wave3-jobs.mjs` / `verify-wave3-results.mjs`):**
+  Expanded Malex's curriculum blueprint from **63 → 90 Math Academy nodes** (27 new nodes + `definite-integrals` completion fill + 90-node Global DAG & Tier Sentinel Boss Clusters) using acyclic enum schemas and live Python **SymPy** verification.
+- **Wave 4 (`export-wave4-jobs.mjs` / `verify-wave4-results.mjs`):**
+  **Closed-Loop Live TypeScript Generator Factory** for all 27 new nodes (`64..90`). Boots Node 22 + clones `vibezz6/malex` inside Colab, generates raw fenced TypeScript modules (eliminating JSON backslash-escaping bugs), and stress-tests every single module live with **`npx tsc --noEmit` + `npx eslint --max-warnings 0` + `npx vitest run` (100 live generated problems per node against real `checkMathAnswer` & `katex`)** in a self-healing loop!
 
-2. **Upload `wave1_jobs.jsonl` into `My Drive/malex-colab/`:**
-   File location on your Mac:
-   `/Users/clawbot/projects/malex/scripts/colab-factory/out/wave1_jobs.jsonl`
+## Quick Run Guide (AUTO Wave Detection)
 
-3. **Open the notebook in Google Colab:**
-   Go to [colab.research.google.com](https://colab.research.google.com) → **File → Upload notebook** → choose:
-   `/Users/clawbot/projects/malex/scripts/colab-factory/malex_colab_subagent.ipynb`
-
-4. **Pick A100 GPU (or L4 GPU) & click Run All:**
-   - Top menu: **Runtime → Change runtime type → A100 GPU** *(fastest!)* **or L4 GPU** *(burns only 1.5 units/hr = ~130 hrs/month!)* **→ Save**
-   - Click **Runtime → Run all** (approve Google Drive access when prompted)
-   - Installs prebuilt `llama.cpp` CUDA binaries in ~5 seconds, downloads `Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf` (15.7 GB) + DFlash-2 drafter (1.9 GB), saves every finished job straight to Google Drive, repairs any malformed JSON with GBNF grammar constraints, and **auto-disconnects when done**.
-
-5. **Download results & tell me you're ready:**
-   Download `My Drive/malex-colab/wave1_results.jsonl` and drop it at:
-   `/Users/clawbot/projects/malex/scripts/colab-factory/out/wave1_results.jsonl`
-
-   Then run (or ask me to run):
+1. Export the desired wave locally (e.g. `node scripts/colab-factory/export-wave4-jobs.mjs`) and upload `scripts/colab-factory/out/wave4_jobs.jsonl` into **`My Drive/malex-colab/`**.
+2. Open **`malex_colab_subagent.ipynb`** in Google Colab.
+3. Select **Runtime → Change runtime type → H100 / A100 GPU (or L4 GPU) → Save**, then click **Runtime → Run all**.
+   - `JOBS_FILENAME = "AUTO"` automatically picks the newest `wave*_jobs.jsonl` in Drive with pending jobs (`wave4_jobs.jsonl` → `wave4_results.jsonl`).
+   - Runs live compiler/linter/Vitest (Wave 4) or SymPy/schema (Waves 1–3) verification with automatic closed-loop self-healing.
+   - Auto-disconnects the Colab runtime 15 seconds after finishing.
+4. Download `My Drive/malex-colab/wave4_results.jsonl` to `scripts/colab-factory/out/wave4_results.jsonl` and run:
    ```bash
-   node scripts/colab-factory/verify-wave1-results.mjs
+   node scripts/colab-factory/verify-wave4-results.mjs --extract
    ```
