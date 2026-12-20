@@ -194,10 +194,15 @@ describe("readWorkbenchPrefs / writeWorkbenchPrefs", () => {
     expect(resolveWorkbenchTab("copilot", false, true)).toBe("copilot");
   });
 
-  it("round-trips the copilot tab cleanly", () => {
+  it("round-trips the copilot and lab tabs cleanly", () => {
     const store = memoryStorage({ [STATE_KEY]: "{\"version\":1}" });
     writeWorkbenchPrefs({ open: true, paper: "blank", tab: "copilot" }, store);
     expect(readWorkbenchPrefs(store)).toEqual({ open: true, paper: "blank", tab: "copilot" });
+
+    writeWorkbenchPrefs({ open: true, paper: "blank", tab: "lab" }, store);
+    expect(readWorkbenchPrefs(store)).toEqual({ open: true, paper: "blank", tab: "lab" });
+    expect(resolveWorkbenchTab("lab", true, true, false)).toBe("draw");
+    expect(resolveWorkbenchTab("lab", false, false, true)).toBe("lab");
   });
 });
 
