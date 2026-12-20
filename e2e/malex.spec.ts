@@ -440,4 +440,97 @@ test.describe("Malex core UI", () => {
     await expect(page.locator(".katex-error")).toHaveCount(0);
     expect(pageErrors).toEqual([]);
   });
+
+  test("Misconception Intelligence on /mentor and Intuition Lab Missions + Prerequisite Health on /character", async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    const pageErrors: string[] = [];
+    page.on("pageerror", (err) => pageErrors.push(err.message));
+
+    await page.addInitScript(() => {
+      const now = Date.now();
+      window.localStorage.setItem(
+        "malex_lab_missions_v1",
+        JSON.stringify(["number-line-warm-up", "number-line-target"]),
+      );
+      window.localStorage.setItem(
+        "deltamu_state_v1",
+        JSON.stringify({
+          version: 1,
+          dailyGoalXp: 50,
+          diagnosticCompletedAt: now,
+          mastery: {
+            "place-value": {
+              nodeId: "place-value",
+              status: "mastered",
+              masteryScore: 100,
+              stabilityDays: 14,
+              reps: 4,
+              lapses: 0,
+              lastReviewedAt: now - 86_400_000,
+              dueAt: now + 13 * 86_400_000,
+              avgResponseMs: 5500,
+              updatedAt: now,
+              everMastered: true,
+            },
+            "multi-digit-ops": {
+              nodeId: "multi-digit-ops",
+              status: "mastered",
+              masteryScore: 100,
+              stabilityDays: 1,
+              reps: 2,
+              lapses: 1,
+              lastReviewedAt: now - 10 * 86_400_000,
+              dueAt: now - 86_400_000,
+              avgResponseMs: 9000,
+              updatedAt: now,
+              everMastered: true,
+              needsRepair: true,
+            },
+          },
+          events: [],
+          mistakeHistory: [
+            {
+              nodeId: "integers-negatives",
+              patternId: "sign-drop",
+              diagnosis: "Keep the negative sign when moving left past $0$ on the number line.",
+              count: 3,
+              repaired: 1,
+              lastSeenAt: now - 1000,
+            },
+          ],
+          lifetimeXp: 45,
+          earnedBadges: {},
+          updatedAt: now,
+        }),
+      );
+    });
+
+    await page.goto("/mentor");
+    const misconceptions = page.getByTestId("mentor-recurring-misconceptions");
+    await expect(misconceptions).toBeVisible({ timeout: 15_000 });
+    await expect(misconceptions).toContainText("Top Recurring Misconceptions");
+    await expect(misconceptions).toContainText("2× open");
+    await expect(
+      misconceptions.getByRole("link", { name: /Repair Drill/i }),
+    ).toHaveAttribute("href", "/session/integers-negatives");
+    await expect(
+      misconceptions.getByRole("link", { name: /Open Concept Lab/i }),
+    ).toHaveAttribute("href", "/labs?lab=integers-negatives");
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    await page.goto("/character");
+    const labMissionsCard = page.getByTestId("character-lab-missions");
+    await expect(labMissionsCard).toBeVisible({ timeout: 15_000 });
+    await expect(labMissionsCard).toContainText("2 / 69");
+
+    const prereqCard = page.getByTestId("character-prereq-health");
+    await expect(prereqCard).toBeVisible();
+    await expect(prereqCard).toContainText("Prerequisite Mastery Health");
+    await expect(prereqCard).toContainText("50%");
+    await expect(prereqCard).toContainText("Refresh Due");
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    expect(pageErrors).toEqual([]);
+  });
 });
