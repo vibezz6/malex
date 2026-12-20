@@ -37,7 +37,8 @@ const FORBIDDEN_ANSWER_PATTERNS = [
   { re: /\$/, label: "raw $ delimiter inside answer field" },
   { re: /\\begin\{/, label: "LaTeX matrix/environment inside plain answer field" },
 ];
-const FORBIDDEN_EXAM_FRAMING = /\b(GED|SAT|ACT|AP\s+Calc|test[- ]prep)\b/i;
+const FORBIDDEN_EXAM_ACRONYM = /\b(?:GED|SAT|ACT|AP\s+Calc)\b/;
+const FORBIDDEN_TEST_PREP = /\btest[- ]prep\b/i;
 
 async function loadExistingGraph() {
   const dir = mkdtempSync(join(tmpdir(), "malex-w3-verify-"));
@@ -62,7 +63,7 @@ async function loadExistingGraph() {
 
 function checkKatexString(text, fieldPath, errors) {
   if (typeof text !== "string") return;
-  if (FORBIDDEN_EXAM_FRAMING.test(text)) {
+  if (FORBIDDEN_EXAM_ACRONYM.test(text) || FORBIDDEN_TEST_PREP.test(text)) {
     errors.push(`${fieldPath}: forbidden test-prep framing detected`);
   }
   if (text.includes("$$")) {
