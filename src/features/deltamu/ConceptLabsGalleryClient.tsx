@@ -5,6 +5,11 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { DOMAIN_LABELS, getNode } from "./graph";
 import { getConceptLabKind, type ConceptLabKind } from "./conceptLabMath";
+import {
+  getCompletedLabMissionIdSet,
+  getLabMissionProgress,
+  getTotalLabMissionProgress,
+} from "./labMissionRegistry";
 import { ConceptLab } from "./ConceptLab";
 import { getNodeVisibility, getTierUnlockSummary } from "./unlocks";
 import { useDeltaMuState } from "./useDeltaMuState";
@@ -71,9 +76,10 @@ export function ConceptLabsGalleryClient() {
   const pathname = usePathname() ?? "/labs";
   const searchParams = useSearchParams();
   const paramId = searchParams.get("lab");
+  const paramPeek = searchParams.get("peek") === "1";
   const [filter, setFilter] = useState<LabFilter>("all");
   const [page, setPage] = useState(0);
-  const [peekAll, setPeekAll] = useState(false);
+  const [peekAll, setPeekAll] = useState(paramPeek);
   const [openId, setOpenId] = useState<string | null>(null);
   const closedParamRef = useRef<string | null>(null);
   const pendingOpenRef = useRef<string | null>(null);
@@ -114,12 +120,13 @@ export function ConceptLabsGalleryClient() {
       LABS.find((entry) => entry.nodeId === paramId) ??
       (resolvedKind ? LABS.find((entry) => entry.kind === resolvedKind) : undefined);
     if (!lab) return;
-    if (unlockedIds.has(lab.nodeId) || peekAll) {
+    if (unlockedIds.has(lab.nodeId) || peekAll || paramPeek) {
+      if (paramPeek && !peekAll) setPeekAll(true);
       if (openId !== lab.nodeId) setOpenId(lab.nodeId);
     } else if (openId === lab.nodeId) {
       setOpenId(null);
     }
-  }, [ready, paramId, unlockedIds, peekAll, openId]);
+  }, [ready, paramId, paramPeek, unlockedIds, peekAll, openId]);
 
   function openLabById(nodeId: string) {
     closedParamRef.current = null;
@@ -138,6 +145,9 @@ export function ConceptLabsGalleryClient() {
   if (!ready) {
     return <div className="min-h-[70vh] min-w-0" aria-busy="true" />;
   }
+
+  const completedMissionSet = getCompletedLabMissionIdSet(state);
+  const totalMissions = getTotalLabMissionProgress(state, undefined, completedMissionSet);
 
   if (openLab) {
     return (
@@ -181,9 +191,17 @@ export function ConceptLabsGalleryClient() {
             Interactive geometric & algebraic instruments unlocked as you advance Tiers
           </p>
         </div>
-        <p className="rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-3.5 py-1.5 font-mono text-[11px] text-[var(--ink)] shadow-[var(--sheet-shadow)]">
-          {unlockedIds.size} of {LABS.length} Labs Unlocked
-        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <p
+            data-testid="labs-missions-total"
+            className="tabular rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-3.5 py-1.5 font-mono text-[11px] text-[var(--ink)] shadow-[var(--sheet-shadow)]"
+          >
+            {totalMissions.completed} / {totalMissions.total} Missions
+          </p>
+          <p className="rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-3.5 py-1.5 font-mono text-[11px] text-[var(--ink)] shadow-[var(--sheet-shadow)]">
+            {unlockedIds.size} of {LABS.length} Labs Unlocked
+          </p>
+        </div>
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -263,6 +281,7 @@ export function ConceptLabsGalleryClient() {
           const revealed = unlocked || peekAll;
           const roman = ROMAN[lab.tier] ?? String(lab.tier);
           const plateNum = String(LABS.findIndex((entry) => entry.nodeId === lab.nodeId) + 1).padStart(2, "0");
+          const labMissionProgress = getLabMissionProgress(lab.kind, state, undefined, completedMissionSet);
           return (
             <li key={lab.nodeId} className="min-w-0">
               <article
@@ -277,14 +296,26 @@ export function ConceptLabsGalleryClient() {
                     </span>
                     <span className="sr-only"> · {lab.domainLabel}</span>
                   </p>
-                  <span
-                    className={
-                      unlocked
-                        ? "shrink-0 font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--ok)]"
-                        : "shrink-0 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]"
-                    }
-                  >
-                    Plate {plateNum}
+                  <span className="flex shrink-0 items-center gap-1.5">
+                    <span
+                      data-testid={`lab-mission-badge-${lab.nodeId}`}
+                      className={
+                        labMissionProgress.allComplete
+                          ? "tabular rounded-full border border-[color-mix(in_srgb,var(--ok)_40%,var(--hairline))] bg-[var(--surface-2)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--ok)]"
+                          : "tabular rounded-full border border-[var(--hairline)] bg-[var(--surface-2)] px-2 py-0.5 font-mono text-[10px] text-[var(--muted)]"
+                      }
+                    >
+                      {labMissionProgress.completed}/{labMissionProgress.total} Missions
+                    </span>
+                    <span
+                      className={
+                        unlocked
+                          ? "shrink-0 font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--ok)]"
+                          : "shrink-0 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]"
+                      }
+                    >
+                      Plate {plateNum}
+                    </span>
                   </span>
                 </div>
                 {revealed ? (

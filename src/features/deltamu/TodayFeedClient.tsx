@@ -6,7 +6,9 @@ import { Swords } from "lucide-react";
 import { TierSingularity, TopicPreview } from "./CommandVisuals";
 import { computeOperativeProfile } from "./operative";
 import { getNextReadySentinel, SENTINEL_BOSS_SEGMENTS, SENTINEL_CREST_XP } from "./sentinels";
-import { getFrontierNodes, getNode } from "./graph";
+import { getFrontierNodes, getNode, KNOWLEDGE_GRAPH } from "./graph";
+import { pickFrontierLabMissionTarget } from "./labMissionRegistry";
+import { getTierUnlockSummary } from "./unlocks";
 import { activeMistakeSlips } from "./storage";
 import { buildComebackPlan, buildTaskFeed, getDailyStats, summarizeDailyQueue } from "./taskFeed";
 import type { KnowledgeNode, TaskItem } from "./types";
@@ -235,6 +237,16 @@ export function TodayFeedClient() {
         }
       : baseHero;
   const laterTasks = buildLaterQueue(tasks, hero);
+  const heroNode = hero.nodeId ? getNode(hero.nodeId) : undefined;
+  const primaryLabCandidates = heroNode ? [heroNode, ...frontier] : frontier;
+  const unlockedLabFallbacks = KNOWLEDGE_GRAPH.filter(
+    (node) => getTierUnlockSummary(node.tier, state.mastery).isTierReached,
+  );
+  const frontierLabTarget = pickFrontierLabMissionTarget(
+    primaryLabCandidates,
+    state,
+    unlockedLabFallbacks,
+  );
 
   const dotToneClass =
     hero.tone === "ochre"
@@ -338,6 +350,33 @@ export function TodayFeedClient() {
           <span> / {summary.dailyGoalXp} XP{summary.dailyGoalXp === 15 ? " · Spark" : ""}</span>
         </button>
       </section>
+
+      {frontierLabTarget ? (
+        <Link
+          href={`/labs?lab=${encodeURIComponent(frontierLabTarget.node.id)}`}
+          data-testid="today-lab-mission-chip"
+          aria-label={`Concept Lab mission for ${frontierLabTarget.node.shortTitle}`}
+          className="group flex min-h-11 min-w-0 items-center justify-between gap-3 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2.5 text-xs transition-colors hover:border-[var(--accent)]/50 hover:bg-[var(--surface-2)]/60"
+        >
+          <span className="flex min-w-0 items-center gap-2">
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]" aria-hidden />
+            <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--accent-text)]">
+              Lab Mission
+            </span>
+            <span className="min-w-0 truncate font-medium text-[var(--ink)]">
+              {frontierLabTarget.node.shortTitle}
+            </span>
+          </span>
+          <span className="flex shrink-0 items-center gap-2.5">
+            <span className="tabular font-mono text-[11px] text-[var(--muted)]">
+              {frontierLabTarget.completed}/{frontierLabTarget.total} Missions
+            </span>
+            <span className="font-medium text-[var(--accent-text)] group-hover:underline">
+              Open →
+            </span>
+          </span>
+        </Link>
+      ) : null}
 
       {readySentinel && sentinelProfile ? (
         <section
