@@ -541,7 +541,7 @@ describe("conceptLabMath", () => {
     expect(getConceptLabKind("integer-exponents")).toBe("exponent-power");
     expect(getConceptLabKind("function-composition-inverses")).toBe("composition");
     expect(hasConceptLab("function-composition-inverses")).toBe(true);
-    expect(getConceptLabKind("complex-numbers")).toBeNull();
+    expect(getConceptLabKind("complex-numbers")).toBe("complex-plane");
     expect(getConceptLabKind("trig-identities-equations")).toBe("unit-circle");
   });
 
@@ -640,8 +640,8 @@ describe("conceptLabMath", () => {
     expect(getConceptLabKind("place-value")).toBeNull();
     expect(getConceptLabKind("pythagorean-theorem")).toBeNull();
     expect(getConceptLabKind("integer-exponents")).toBe("exponent-power");
-    expect(getConceptLabKind("complex-numbers")).toBeNull();
-    expect(hasConceptLab("complex-numbers")).toBe(false);
+    expect(getConceptLabKind("complex-numbers")).toBe("complex-plane");
+    expect(hasConceptLab("complex-numbers")).toBe(true);
   });
 
   it("composes the scale, shift, twice, and inverse presets", () => {
@@ -777,8 +777,8 @@ describe("conceptLabMath", () => {
     expect(getConceptLabKind("place-value")).toBeNull();
     expect(getConceptLabKind("integer-exponents")).toBe("exponent-power");
     expect(getConceptLabKind("pythagorean-theorem")).toBeNull();
-    expect(getConceptLabKind("complex-numbers")).toBeNull();
-    expect(hasConceptLab("complex-numbers")).toBe(false);
+    expect(getConceptLabKind("complex-numbers")).toBe("complex-plane");
+    expect(hasConceptLab("complex-numbers")).toBe(true);
     expect(getConceptLabKind("function-composition-inverses")).toBe("composition");
   });
 

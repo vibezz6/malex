@@ -39,6 +39,14 @@ import { CONICS_MISSIONS } from "./wave5Labs/conicsLabMath";
 import { TAYLOR_APPROX_MISSIONS } from "./wave5Labs/taylorApproxLabMath";
 import { MATRIX_TRANSFORM_MISSIONS } from "./wave5Labs/matrixTransformLabMath";
 import { GRADIENT_FIELD_MISSIONS } from "./wave5Labs/gradientFieldLabMath";
+import { COMPLEX_PLANE_MISSIONS } from "./wave6Labs/complexPlaneLabMath";
+import { PARAMETRIC_POLAR_MISSIONS } from "./wave6Labs/parametricPolarLabMath";
+import { LAW_SINES_COSINES_MISSIONS } from "./wave6Labs/lawSinesCosinesLabMath";
+import { BINOMIAL_DIST_MISSIONS } from "./wave6Labs/binomialDistLabMath";
+import { AREA_VOLUME_MISSIONS } from "./wave6Labs/areaVolumeIntegralLabMath";
+import { ODE_SLOPE_FIELD_MISSIONS } from "./wave6Labs/odeSlopeFieldLabMath";
+import { INFINITE_SERIES_MISSIONS } from "./wave6Labs/infiniteSeriesLabMath";
+import { ORTHOGONALITY_PROJ_MISSIONS } from "./wave6Labs/orthogonalityProjLabMath";
 
 function memoryStorage(initial: Record<string, string> = {}): LabMissionStorage {
   const store = new Map(Object.entries(initial));
@@ -51,7 +59,7 @@ function memoryStorage(initial: Record<string, string> = {}): LabMissionStorage 
 }
 
 describe("labMissionRegistry", () => {
-  it("stays in exact 1-to-1 sync with all 23 Concept Lab mission packs (69 total missions)", () => {
+  it("stays in exact 1-to-1 sync with all 31 Concept Lab mission packs (93 total missions)", () => {
     const livePacks: Record<ConceptLabKind, readonly { id: string }[]> = {
       slope: SLOPE_MISSIONS,
       parabola: PARABOLA_MISSIONS,
@@ -76,11 +84,19 @@ describe("labMissionRegistry", () => {
       "taylor-approx": TAYLOR_APPROX_MISSIONS,
       "matrix-transform": MATRIX_TRANSFORM_MISSIONS,
       "gradient-field": GRADIENT_FIELD_MISSIONS,
+      "complex-plane": COMPLEX_PLANE_MISSIONS,
+      "parametric-polar": PARAMETRIC_POLAR_MISSIONS,
+      "law-sines-cosines": LAW_SINES_COSINES_MISSIONS,
+      "binomial-dist": BINOMIAL_DIST_MISSIONS,
+      "area-volume-integral": AREA_VOLUME_MISSIONS,
+      "ode-slope-field": ODE_SLOPE_FIELD_MISSIONS,
+      "infinite-series": INFINITE_SERIES_MISSIONS,
+      "orthogonality-proj": ORTHOGONALITY_PROJ_MISSIONS,
     };
 
-    expect(ALL_CONCEPT_LAB_KINDS).toHaveLength(23);
-    expect(TOTAL_LAB_MISSIONS).toBe(69);
-    expect(new Set(ALL_LAB_MISSION_IDS).size).toBe(69);
+    expect(ALL_CONCEPT_LAB_KINDS).toHaveLength(31);
+    expect(TOTAL_LAB_MISSIONS).toBe(93);
+    expect(new Set(ALL_LAB_MISSION_IDS).size).toBe(93);
 
     for (const kind of ALL_CONCEPT_LAB_KINDS) {
       expect(LAB_MISSION_IDS_BY_KIND[kind]).toEqual(livePacks[kind].map((m) => m.id));
@@ -88,7 +104,7 @@ describe("labMissionRegistry", () => {
     }
 
     const labBackedNodes = KNOWLEDGE_GRAPH.filter((node) => hasConceptLab(node.id));
-    expect(labBackedNodes).toHaveLength(46);
+    expect(labBackedNodes).toHaveLength(60);
     for (const node of labBackedNodes) {
       expect(getMissionIdsForNode(node.id)).toHaveLength(3);
     }
@@ -138,11 +154,11 @@ describe("labMissionRegistry", () => {
     const total = getTotalLabMissionProgress(banked2.state, storage);
     expect(total).toEqual({
       completed: 4,
-      total: 69,
-      remaining: 65,
+      total: 93,
+      remaining: 89,
       allComplete: false,
       completedLabs: 1,
-      totalLabs: 23,
+      totalLabs: 31,
     });
   });
 

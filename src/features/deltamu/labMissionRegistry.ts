@@ -8,8 +8,8 @@ import {
 import type { DeltaMuState, KnowledgeNode } from "./types";
 
 /**
- * Lean single-source registry mapping every ConceptLabKind (23 interactive labs)
- * to its 3 Playable 30s Mission IDs (69 total missions).
+ * Lean single-source registry mapping every ConceptLabKind (31 interactive labs)
+ * to its 3 Playable 30s Mission IDs (93 total missions).
  * Kept free of heavy lab math evaluators so /today, /map, /character, and MathWorkbench stay light.
  */
 export const LAB_MISSION_IDS_BY_KIND: Readonly<
@@ -129,6 +129,46 @@ export const LAB_MISSION_IDS_BY_KIND: Readonly<
     "gradient-field-warmup-paraboloid",
     "gradient-field-target-saddle",
     "gradient-field-mastery-tilted-bowl",
+  ],
+  "complex-plane": [
+    "complex-plane-locate-z1",
+    "complex-plane-sum-target",
+    "complex-plane-product-pure-imaginary",
+  ],
+  "parametric-polar": [
+    "parametric-polar-rose-three-petals",
+    "parametric-polar-limacon-inner-loop",
+    "parametric-polar-circle-probe",
+  ],
+  "law-sines-cosines": [
+    "law-sines-cosines-1",
+    "law-sines-cosines-2",
+    "law-sines-cosines-3",
+  ],
+  "binomial-dist": [
+    "binomial-dist-1",
+    "binomial-dist-2",
+    "binomial-dist-3",
+  ],
+  "area-volume-integral": [
+    "area-volume-parabola-line",
+    "area-volume-sqrt-line",
+    "area-volume-sine-flat",
+  ],
+  "ode-slope-field": [
+    "ode-slope-field-equilibrium",
+    "ode-slope-field-carrying-capacity",
+    "ode-slope-field-parabola",
+  ],
+  "infinite-series": [
+    "infinite-series-geometric-half",
+    "infinite-series-basel-p2",
+    "infinite-series-alternating-harmonic",
+  ],
+  "orthogonality-proj": [
+    "orthogonality-proj-1",
+    "orthogonality-proj-2",
+    "orthogonality-proj-3",
   ],
 };
 
