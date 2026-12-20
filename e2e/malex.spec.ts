@@ -166,4 +166,24 @@ test.describe("Malex core UI", () => {
     await expect(page.locator(".katex-error")).toHaveCount(0);
     expect(pageErrors).toEqual([]);
   });
+
+  test("Wave 4 90-node curriculum renders cleanly on /map and new Tier 9 node session", async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    const pageErrors: string[] = [];
+    page.on("pageerror", (err) => pageErrors.push(err.message));
+
+    await page.goto("/map?view=tree");
+    await expect(page.getByText(/0\/90 Mastered/i)).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/Tier IX · CALCULUS I — 19 theorems sealed/i)).toBeVisible();
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    await page.goto("/session/taylor-maclaurin-series");
+    await expect(page.getByRole("heading", { name: /Taylor & Maclaurin Polynomials and Power Series/i })).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    expect(pageErrors).toEqual([]);
+  });
 });
