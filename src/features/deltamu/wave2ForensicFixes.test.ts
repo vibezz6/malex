@@ -278,7 +278,7 @@ describe("Wave 2 forensic fixes — ramps, generators, and mistake patterns", ()
     }
   });
 
-  it("fuzz-verifies zero alt fallbacks, zero 0x terms, zero unparenthesized negative squares, and clean KaTeX across all 62 nodes", () => {
+  it("fuzz-verifies zero alt fallbacks, zero 0x terms, zero unparenthesized negative squares, and clean KaTeX across all 90 nodes", () => {
     for (const node of KNOWLEDGE_GRAPH) {
       for (const diff of [1, 2, 3] as const) {
         for (let seed = 1; seed <= 40; seed += 1) {
@@ -302,5 +302,5 @@ describe("Wave 2 forensic fixes — ramps, generators, and mistake patterns", ()
         }
       }
     }
-  }, 30_000);
+  }, 90_000);
 });

@@ -625,10 +625,39 @@ function parseOrderedPair(raw: string): [number, number] | null {
     return null;
   }
 
-  const match = body.match(/^(-?\d+(?:\/\d+|\.\d+)?),(-?\d+(?:\/\d+|\.\d+)?)$/);
-  if (!match) return null;
-  const x = parseFractionOrNumber(match[1]!);
-  const y = parseFractionOrNumber(match[2]!);
+  // Split on a single top-level comma (depth 0 outside nested parens like sqrt(3))
+  let commaIdx = -1;
+  let depth = 0;
+  for (let i = 0; i < body.length; i += 1) {
+    const ch = body[i];
+    if (ch === "(") depth += 1;
+    else if (ch === ")") {
+      depth -= 1;
+      if (depth < 0) return null;
+    } else if (ch === "," && depth === 0) {
+      if (commaIdx !== -1) return null;
+      commaIdx = i;
+    }
+  }
+  if (depth !== 0 || commaIdx <= 0 || commaIdx >= body.length - 1) return null;
+  const leftRaw = body.slice(0, commaIdx);
+  const rightRaw = body.slice(commaIdx + 1);
+  const parseCoord = (part: string): number | null => {
+    const simple = parseFractionOrNumber(part);
+    if (simple !== null) return simple;
+    try {
+      const expr = parseExpression(part);
+      const vars = new Set<string>();
+      collectVars(expr, vars);
+      if (vars.size > 0) return null;
+      const val = evaluate(expr, {});
+      return Number.isFinite(val) ? val : null;
+    } catch {
+      return null;
+    }
+  };
+  const x = parseCoord(leftRaw);
+  const y = parseCoord(rightRaw);
   if (x === null || y === null) return null;
   return [x, y];
 }

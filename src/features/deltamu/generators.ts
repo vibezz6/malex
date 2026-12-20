@@ -12,6 +12,10 @@ import {
   createCalcExpansionGenerators,
 } from "./calcExpansionGenerators";
 import {
+  createWave4Generators,
+  WAVE4_TARGET_SECONDS,
+} from "./wave4Generators";
+import {
   buildBothBoundsIntegral,
   buildCanceledLimit,
   buildDifferenceQuotient,
@@ -729,6 +733,7 @@ const TARGET_SECONDS_BY_NODE: Record<string, number> = {
   ...DEPTH_TARGET_SECONDS,
   ...UPPER_TARGET_SECONDS,
   ...CALC_EXPANSION_TARGET_SECONDS,
+  ...WAVE4_TARGET_SECONDS,
 };
 
 const { ramps: foundationsRamps, forced: forcedFoundationDrafts } = createFoundationsRamps({
@@ -752,6 +757,15 @@ const algebraRamps = createAlgebraRamps({
 });
 
 const geometryRamps = createGeometryRamps({
+  randInt,
+  pick,
+  makeChoices,
+  attachMentor,
+  formatFrac,
+  formatLinear,
+});
+
+const wave4Generators = createWave4Generators({
   randInt,
   pick,
   makeChoices,
@@ -2527,6 +2541,7 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
     formatLinear,
   }),
   ...calcExpansionGenerators,
+  ...wave4Generators,
 };
 
 export const FORCED_PATTERN_NODE: Record<string, string> = {

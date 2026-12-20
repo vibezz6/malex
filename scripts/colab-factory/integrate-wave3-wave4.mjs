@@ -301,10 +301,15 @@ async function main() {
     process.exit(1);
   }
 
-  const existingGraph = await loadGraph();
-  const existingIds = new Set(existingGraph.map((n) => n.id));
   const wave3Raw = readJsonl(wave3Path);
   const newNodeRecs = wave3Raw.filter((r) => r.type === "wave3-new-node" && r.ok && r.result);
+  const wave3IdSet = new Set(newNodeRecs.map((r) => r.result.nodeId));
+  // Idempotent: if wave4Nodes.generated.ts is already integrated into graph.ts, strip Wave 3 IDs to get the 63 base nodes.
+  const loadedGraph = await loadGraph();
+  const existingGraph = loadedGraph.length === 90
+    ? loadedGraph.filter((n) => !wave3IdSet.has(n.id))
+    : loadedGraph;
+  const existingIds = new Set(existingGraph.map((n) => n.id));
 
   if (newNodeRecs.length !== 27) {
     console.error(`❌ Expected 27 Wave 3 new nodes, found ${newNodeRecs.length}`);
@@ -496,7 +501,7 @@ export const WAVE4_KNOWLEDGE_NODES: readonly KnowledgeNode[] = ${JSON.stringify(
 
     writeFileSync(join(wave4GenDir, `${node.id}.ts`), adjustedCode, "utf8");
     imports.push(`import { ${exportName} } from "./${node.id}";`);
-    entries.push(`    "${node.id}": ${exportName}(tools),`);
+    entries.push(`    "${node.id}": coreDefault(${exportName}(tools)),`);
     targetSecs.push(`  "${node.id}": ${node.targetSeconds},`);
   }
 
@@ -512,6 +517,10 @@ type Wave4GeneratorFn = (rng: Rng, difficulty?: DifficultyLevel, patternId?: str
 export const WAVE4_TARGET_SECONDS: Readonly<Record<string, number>> = {
 ${targetSecs.join("\n")}
 };
+
+function coreDefault(fn: Wave4GeneratorFn): Wave4GeneratorFn {
+  return (rng, difficulty, patternId) => fn(rng, difficulty ?? 2, patternId);
+}
 
 export function createWave4Generators(tools: CalcExpansionTools): Record<string, Wave4GeneratorFn> {
   return {

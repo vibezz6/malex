@@ -792,4 +792,11 @@ describe("step engine exports", () => {
     expect(source).not.toMatch(/\bFunction\s*\(/);
     expect(source).not.toMatch(/mathEval/);
   });
+  it("grades ordered pairs with radical/constant expressions in strict order", () => {
+    expect(checkMathAnswer("(1, sqrt(3))", "(1, sqrt(3))")).toBe(true);
+    expect(checkMathAnswer("(1, √3)", "(1, sqrt(3))")).toBe(true);
+    expect(checkMathAnswer("<2*sqrt(3), -2>", "(2*sqrt(3), -2)")).toBe(true);
+    expect(checkMathAnswer("(sqrt(3), 1)", "(1, sqrt(3))")).toBe(false);
+    expect(checkMathAnswer("(2, 2*sqrt(3))", "(2*sqrt(3), 2)")).toBe(false);
+  });
 });

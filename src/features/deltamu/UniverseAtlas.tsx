@@ -115,7 +115,7 @@ export function layoutAtlas(nodes: readonly KnowledgeNode[]) {
     const group = byTier.get(node.tier) ?? [node];
     const slot = Math.max(0, group.findIndex((item) => item.id === node.id));
     const anchor = ANCHOR[node.tier] ?? ANCHOR[10]!;
-    const spot = cluster(group.length, slot, anchor, node.tier);
+    const spot = cluster(group.length, slot, anchor);
     pos.set(node.id, { ...spot, index: index + 1 });
   });
   return pos;
@@ -152,12 +152,12 @@ export function frameAroundTier(tier: number, nodes: readonly KnowledgeNode[]): 
   };
 }
 
-function cluster(count: number, slot: number, anchor: { x: number; y: number }, tier: number) {
-  const cols = count > 6 ? 4 : count > 3 ? 3 : Math.max(1, count);
+function cluster(count: number, slot: number, anchor: { x: number; y: number }) {
+  const cols = count > 12 ? 5 : count > 6 ? 4 : count > 3 ? 3 : Math.max(1, count);
   const col = slot % cols;
   const row = Math.floor(slot / cols);
   const rows = Math.ceil(count / cols);
-  const gap = tier === 6 || tier === 5 || tier === 9 ? 30 : 28;
+  const gap = count > 12 ? 23 : 28;
   return {
     x: anchor.x + (col - (cols - 1) / 2) * gap,
     y: anchor.y + (row - (rows - 1) / 2) * gap,

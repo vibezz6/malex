@@ -82,7 +82,7 @@ export function buildCopilotSystemPrompt(
 }
 
 /**
- * Grounded, 100% offline-safe deterministic coaching reply for any of the 63 nodes.
+ * Grounded, 100% offline-safe deterministic coaching reply for any of the 90 nodes.
  * Used when AI Gateway keys aren't configured or as an automatic zero-error fallback.
  */
 export function buildDeterministicCopilotReply(input: CopilotRequestInput): string {
