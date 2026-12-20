@@ -1,10 +1,86 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetCopilotRateLimitForTests } from "@/features/deltamu/copilotEngine";
+
+const { streamTextMock, createGatewayMock, mockGatewayModelFactory } = vi.hoisted(() => {
+  const modelFactory = vi.fn((modelId: string) => ({ __mockGatewayModel: modelId }));
+  return {
+    streamTextMock: vi.fn(),
+    createGatewayMock: vi.fn(() => modelFactory),
+    mockGatewayModelFactory: modelFactory,
+  };
+});
+
+vi.mock("ai", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("ai")>();
+  return {
+    ...actual,
+    streamText: streamTextMock,
+    createGateway: createGatewayMock,
+  };
+});
+
 import { POST } from "./route";
+
+const SYMBOL_FOR_REQ_CONTEXT = Symbol.for("@vercel/request-context");
+
+const BASE_BODY = {
+  nodeId: "two-step-equations",
+  problemPrompt: "Solve $3x - 7 = 14$ for $x$.",
+  problemHint: "Add $7$ to both sides first.",
+  firstStep: "Add $7$ to both sides: $3x = 21$.",
+  hintTier: 2 as const,
+  persona: "coach" as const,
+  question: "Walk me through step 1",
+};
+
+function makeRequest(headers: Record<string, string> = {}, body: unknown = BASE_BODY) {
+  return new Request("http://localhost/api/mentor/stream", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-forwarded-for": "10.0.0.1",
+      ...headers,
+    },
+    body: JSON.stringify(body),
+  });
+}
+
+function makePartStream(
+  parts: Array<{ type: string; text?: string; error?: unknown }>,
+  failAfterEmit?: Error,
+): ReadableStream<{ type: string; text?: string; error?: unknown }> {
+  let idx = 0;
+  return new ReadableStream({
+    pull(controller) {
+      if (idx < parts.length) {
+        controller.enqueue(parts[idx]!);
+        idx += 1;
+        return;
+      }
+      if (failAfterEmit) {
+        controller.error(failAfterEmit);
+        return;
+      }
+      controller.close();
+    },
+  });
+}
 
 describe("POST /api/mentor/stream", () => {
   beforeEach(() => {
     resetCopilotRateLimitForTests();
+    streamTextMock.mockReset();
+    createGatewayMock.mockClear();
+    mockGatewayModelFactory.mockClear();
+    vi.stubEnv("AI_GATEWAY_API_KEY", "");
+    vi.stubEnv("VERCEL_OIDC_TOKEN", "");
+    vi.stubEnv("AI_GATEWAY_MODEL", "");
+    delete (globalThis as Record<symbol, unknown>)[SYMBOL_FOR_REQ_CONTEXT];
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    delete (globalThis as Record<symbol, unknown>)[SYMBOL_FOR_REQ_CONTEXT];
   });
 
   it("returns 400 on invalid JSON or missing fields", async () => {
@@ -22,22 +98,104 @@ describe("POST /api/mentor/stream", () => {
     expect((await POST(missingFields)).status).toBe(400);
   });
 
-  it("streams a grounded Socratic coaching response in offline/deterministic mode", async () => {
-    const req = new Request("http://localhost/api/mentor/stream", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-forwarded-for": "10.0.0.1" },
-      body: JSON.stringify({
-        nodeId: "two-step-equations",
-        problemPrompt: "Solve $3x - 7 = 14$ for $x$.",
-        problemHint: "Add $7$ to both sides first.",
-        firstStep: "Add $7$ to both sides: $3x = 21$.",
-        hintTier: 2,
-        persona: "coach",
-        question: "Walk me through step 1",
-      }),
+  it("streams a grounded Socratic coaching response in offline/deterministic mode without calling gateway", async () => {
+    const res = await POST(makeRequest({ "x-vercel-oidc-token": "   " }));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("X-Malex-Copilot-Mode")).toBe("deterministic");
+    expect(streamTextMock).not.toHaveBeenCalled();
+    const text = await res.text();
+    expect(text).toContain("3x = 21");
+    expect(text).not.toContain("x = 7");
+  });
+
+  it("authenticates via x-vercel-oidc-token header and streams live gateway text", async () => {
+    streamTextMock.mockReturnValue({
+      stream: makePartStream([
+        { type: "start" },
+        { type: "text-delta", text: "Start by adding $7$ " },
+        { type: "text-delta", text: "to both sides so $3x$ stands alone." },
+        { type: "finish" },
+      ]),
     });
 
-    const res = await POST(req);
+    const res = await POST(makeRequest({ "x-vercel-oidc-token": "oidc-jwt-token-123" }));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("X-Malex-Copilot-Mode")).toBe("gateway");
+    expect(createGatewayMock).toHaveBeenCalledWith({
+      apiKey: "oidc-jwt-token-123",
+      headers: {
+        "ai-gateway-auth-method": "oidc",
+        "x-vercel-oidc-token": "oidc-jwt-token-123",
+      },
+    });
+    expect(mockGatewayModelFactory).toHaveBeenCalledWith("anthropic/claude-haiku-4.5");
+    expect(streamTextMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        model: { __mockGatewayModel: "anthropic/claude-haiku-4.5" },
+        maxOutputTokens: 260,
+        providerOptions: {
+          gateway: {
+            models: ["google/gemini-2.5-flash"],
+            caching: "auto",
+          },
+        },
+      }),
+    );
+
+    const text = await res.text();
+    expect(text).toBe("Start by adding $7$ to both sides so $3x$ stands alone.");
+  });
+
+  it("prefers AI_GATEWAY_API_KEY over x-vercel-oidc-token header when both are present", async () => {
+    vi.stubEnv("AI_GATEWAY_API_KEY", "vck_live_test_key");
+    vi.stubEnv("AI_GATEWAY_MODEL", "openai/gpt-5-mini");
+    streamTextMock.mockReturnValue({
+      stream: makePartStream([{ type: "text-delta", text: "Undo the subtraction first." }]),
+    });
+
+    const res = await POST(makeRequest({ "x-vercel-oidc-token": "oidc-header-token" }));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("X-Malex-Copilot-Mode")).toBe("gateway");
+    expect(createGatewayMock).not.toHaveBeenCalled();
+    expect(streamTextMock).toHaveBeenCalledWith(
+      expect.objectContaining({ model: "openai/gpt-5-mini" }),
+    );
+    expect(await res.text()).toBe("Undo the subtraction first.");
+  });
+
+  it("supports VERCEL_OIDC_TOKEN env and Vercel request-context OIDC token", async () => {
+    vi.stubEnv("VERCEL_OIDC_TOKEN", "env-oidc-token");
+    streamTextMock.mockReturnValue({
+      stream: makePartStream([{ type: "text-delta", text: "Isolate the $3x$ term first." }]),
+    });
+
+    const envRes = await POST(makeRequest({ "x-forwarded-for": "10.0.0.2" }));
+    expect(envRes.headers.get("X-Malex-Copilot-Mode")).toBe("gateway");
+    expect(await envRes.text()).toBe("Isolate the $3x$ term first.");
+
+    vi.stubEnv("VERCEL_OIDC_TOKEN", "");
+    (globalThis as Record<symbol, unknown>)[SYMBOL_FOR_REQ_CONTEXT] = {
+      get: () => ({ headers: { "x-vercel-oidc-token": "ctx-oidc-token" } }),
+    };
+    streamTextMock.mockReturnValue({
+      stream: makePartStream([{ type: "text-delta", text: "What undoes $-7$?" }]),
+    });
+
+    const ctxRes = await POST(makeRequest({ "x-forwarded-for": "10.0.0.3" }));
+    expect(ctxRes.headers.get("X-Malex-Copilot-Mode")).toBe("gateway");
+    expect(await ctxRes.text()).toBe("What undoes $-7$?");
+  });
+
+  it.each([
+    ["401 Unauthorized error part", makePartStream([{ type: "start" }, { type: "error", error: Object.assign(new Error("Unauthorized"), { statusCode: 401 }) }])],
+    ["402 Payment Required error part", makePartStream([{ type: "error", error: Object.assign(new Error("Insufficient funds"), { statusCode: 402 }) }])],
+    ["429 Rate Limited error part", makePartStream([{ type: "error", error: Object.assign(new Error("Rate limited"), { statusCode: 429 }) }])],
+    ["network stream rejection", makePartStream([], new Error("ECONNRESET"))],
+    ["empty gateway completion", makePartStream([{ type: "start" }, { type: "finish" }])],
+  ])("falls back cleanly to deterministic coaching on pre-chunk %s", async (_label, failingStream) => {
+    streamTextMock.mockReturnValue({ stream: failingStream });
+
+    const res = await POST(makeRequest({ "x-vercel-oidc-token": "oidc-jwt-token" }));
     expect(res.status).toBe(200);
     expect(res.headers.get("X-Malex-Copilot-Mode")).toBe("deterministic");
     const text = await res.text();
@@ -45,24 +203,64 @@ describe("POST /api/mentor/stream", () => {
     expect(text).not.toContain("x = 7");
   });
 
+  it("falls back cleanly when streamText throws synchronously", async () => {
+    streamTextMock.mockImplementation(() => {
+      throw new Error("Gateway unavailable");
+    });
+
+    const res = await POST(makeRequest({ "x-vercel-oidc-token": "oidc-jwt-token" }));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("X-Malex-Copilot-Mode")).toBe("deterministic");
+    const text = await res.text();
+    expect(text).toContain("3x = 21");
+  });
+
+  it("recovers gracefully on mid-stream error part or read rejection without breaking the stream", async () => {
+    streamTextMock.mockReturnValue({
+      stream: makePartStream([
+        { type: "text-delta", text: "First, undo $-7$." },
+        { type: "error", error: new Error("upstream reset") },
+      ]),
+    });
+
+    const errPartRes = await POST(makeRequest({ "x-vercel-oidc-token": "oidc-jwt-token" }));
+    expect(errPartRes.status).toBe(200);
+    expect(errPartRes.headers.get("X-Malex-Copilot-Mode")).toBe("gateway");
+    const errPartText = await errPartRes.text();
+    expect(errPartText).toContain("First, undo $-7$.");
+    expect(errPartText).toContain("3x = 21");
+
+    streamTextMock.mockReturnValue({
+      stream: makePartStream([{ type: "text-delta", text: "Look at the $-7$ term." }], new Error("socket hang up")),
+    });
+
+    const rejectRes = await POST(
+      makeRequest({ "x-vercel-oidc-token": "oidc-jwt-token", "x-forwarded-for": "10.0.0.4" }),
+    );
+    expect(rejectRes.status).toBe(200);
+    expect(rejectRes.headers.get("X-Malex-Copilot-Mode")).toBe("gateway");
+    const rejectText = await rejectRes.text();
+    expect(rejectText).toContain("Look at the $-7$ term.");
+    expect(rejectText).toContain("3x = 21");
+  });
+
   it("rate limits excessive requests from the same IP with 429", async () => {
-    const makeReq = () =>
-      new Request("http://localhost/api/mentor/stream", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-forwarded-for": "10.0.0.99" },
-        body: JSON.stringify({
+    const makeRateReq = () =>
+      makeRequest(
+        { "x-forwarded-for": "10.0.0.99" },
+        {
           nodeId: "place-value",
           problemPrompt: "What is the value of $8$ in $865$?",
           hintTier: 1,
           persona: "speedrun",
           question: "Quick nudge",
-        }),
-      });
+        },
+      );
 
     for (let i = 0; i < 20; i += 1) {
-      expect((await POST(makeReq())).status).toBe(200);
+      expect((await POST(makeRateReq())).status).toBe(200);
     }
-    const limited = await POST(makeReq());
+    const limited = await POST(makeRateReq());
     expect(limited.status).toBe(429);
     expect(Number(limited.headers.get("Retry-After"))).toBeGreaterThan(0);
   });
