@@ -1,7 +1,14 @@
+import type { CalcExpansionTools } from "./calcExpansionGenerators";
 import type { DifficultyLevel } from "./difficulty";
 import { getNode, getNodeStatus, KNOWLEDGE_GRAPH, NODE_BY_ID } from "./graph";
 import { retrievability } from "./mastery";
-import { ALL_TIERS, type DeltaMuState, type MathTier, type StudyEvent } from "./types";
+import {
+  ALL_TIERS,
+  type DeltaMuState,
+  type GeneratedProblem,
+  type MathTier,
+  type StudyEvent,
+} from "./types";
 
 export const SENTINEL_BOSS_SEGMENTS = 6;
 export const SENTINEL_PASS_THRESHOLD = 5;
@@ -484,4 +491,168 @@ export function computeFluencyPace(
     return { pct, band: "steady", label: "Steady pace", elapsedSec };
   }
   return { pct, band: "focus", label: "Deep focus · No timeout", elapsedSec };
+}
+
+// ============================================================================
+// TIER SENTINEL SYNTHESIS GENERATOR REGISTRY (Tiers 1–9 · Foundations → Calc 1)
+// ============================================================================
+
+export type SentinelSynthesisTier = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+export type SentinelProblemDraft = Omit<GeneratedProblem, "id" | "nodeId" | "targetSeconds">;
+export type SentinelSynthesisRng = () => number;
+
+export type SentinelSynthesisGenerator = (
+  rng: SentinelSynthesisRng,
+  difficulty?: DifficultyLevel,
+) => SentinelProblemDraft;
+
+export type SentinelSynthesisGeneratorFactory = (
+  tools: CalcExpansionTools,
+) => SentinelSynthesisGenerator;
+
+export interface RegisteredSentinelSynthesis {
+  tier: SentinelSynthesisTier;
+  slug: string;
+  /** Node IDs within the tier whose concepts are synthesized by this boss generator. */
+  synthesizedNodeIds: readonly string[];
+  /** Target fluency pace in seconds for synthesis boss problems in this tier. */
+  targetSeconds?: number;
+  /** Factory matching the Wave 7B `createTier*SentinelGenerator(tools)` signature. */
+  createGenerator: SentinelSynthesisGeneratorFactory;
+}
+
+export interface SynthesizedSkillTag {
+  nodeId: string;
+  shortTitle: string;
+}
+
+export interface SentinelBossProblemResult {
+  problem: GeneratedProblem;
+  source: "synthesis" | "fallback";
+  synthesizedSkills: SynthesizedSkillTag[];
+}
+
+const SENTINEL_SYNTHESIS_REGISTRY = new Map<SentinelSynthesisTier, RegisteredSentinelSynthesis>();
+const SYNTHESIS_GENERATOR_CACHE = new WeakMap<
+  SentinelSynthesisGeneratorFactory,
+  SentinelSynthesisGenerator
+>();
+
+function isSynthesisTier(tier: MathTier): tier is SentinelSynthesisTier {
+  return tier >= 1 && tier <= 9;
+}
+
+/**
+ * Registers a dedicated multi-concept Tier Sentinel synthesis generator for Tiers 1–9.
+ * Used by Wave 7B (`tier1ArithmeticSentinel.ts` .. `tier9Calculus1Sentinel.ts`).
+ */
+export function registerSentinelSynthesis(entry: RegisteredSentinelSynthesis): void {
+  SENTINEL_SYNTHESIS_REGISTRY.set(entry.tier, entry);
+}
+
+/** Removes a registered synthesis generator for a tier (restoring graceful fallback). */
+export function unregisterSentinelSynthesis(tier: MathTier): void {
+  if (!isSynthesisTier(tier)) return;
+  SENTINEL_SYNTHESIS_REGISTRY.delete(tier);
+}
+
+export function getSentinelSynthesisEntry(tier: MathTier): RegisteredSentinelSynthesis | null {
+  if (!isSynthesisTier(tier)) return null;
+  return SENTINEL_SYNTHESIS_REGISTRY.get(tier) ?? null;
+}
+
+export function hasSentinelSynthesisGenerator(tier: MathTier): boolean {
+  return getSentinelSynthesisEntry(tier) !== null;
+}
+
+export function listRegisteredSentinelSynthesisTiers(): SentinelSynthesisTier[] {
+  return [...SENTINEL_SYNTHESIS_REGISTRY.keys()].sort((a, b) => a - b);
+}
+
+/**
+ * Resolves the active skills combined by a tier sentinel boss problem.
+ * Prefers registered synthesis generator metadata and falls back cleanly to `activeBossNodeIds`.
+ */
+export function getSentinelSynthesizedSkills(tier: MathTier): SynthesizedSkillTag[] {
+  const registered = getSentinelSynthesisEntry(tier);
+  const rawIds =
+    registered && registered.synthesizedNodeIds.length > 0
+      ? registered.synthesizedNodeIds
+      : getTierSentinel(tier).activeBossNodeIds;
+
+  const seen = new Set<string>();
+  const skills: SynthesizedSkillTag[] = [];
+  for (const id of rawIds) {
+    if (seen.has(id)) continue;
+    const node = getNode(id);
+    if (!node) continue;
+    seen.add(id);
+    skills.push({ nodeId: node.id, shortTitle: node.shortTitle });
+  }
+  return skills;
+}
+
+function resolveCachedSynthesisGenerator(
+  factory: SentinelSynthesisGeneratorFactory,
+  tools: CalcExpansionTools,
+): SentinelSynthesisGenerator {
+  let cached = SYNTHESIS_GENERATOR_CACHE.get(factory);
+  if (!cached) {
+    cached = factory(tools);
+    SYNTHESIS_GENERATOR_CACHE.set(factory, cached);
+  }
+  return cached;
+}
+
+/**
+ * Pure dispatcher that resolves a Tier Sentinel Boss problem from the synthesis registry
+ * when registered (mapping Phases I/II/III to synthesis levels 1/2/3), or invokes the
+ * injected fallback generator otherwise. Keeps `sentinels.ts` free of heavy generator bundles.
+ */
+export function resolveSentinelBossProblem({
+  tier,
+  slot,
+  seed,
+  tools,
+  createRng,
+  fallbackGenerate,
+  difficultyOverride,
+}: {
+  tier: MathTier;
+  slot: SentinelBossSlot;
+  seed: number;
+  tools: CalcExpansionTools;
+  createRng: (seed: number) => SentinelSynthesisRng;
+  fallbackGenerate: (nodeId: string, seed: number, difficulty?: DifficultyLevel) => GeneratedProblem;
+  difficultyOverride?: DifficultyLevel;
+}): SentinelBossProblemResult {
+  const synthesizedSkills = getSentinelSynthesizedSkills(tier);
+  const registered = getSentinelSynthesisEntry(tier);
+
+  if (registered) {
+    const synthesisDifficulty: DifficultyLevel =
+      difficultyOverride ?? (slot.phase as DifficultyLevel);
+    const generator = resolveCachedSynthesisGenerator(registered.createGenerator, tools);
+    const actualSeed = seed >>> 0;
+    const draft = generator(createRng(actualSeed), synthesisDifficulty);
+    const anchorNode = getNode(slot.nodeId);
+    const problem: GeneratedProblem = {
+      ...draft,
+      id: `sentinel-t${tier}-s${slot.segment}-${actualSeed.toString(36)}`,
+      nodeId: slot.nodeId,
+      targetSeconds: registered.targetSeconds ?? Math.max(30, anchorNode?.targetSeconds ?? 30),
+      difficulty: synthesisDifficulty,
+    };
+    return {
+      problem,
+      source: "synthesis",
+      synthesizedSkills,
+    };
+  }
+
+  return {
+    problem: fallbackGenerate(slot.nodeId, seed, difficultyOverride ?? slot.difficulty),
+    source: "fallback",
+    synthesizedSkills,
+  };
 }
