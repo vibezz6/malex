@@ -34,6 +34,13 @@ function simplifySqrt(n: number): string {
   return `${coeff}*sqrt(${squareFree})`;
 }
 
+function simplifySqrtLatex(n: number): string {
+  const [coeff, squareFree] = decomposeSqrt(n);
+  if (squareFree === 1) return String(coeff);
+  if (coeff === 1) return `\\sqrt{${squareFree}}`;
+  return `${coeff}\\sqrt{${squareFree}}`;
+}
+
 function radicalWithCoeff(num: number, den: number, rad: number): string {
   const divisor = gcd(num, den);
   const numerator = num / divisor;
@@ -110,18 +117,21 @@ export function createLawOfSinesCosinesGenerator(
     const squared = a * a + b * b + a * b;
     const [coeff, squareFree] = decomposeSqrt(squared);
     const answer = simplifySqrt(squared);
+    const answerLatex = simplifySqrtLatex(squared);
+    const missingCosAnswer = simplifySqrt(a * a + b * b);
+    const wrongSignAnswer = simplifySqrt(a * a + b * b - a * b);
     const mistakePatterns: MistakePattern[] = [
       {
         id: "core-missing-cosine-term",
-        answer: String(a * a + b * b),
+        answer: missingCosAnswer,
         diagnosis:
           "Used the Pythagorean form and omitted the cosine term entirely, even though the included angle is not a right angle.",
       },
       {
         id: "core-wrong-sign",
-        answer: `${coeff + 1}*sqrt(${squareFree})`,
+        answer: wrongSignAnswer,
         diagnosis:
-          "Handled the cosine sign incorrectly for an obtuse angle, which changed the squared length and therefore the simplified radical.",
+          "Handled the cosine sign incorrectly for an obtuse angle, treating the cosine of the obtuse angle as positive instead of negative.",
       },
     ];
     return attachMentor(
@@ -131,17 +141,17 @@ export function createLawOfSinesCosinesGenerator(
         answer,
         acceptableAnswers: [answer],
         choices: makeChoices(rng, answer, [
-          String(a + b),
-          String(Math.abs(a - b)),
+          missingCosAnswer,
+          wrongSignAnswer,
           String(squared),
           `${coeff + 1}*sqrt(${squareFree})`,
-          `${coeff}*sqrt(${squareFree + 2})`,
+          String(a + b),
         ]),
         hint: "Use $c^2 = a^2 + b^2 - 2ab\\cos C$, with $\\cos 120^\\circ = -\\frac{1}{2}$.",
         steps: [
           `Substitute $a = ${a}$, $b = ${b}$, and $\\cos 120^\\circ = -\\frac{1}{2}$ into the Law of Cosines.`,
           `$c^2 = (${a})^2 + (${b})^2 - 2(${a})(${b})\\left(-\\frac{1}{2}\\right) = ${squared}$.`,
-          `Take the positive square root and simplify: $c = ${answer}$.`,
+          `Take the positive square root and simplify: $c = ${answerLatex}$.`,
         ],
         formatConstraint: "simplified-radical",
       },

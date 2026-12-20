@@ -48,8 +48,8 @@ export function createVectorSpacesSpanBasisGenerator(
     while (q === p) {
       q = randInt(rng, 1, 9);
     }
-    const bx = 2 * p - q;
-    const by = 2 * q - p;
+    const bx = p + 2 * q;
+    const by = 2 * p + q;
     const answer = orderedPair(p, q);
     return attachMentor(
       "vector-spaces-span-basis-warmup",
@@ -59,7 +59,7 @@ export function createVectorSpacesSpanBasisGenerator(
         acceptableAnswers: [answer],
         choices: makeChoices(rng, answer, [
           orderedPair(q, p),
-          orderedPair(p - 2 * q, q - 2 * p),
+          orderedPair(p, -q),
           orderedPair(bx, by),
         ]),
         hint: `Solve $c_1 + 2c_2 = ${bx}$ and $2c_1 + c_2 = ${by}$.`,
@@ -84,7 +84,7 @@ export function createVectorSpacesSpanBasisGenerator(
         },
         {
           id: "sign-error",
-          answer: orderedPair(p - 2 * q, q - 2 * p),
+          answer: orderedPair(p, -q),
           diagnosis:
             "Negated one coefficient after isolating it instead of keeping the sign from elimination.",
         },
@@ -162,7 +162,7 @@ export function createVectorSpacesSpanBasisGenerator(
   function mastery(rng: Rng): ProblemDraft {
     const n = randInt(rng, 4, 8);
     let r = randInt(rng, 1, n - 1);
-    while (2 * r === n) {
+    while (2 * r === n || 2 * r === n + 1) {
       r = randInt(rng, 1, n - 1);
     }
     const ans = n - r;

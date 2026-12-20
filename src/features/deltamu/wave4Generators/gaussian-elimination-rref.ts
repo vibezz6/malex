@@ -42,7 +42,7 @@ export function createGaussianEliminationRrefGenerator(
           answer,
           distinctNumericDistractors(ans, [d + 2 * c, d - c, d - 2 * b, d + c, d]),
         ),
-        hint: "Compute $d$ minus twice the pivot-row entry in column three.",
+        hint: `Subtract twice the row-one column-three entry (${c}$) from the row-two column-three entry (${d}$).`,
         steps: [
           `The third entry of the first row is ${c}, so twice it is $${2 * c}$.`,
           `$${d} - ${2 * c} = ${ans}$.`,
@@ -74,40 +74,67 @@ export function createGaussianEliminationRrefGenerator(
     const a = randInt(rng, -3, 3);
     const b = randInt(rng, -2, 4);
     const c = randInt(rng, -2, 4);
-    const answer = "2";
+    const fullRank = rng() < 0.5;
+    const delta = fullRank ? pick(rng, [1, 2, -1]) : 0;
+    const rank = fullRank ? 3 : 2;
+    const answer = String(rank);
 
     return attachMentor(
       "gaussian-elimination-rref-core",
       {
-        prompt: `Find the rank of $\\begin{pmatrix} 1 & ${a} & ${b} \\\\ 0 & 1 & ${c} \\\\ 1 & ${a + 1} & ${b + c} \\end{pmatrix}$.`,
+        prompt: `Find the rank of $\\begin{pmatrix} 1 & ${a} & ${b} \\\\ 0 & 1 & ${c} \\\\ 1 & ${a + 1} & ${b + c + delta} \\end{pmatrix}$.`,
         answer,
         acceptableAnswers: [answer],
-        choices: makeChoices(rng, answer, distinctNumericDistractors(2, [3, 1, 0, 4])),
-        hint: "Check whether the third row is a combination of the first two rows.",
-        steps: [
-          "The first two rows have pivots in different columns, giving two independent rows.",
-          `$R_1 + R_2$ gives the third row, so the third row adds no new pivot.`,
-          "Hence the rank is $2$.",
-        ],
+        choices: makeChoices(rng, answer, distinctNumericDistractors(rank, [fullRank ? 2 : 3, 1, 0, 4])),
+        hint: "Eliminate the first two entries of row three using $R_3 \\leftarrow R_3 - R_1 - R_2$, then count nonzero pivot rows.",
+        steps: fullRank
+          ? [
+              "Rows one and two already have pivots in columns one and two.",
+              `Apply $R_3 \\leftarrow R_3 - R_1 - R_2$ to reduce row three to $(0, 0, ${delta})$, which supplies a third pivot.`,
+              "Three nonzero pivot rows give rank $3$.",
+            ]
+          : [
+              "The first two rows have pivots in different columns, giving two independent rows.",
+              "$R_1 + R_2$ gives the third row exactly, so $R_3 - R_1 - R_2 = (0, 0, 0)$ adds no new pivot.",
+              "Hence the rank is $2$.",
+            ],
         formatConstraint: "evaluated-integer",
       },
-      [
-        {
-          id: "gaussian-elimination-rref-core-counted-all-rows",
-          answer: "3",
-          diagnosis: "The learner counted every row instead of counting only independent pivot rows.",
-        },
-        {
-          id: "gaussian-elimination-rref-core-missed-second-pivot",
-          answer: "1",
-          diagnosis: "The learner treated the second independent row as dependent without checking its pivot.",
-        },
-        {
-          id: "gaussian-elimination-rref-core-reported-zero",
-          answer: "0",
-          diagnosis: "The learner reported zero despite the presence of nonzero pivot entries.",
-        },
-      ],
+      fullRank
+        ? [
+            {
+              id: "gaussian-elimination-rref-core-missed-third-pivot",
+              answer: "2",
+              diagnosis: "Assumed row three was a sum of rows one and two without checking the third column entry.",
+            },
+            {
+              id: "gaussian-elimination-rref-core-missed-second-pivot",
+              answer: "1",
+              diagnosis: "Treated independent rows as dependent without checking their pivots.",
+            },
+            {
+              id: "gaussian-elimination-rref-core-reported-zero",
+              answer: "0",
+              diagnosis: "Reported zero despite the presence of nonzero pivot entries.",
+            },
+          ]
+        : [
+            {
+              id: "gaussian-elimination-rref-core-counted-all-rows",
+              answer: "3",
+              diagnosis: "Counted every row instead of counting only independent pivot rows.",
+            },
+            {
+              id: "gaussian-elimination-rref-core-missed-second-pivot",
+              answer: "1",
+              diagnosis: "Treated the second independent row as dependent without checking its pivot.",
+            },
+            {
+              id: "gaussian-elimination-rref-core-reported-zero",
+              answer: "0",
+              diagnosis: "Reported zero despite the presence of nonzero pivot entries.",
+            },
+          ],
     );
   }
 
@@ -126,13 +153,13 @@ export function createGaussianEliminationRrefGenerator(
         choices: makeChoices(
           rng,
           answer,
-          distinctNumericDistractors(ans, [5 + third, third, 15 - a, 5 + 2 * third]),
+          distinctNumericDistractors(ans, [5 + third, -third, 15 - a, 5 + 2 * third]),
         ),
         hint: "Set the determinant equal to zero and solve for $k$.",
         steps: [
-          "Expand the determinant in terms of $a$ and $k$.",
-          "The determinant simplifies to $3k + a - 15$.",
-          `Set $3k + a - 15 = 0$ and solve to get $k = 5 - \\dfrac{a}{3} = ${ans}$.`,
+          "Expand the determinant along row one in terms of $k$.",
+          `The determinant simplifies to $3k + (${a}) - 15$.`,
+          `Set $3k + (${a}) - 15 = 0$ and solve to get $k = 5 - \\dfrac{${a}}{3} = ${ans}$.`,
         ],
         formatConstraint: "evaluated-integer",
       },
@@ -144,7 +171,7 @@ export function createGaussianEliminationRrefGenerator(
         },
         {
           id: "gaussian-elimination-rref-mastery-forgot-constant-term",
-          answer: String(third),
+          answer: String(-third),
           diagnosis: "The learner dropped the constant term that comes from expanding the determinant.",
         },
         {

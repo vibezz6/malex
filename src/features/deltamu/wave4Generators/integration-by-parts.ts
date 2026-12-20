@@ -37,16 +37,16 @@ export function createIntegrationByPartsGenerator(
     const answer = String(a);
     const mistakes: MistakePattern[] = [
       {
-        id: "dropped-subtracted-integral",
+        id: "dropped-lower-boundary-zero",
         answer: "0",
         diagnosis:
-          "Dropped the subtracted integral term after applying the product formula, leaving only a boundary product that cancels.",
+          "Dropped the nonzero lower-boundary evaluation of the exponential antiderivative, leaving the upper-boundary terms to cancel.",
       },
       {
-        id: "swapped-u-and-dv",
-        answer: `${a}*e - ${a}`,
+        id: "lower-limit-sign-flip",
+        answer: String(-a),
         diagnosis:
-          "Swapped the roles of the polynomial factor and the exponential factor, integrating the factor that should have been differentiated.",
+          "Forgot to distribute the minus sign to the lower-boundary constant when subtracting the second integral.",
       },
     ];
     return attachMentor(
@@ -55,11 +55,11 @@ export function createIntegrationByPartsGenerator(
         prompt: `Evaluate $\\int_0^1 ${a}x e^x \\, dx$ using integration by parts.`,
         answer,
         acceptableAnswers: [answer],
-        choices: makeChoices(rng, answer, distinctNumericDistractors(a, [a - 1, a + 1, 2 * a])),
+        choices: makeChoices(rng, answer, distinctNumericDistractors(a, [0, -a, 2 * a, a + 1])),
         hint: `Set $u = ${a}x$ and $dv = e^x \\, dx$, then subtract the integral of a constant multiple of $e^x$.`,
         steps: [
           `Set $u = ${a}x$ and $dv = e^x \\, dx$, so $du = ${a} \\, dx$ and $v = e^x$.`,
-          `Apply the formula to get $${a}x e^x - ${a}\\int_0^1 e^x \\, dx$.`,
+          `Apply the formula to get $\\left[${a}x e^x\\right]_0^1 - ${a}\\int_0^1 e^x \\, dx$.`,
           `Evaluate from $0$ to $1$ and simplify to $${a}$.`,
         ],
         formatConstraint: "evaluated-integer",
@@ -119,7 +119,7 @@ export function createIntegrationByPartsGenerator(
       `(${termWithCoeff(k, ePow(upper))}-1)/${den}`,
       `(${termWithCoeff(upper, ePow(upper))}+1)/${den}`,
       `(${termWithCoeff(k, ePow(k))}+1)/${den}`,
-      `${ePow(upper)}/${den}`,
+      `${ePow(upper)}/${upper}`,
       `(${termWithCoeff(k, ePow(upper))}+1)/${k * k}`,
     ];
     const mistakes: MistakePattern[] = [
@@ -130,10 +130,16 @@ export function createIntegrationByPartsGenerator(
           "Used the unshifted power in the denominator after integrating the polynomial factor, instead of the exponent increased by the integration step.",
       },
       {
-        id: "dropped-logarithm-factor",
-        answer: `${ePow(upper)}/${den}`,
+        id: "lower-boundary-sign-flip",
+        answer: `(${termWithCoeff(k, ePow(upper))}-1)/${den}`,
         diagnosis:
-          "Dropped the factor contributed by the logarithm at the upper endpoint when evaluating the boundary product.",
+          "Forgot to distribute the minus sign to the lower-boundary evaluation, flipping the sign of the constant term in the numerator.",
+      },
+      {
+        id: "dropped-subtracted-integral",
+        answer: `${ePow(upper)}/${upper}`,
+        diagnosis:
+          "Kept only the upper-endpoint boundary product and dropped the subtracted power-integral term.",
       },
     ];
     return attachMentor(
