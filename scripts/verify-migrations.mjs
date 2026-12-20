@@ -5,10 +5,10 @@
 // It boots a throwaway PostgreSQL cluster via `embedded-postgres` (a bundled
 // PG binary — no Docker), shims the Supabase-provided objects the migrations
 // depend on (the `auth`/`storage` schemas, `auth.uid()`, the anon/authenticated
-// roles, storage.buckets/objects), then runs 0001 → 0002 → 0003 → 0004 in order.
+// roles, storage.buckets/objects), then runs all SQL migrations in order.
 //
 // It asserts:
-//   * all 17 public tables exist with row-level security ENABLED,
+//   * all 19 public tables exist with row-level security ENABLED,
 //   * content tables expose exactly 1 (read) policy, per-user tables exactly 4,
 //   * the private `work-uploads` bucket exists with public = false,
 //   * storage.objects has 4 owner-scoped policies,
@@ -47,6 +47,8 @@ const PER_USER_TABLES = [
   "uploads",
   "note_blocks",
   "activity_days",
+  "dm_node_mastery",
+  "dm_study_events",
 ];
 const ALL_TABLES = [...CONTENT_TABLES, ...PER_USER_TABLES];
 

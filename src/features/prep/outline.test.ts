@@ -42,13 +42,15 @@ describe("sitting outlines", () => {
         if (choice.length > 12) expect(text, slug).not.toContain(choice);
       }
       for (const attempt of lesson.tryIt) {
-        if (attempt.solution.length <= 24) continue;
+        if (typeof attempt === "string" || !attempt.solution) continue;
+        const { solution } = attempt;
+        if (solution.length <= 24) continue;
         const sharedTemplate = outline.beats.some(
           (beat) =>
-            beat.takeaway.includes(attempt.solution) || attempt.solution.includes(beat.takeaway),
+            beat.takeaway.includes(solution) || solution.includes(beat.takeaway),
         );
         if (sharedTemplate) continue;
-        expect(text, slug).not.toContain(attempt.solution);
+        expect(text, slug).not.toContain(solution);
       }
     }
   });

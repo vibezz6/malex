@@ -117,7 +117,6 @@ function main() {
         .slice(start, end)
         .map((line, i) => `${start + i + 1}: ${line}`)
         .join("\n");
-      const range = `L${start + 1}-L${end}`;
 
       jobs.push({
         job_id: `audit:${target.rel.split("/").pop()}:c${chunkIndex}`,

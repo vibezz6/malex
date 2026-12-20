@@ -17,16 +17,18 @@
 
 ## 3. Key Codebase Map
 - `src/features/deltamu/types.ts` — Core DeltaMu types (`KnowledgeNode`, `GeneratedProblem`, `NodeMastery`, `DeltaMuState`, etc.).
-- `src/features/deltamu/graph.ts` — Knowledge graph (currently 32 nodes across Tiers 1–6; prerequisites, core ideas, formulas, worked examples).
-- `src/features/deltamu/generators.ts` — Algorithmic problem generators for every node.
-- `src/features/deltamu/answerCheck.ts` — Math equivalence & answer grading.
-- `src/features/deltamu/mastery.ts` — Mastery scoring, FSRS + FIRe spaced review scheduling.
-- `src/features/deltamu/diagnostic.ts` & `src/features/deltamu/taskFeed.ts` — Adaptive diagnostic & daily task feed.
-- `src/features/deltamu/SessionPlayer.tsx` — Lesson/drill/review player UI & feedback flow.
-- `src/features/deltamu/KnowledgeMapClient.tsx` — Knowledge map / Personal Math Vault view.
-- `src/features/deltamu/TodayFeedClient.tsx`, `DiagnosticClient.tsx`, `ReviewQueueClient.tsx`, `MathKeypad.tsx`, `MathFormat.ts` — Core DeltaMu views, keypad, and KaTeX formatting.
-- `src/features/stem/*Visual.tsx` — Reusable SVG math diagrams (`CoordinateVisual`, `CircleVisual`, `NumberLine`, `AngleVisual`, `RectangleVisual`, `FractionBar`, `PercentGrid`).
-- `src/app/api/deltamu/` — Cloud sync (`sync`) & scoreboard (`scoreboard`) API routes.
+- `src/features/deltamu/graph.ts` & `wave4Nodes.generated.ts` — Knowledge graph (**90 nodes across Tiers 1–10**, Foundations through Calculus & Linear Algebra; prerequisites, encompassing FIRe weights, core ideas, formulas, worked examples).
+- `src/features/deltamu/generators.ts`, `upperGenerators.ts`, `depthGenerators.ts`, `calcExpansionGenerators.ts`, and `*Ramps.ts` (`foundationsRamps.ts`, `algebraRamps.ts`, `geometryRamps.ts`, `upperRamps.ts`) — Procedural problem generators & Warm-up → Core → Mastery ramps for all 90 nodes.
+- `src/features/deltamu/answerCheck.ts`, `answerFormat.ts`, `stepCheck.ts`, `mathEval.ts` — Symbolic math equivalence, format constraints, and step checking.
+- `src/features/deltamu/mastery.ts`, `unlocks.ts`, `scoreboard.ts`, `storage.ts` — Mastery scoring, FSRS + FIRe spaced review scheduling, unlocks, XP/scoreboard, and local/cloud state persistence.
+- `src/features/deltamu/diagnostic.ts`, `fogOfWar.ts`, `taskFeed.ts`, `mentor.ts`, `mentorEngine.ts`, `copilotEngine.ts` — Adaptive DAG diagnostic, Fog-of-War reveal, daily task feed, mistake-slip repair, and Co-Pilot mentor engine.
+- `src/features/deltamu/SessionPlayer.tsx` & `MathWorkbench.tsx` (`ToolsPad.tsx`, `StepsPad.tsx`, `ScratchpadCanvas.tsx`, `CopilotPad.tsx`, `ReferencePad.tsx`) — Lesson/drill/review/quiz player UI and interactive math workbench.
+- `src/features/deltamu/ConceptLab.tsx`, `ConceptLabShell.tsx`, `FoundationsConceptLabs.tsx`, `ConceptLabsGalleryClient.tsx`, `conceptLabMath.ts` — Interactive Concept Labs and pure math engines.
+- `src/features/deltamu/KnowledgeMapClient.tsx`, `SkillTreeCanvas.tsx`, `UniverseAtlas.tsx`, `FogOfWarReveal.tsx` — Knowledge map / Personal Math Vault & interactive DAG visualizations.
+- `src/features/deltamu/TodayFeedClient.tsx`, `DiagnosticClient.tsx`, `ReviewQueueClient.tsx`, `MentorClient.tsx`, `CharacterClient.tsx`, `MathKeypad.tsx`, `MathFormat.ts` — Core DeltaMu views, keypad, and KaTeX formatting.
+- `src/features/stem/*Visual.tsx` — Reusable SVG math diagrams (`CoordinateVisual`, `CircleVisual`, `NumberLine`, `AngleVisual`, `RectangleVisual`, `FractionBar`, `PercentGrid`, `TriangleVisual`, `CylinderVisual`, etc.).
+- `src/app/api/` — Cloud sync (`deltamu/sync`), scoreboard (`deltamu/scoreboard`), streaming Co-Pilot (`mentor/stream`), telemetry (`telemetry`), and health (`health`) API routes.
+- `scripts/verify-migrations.mjs` & `scripts/colab-factory/` — Embedded-Postgres migration verifier (19 tables) and Colab curriculum/lab factory exporters & verifiers.
 - `e2e/` — Playwright end-to-end specs.
 
 ## 4. Multi-Agent Workflow (GitHub Issues → Branch → PR → Checks → Merge)
