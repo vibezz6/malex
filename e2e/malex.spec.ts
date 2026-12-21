@@ -46,6 +46,16 @@ test.describe("Malex core UI", () => {
     await expect(liveTransferTag).toContainText("Structural Transfer");
     await expect(liveTransferTag).toContainText("Order of Ops");
     await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    await page.goto(
+      "/session/derivatives-power-chain?mode=review&bridge=bridge-exponents-to-power-rule",
+    );
+    const liveBridgeTag = page.getByTestId("session-transfer-tag");
+    await expect(liveBridgeTag).toBeVisible({ timeout: 15_000 });
+    await expect(liveBridgeTag).toHaveAttribute("data-transfer-source", "bridge");
+    await expect(liveBridgeTag).toContainText("Calculus 1 Bridge");
+    await expect(liveBridgeTag).toContainText("Derivatives");
+    await expect(page.locator(".katex-error")).toHaveCount(0);
     expect(pageErrors).toEqual([]);
   });
 

@@ -147,7 +147,48 @@ const DEFAULT_TRANSFER_CATALOG: readonly TransferCatalogItem[] = [
 const TRANSFER_CATALOG = new Map<string, TransferCatalogItem>(
   DEFAULT_TRANSFER_CATALOG.map((item) => [item.nodeId, item]),
 );
-const BRIDGE_CATALOG = new Map<string, CalculusBridgeCatalogItem>();
+const DEFAULT_BRIDGE_CATALOG: readonly CalculusBridgeCatalogItem[] = [
+  {
+    slug: "bridge-exponents-to-power-rule",
+    title: "Exponent Laws → Power Rule",
+    prereqNodeIds: ["integer-exponents", "exponents-roots"],
+    calcNodeId: "derivatives-power-chain",
+  },
+  {
+    slug: "bridge-factoring-to-limits",
+    title: "Factoring & Rationals → 0/0 Limits",
+    prereqNodeIds: ["factoring-quadratics", "rational-radical-expressions"],
+    calcNodeId: "limits-continuity",
+  },
+  {
+    slug: "bridge-composition-to-chain-usub",
+    title: "Composition → Chain Rule & u-Sub",
+    prereqNodeIds: ["function-composition-inverses", "algebra-expressions"],
+    calcNodeId: "u-substitution-integrals",
+  },
+  {
+    slug: "bridge-linear-to-tangent-approx",
+    title: "Slope-Intercept → Tangent Lines",
+    prereqNodeIds: ["slope-intercept", "two-step-equations"],
+    calcNodeId: "derivative-applications",
+  },
+  {
+    slug: "bridge-trig-to-calc-trig",
+    title: "Unit Circle & Identities → Trig Calculus",
+    prereqNodeIds: ["unit-circle-radians", "trig-identities-equations"],
+    calcNodeId: "derivatives-power-chain",
+  },
+  {
+    slug: "bridge-geometry-to-opt-related-rates",
+    title: "Geometry Formulas → Optimization & Related Rates",
+    prereqNodeIds: ["perimeter-area", "circles", "pythagorean-theorem", "similar-triangles"],
+    calcNodeId: "related-rates-optimization",
+  },
+] as const;
+
+const BRIDGE_CATALOG = new Map<string, CalculusBridgeCatalogItem>(
+  DEFAULT_BRIDGE_CATALOG.map((item) => [item.slug, item]),
+);
 
 export function registerTransferCatalog(items: readonly TransferCatalogItem[]): void {
   for (const item of items) TRANSFER_CATALOG.set(item.nodeId, item);
