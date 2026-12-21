@@ -201,6 +201,7 @@ test.describe("Malex core UI", () => {
     await expect(page.getByLabel("Fluency pace status")).toBeVisible();
     const synthesisTag = page.getByTestId("sentinel-synthesis-tag");
     await expect(synthesisTag).toBeVisible();
+    await expect(synthesisTag).toHaveAttribute("data-synthesis-source", "synthesis");
     await expect(synthesisTag).toContainText("Cross-Concept Synthesis");
     await expect(synthesisTag).toContainText("Order of Ops");
     await expect(synthesisTag).toContainText("Factors & GCF/LCM");
@@ -211,6 +212,16 @@ test.describe("Malex core UI", () => {
     await expect(blitzBtn).toBeVisible();
     await blitzBtn.click();
     await expect(page.getByLabel("Blitz time remaining")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Open Co-Pilot" })).toHaveCount(0);
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    // Open Tier IX Calculus 1 Sentinel Boss checkpoint and verify live synthesis source
+    await page.goto("/session/quiz?tier=9&boss=1");
+    const t9Tag = page.getByTestId("sentinel-synthesis-tag");
+    await expect(t9Tag).toBeVisible({ timeout: 15_000 });
+    await expect(t9Tag).toHaveAttribute("data-synthesis-source", "synthesis");
+    await expect(t9Tag).toContainText("Cross-Concept Synthesis");
+    await expect(t9Tag).toContainText("Derivatives");
     await expect(page.getByRole("button", { name: "Open Co-Pilot" })).toHaveCount(0);
     await expect(page.locator(".katex-error")).toHaveCount(0);
     expect(pageErrors).toEqual([]);
