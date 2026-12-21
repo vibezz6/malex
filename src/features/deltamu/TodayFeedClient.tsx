@@ -9,7 +9,11 @@ import { getNextReadySentinel, SENTINEL_BOSS_SEGMENTS, SENTINEL_CREST_XP } from 
 import { getFrontierNodes, getNode, KNOWLEDGE_GRAPH } from "./graph";
 import { pickFrontierLabMissionTarget } from "./labMissionRegistry";
 import { computeMasterySpine } from "./masterySpine";
-import { getCalculusBridgesForNode, getTransferCatalogForNode } from "./transferRegistry";
+import {
+  computeTransferBridgeSummary,
+  getCalculusBridgesForNode,
+  getTransferCatalogForNode,
+} from "./transferRegistry";
 import { getTierUnlockSummary } from "./unlocks";
 import { activeMistakeSlips } from "./storage";
 import { buildComebackPlan, buildTaskFeed, getDailyStats, summarizeDailyQueue } from "./taskFeed";
@@ -247,6 +251,23 @@ export function TodayFeedClient() {
     heroNode && state.mastery[heroNode.id]?.status === "mastered"
       ? getTransferCatalogForNode(heroNode.id)
       : null;
+  const transferSummary = computeTransferBridgeSummary(state);
+  const depthChipTarget =
+    transferSummary.masteredTransferHubs > 0 && transferSummary.recommendedTransfer
+      ? {
+          kicker: "Transfer",
+          label: transferSummary.recommendedTransfer.shortTitle,
+          href: transferSummary.recommendedTransfer.href,
+          cta: "Drill →",
+        }
+      : transferSummary.recommendedBridge
+        ? {
+            kicker: "Calc I Bridge",
+            label: transferSummary.recommendedBridge.title,
+            href: transferSummary.recommendedBridge.href,
+            cta: "Try →",
+          }
+        : null;
   const primaryLabCandidates = heroNode ? [heroNode, ...frontier] : frontier;
   const unlockedLabFallbacks = KNOWLEDGE_GRAPH.filter(
     (node) => getTierUnlockSummary(node.tier, state.mastery).isTierReached,
@@ -306,6 +327,7 @@ export function TodayFeedClient() {
               <Link
                 href={`/session/${heroCalculusBridge.calcNodeId}?mode=review&bridge=${encodeURIComponent(heroCalculusBridge.slug)}`}
                 data-testid="today-calculus-bridge-link"
+                title={heroCalculusBridge.title}
                 className="shrink-0 font-mono text-[11px] font-medium text-[var(--accent-text)] underline-offset-4 hover:underline"
               >
                 Try Bridge →
@@ -441,6 +463,32 @@ export function TodayFeedClient() {
             </span>
             <span className="font-medium text-[var(--accent-text)] group-hover:underline">
               Open →
+            </span>
+          </span>
+        </Link>
+      ) : null}
+
+      {depthChipTarget ? (
+        <Link
+          href={depthChipTarget.href}
+          data-testid="today-transfer-bridge-chip"
+          aria-label={`${depthChipTarget.kicker}: ${depthChipTarget.label}`}
+          className="group flex min-h-11 min-w-0 items-center justify-between gap-3 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2.5 text-xs transition-colors hover:border-[var(--accent)]/50 hover:bg-[var(--surface-2)]/60"
+        >
+          <span className="flex min-w-0 items-center gap-2">
+            <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--accent-text)]">
+              {depthChipTarget.kicker}
+            </span>
+            <span className="min-w-0 truncate font-medium text-[var(--ink)]">
+              {depthChipTarget.label}
+            </span>
+          </span>
+          <span className="flex shrink-0 items-center gap-2.5">
+            <span className="tabular hidden font-mono text-[11px] text-[var(--muted)] sm:inline">
+              {transferSummary.totalTransferHubs} Hubs · {transferSummary.totalBridges} Bridges
+            </span>
+            <span className="font-medium text-[var(--accent-text)] group-hover:underline">
+              {depthChipTarget.cta}
             </span>
           </span>
         </Link>
