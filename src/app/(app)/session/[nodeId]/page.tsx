@@ -11,6 +11,8 @@ interface SessionPageProps {
     tier?: string | string[];
     comeback?: string;
     boss?: string;
+    transfer?: string;
+    bridge?: string;
   }>;
 }
 
@@ -49,7 +51,7 @@ export default async function SessionPage({
   searchParams,
 }: SessionPageProps) {
   const { nodeId } = await params;
-  const { mode, tier, comeback, boss } = await searchParams;
+  const { mode, tier, comeback, boss, transfer, bridge } = await searchParams;
 
   if (nodeId === "quiz") {
     const parsedTier = parseQuizTier(tier);
@@ -70,10 +72,13 @@ export default async function SessionPage({
     return <SessionPlayer mode="slips" />;
   }
 
+  const bridgeSlug = typeof bridge === "string" && bridge.trim() ? bridge.trim() : undefined;
   return (
     <SessionPlayer
       mode={mode === "review" ? "review" : "lesson"}
       nodeId={nodeId}
+      transfer={transfer === "1"}
+      bridgeSlug={bridgeSlug}
     />
   );
 }

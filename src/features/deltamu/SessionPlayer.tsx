@@ -56,6 +56,8 @@ import {
 import { TierSingularity } from "./CommandVisuals";
 import { computeOperativeProfile } from "./operative";
 import { generateSentinelBossProblem } from "./sentinelExam";
+import { generateTransferOrBridgeProblem } from "./transferExam";
+import type { TransferTagInfo } from "./transferRegistry";
 import {
   awardSentinelCrest,
   computeFluencyPace,
@@ -119,6 +121,8 @@ interface SessionPlayerProps {
   tier?: number;
   comeback?: boolean;
   boss?: boolean;
+  transfer?: boolean;
+  bridgeSlug?: string;
 }
 
 interface FeedbackState {
@@ -589,7 +593,7 @@ function QuizDiagnosticBreakdown({
   );
 }
 
-export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = false }: SessionPlayerProps) {
+export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = false, transfer = false, bridgeSlug }: SessionPlayerProps) {
   const { state, ready, commitState } = useDeltaMuState();
   const {
     open: scratchpadOpen,
@@ -749,9 +753,10 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
     problem: GeneratedProblem;
     synthesizedSkills: SynthesizedSkillTag[];
     synthesisSource: "synthesis" | "fallback" | null;
+    transferTag: TransferTagInfo | null;
   }>(() => {
     if (!activeNodeId) {
-      return { problem: EMPTY_PROBLEM, synthesizedSkills: [], synthesisSource: null };
+      return { problem: EMPTY_PROBLEM, synthesizedSkills: [], synthesisSource: null, transferTag: null };
     }
     const problemSeed = drillProblemSeed(seedBase, activeNodeId, questionIndex);
     if (isBoss && quizTier && activeBossSlot) {
@@ -764,6 +769,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
         problem: bossResult.problem,
         synthesizedSkills: bossResult.synthesizedSkills,
         synthesisSource: bossResult.source,
+        transferTag: null,
       };
     }
     const opensForcedPattern =
@@ -776,15 +782,33 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
       pinnedPatternId ??
       (isSlips ? activeSlipTarget?.problemPatternId : undefined) ??
       (opensForcedPattern ? FORCED_OPENER_PATTERN[activeNodeId] : undefined);
+    if (transfer || bridgeSlug) {
+      const transferResult = generateTransferOrBridgeProblem({
+        nodeId: activeNodeId,
+        seed: problemSeed,
+        difficulty: questionDifficulty,
+        patternId,
+        transfer,
+        bridgeSlug,
+      });
+      return {
+        problem: transferResult.problem,
+        synthesizedSkills: [],
+        synthesisSource: null,
+        transferTag: transferResult.tag,
+      };
+    }
     return {
       problem: generateProblem(activeNodeId, problemSeed, questionDifficulty, patternId),
       synthesizedSkills: [],
       synthesisSource: null,
+      transferTag: null,
     };
   }, [
     activeBossSlot,
     activeNodeId,
     activeSlipTarget?.problemPatternId,
+    bridgeSlug,
     isBoss,
     isInterleaved,
     isQuiz,
@@ -795,10 +819,12 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
     questionIndex,
     quizTier,
     seedBase,
+    transfer,
   ]);
   const baseProblem = problemBundle.problem;
   const synthesizedSkills = problemBundle.synthesizedSkills;
   const synthesisSource = problemBundle.synthesisSource;
+  const transferTag = problemBundle.transferTag;
   const problem = twin ?? baseProblem;
   const formatCue = describeExpectedFormat(problem);
   const keypadMode = keypadModeForProblem(activeNode?.tier, problem);
@@ -2420,6 +2446,19 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
             >
               Hide
             </button>
+          </div>
+        ) : null}
+
+        {!isBoss && transferTag ? (
+          <div
+            data-testid="session-transfer-tag"
+            data-transfer-source={transferTag.source}
+            className="mt-5 flex flex-wrap items-center justify-center gap-1.5 text-[11px]"
+          >
+            <span className="inline-flex items-center rounded-full border border-[color-mix(in_srgb,var(--accent)_35%,var(--hairline))] bg-[var(--surface-2)] px-2.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-[var(--accent-text)]">
+              {transferTag.label}
+            </span>
+            <span className="text-[var(--muted)]">{transferTag.detail}</span>
           </div>
         ) : null}
 
