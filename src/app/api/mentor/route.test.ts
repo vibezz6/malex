@@ -1,29 +1,61 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { resetCopilotRateLimitForTests } from "@/features/deltamu/copilotEngine";
 import { MENTOR_QUESTION_MAX } from "@/features/deltamu/mentorEngine";
 
-const originalKey = process.env.AI_GATEWAY_API_KEY;
+const { generateTextMock, createGatewayMock, mockGatewayModelFactory, metricMock } = vi.hoisted(
+  () => {
+    const modelFactory = vi.fn((modelId: string) => ({ __mockGatewayModel: modelId }));
+    return {
+      generateTextMock: vi.fn(),
+      createGatewayMock: vi.fn(() => modelFactory),
+      mockGatewayModelFactory: modelFactory,
+      metricMock: vi.fn(),
+    };
+  },
+);
 
-function post(body: unknown) {
-  return import("./route").then(({ POST }) =>
-    POST(
-      new Request("http://127.0.0.1/api/mentor", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      }),
-    ),
+vi.mock("ai", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("ai")>();
+  return {
+    ...actual,
+    generateText: generateTextMock,
+    createGateway: createGatewayMock,
+  };
+});
+
+vi.mock("@vercel/functions", () => ({
+  metric: metricMock,
+}));
+
+import { POST } from "./route";
+
+function post(body: unknown, headers: Record<string, string> = {}) {
+  return POST(
+    new Request("http://127.0.0.1/api/mentor", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-forwarded-for": "10.1.0.1",
+        ...headers,
+      },
+      body: JSON.stringify(body),
+    }),
   );
 }
 
 beforeEach(() => {
-  delete process.env.AI_GATEWAY_API_KEY;
-  vi.unstubAllGlobals();
+  resetCopilotRateLimitForTests();
+  generateTextMock.mockReset();
+  createGatewayMock.mockClear();
+  mockGatewayModelFactory.mockClear();
+  metricMock.mockClear();
+  vi.stubEnv("AI_GATEWAY_API_KEY", "");
+  vi.stubEnv("VERCEL_OIDC_TOKEN", "");
+  vi.stubEnv("AI_GATEWAY_MODEL", "");
 });
 
 afterEach(() => {
-  if (originalKey === undefined) delete process.env.AI_GATEWAY_API_KEY;
-  else process.env.AI_GATEWAY_API_KEY = originalKey;
-  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 describe("POST /api/mentor", () => {
@@ -35,17 +67,22 @@ describe("POST /api/mentor", () => {
     const blank = await post({ question: "   " });
     expect(blank.status).toBe(400);
 
-    const { POST } = await import("./route");
     const broken = await POST(
       new Request("http://127.0.0.1/api/mentor", {
         method: "POST",
+        headers: { "x-forwarded-for": "10.1.0.2" },
         body: "not-json",
       }),
     );
     expect(broken.status).toBe(400);
+    expect(metricMock).toHaveBeenCalledWith(
+      "mentor.requests",
+      1,
+      expect.objectContaining({ mode: "rejected", outcome: "bad_request" }),
+    );
   });
 
-  it("answers from the graph and caps a long question", async () => {
+  it("answers from the graph and caps a long question in offline deterministic mode", async () => {
     const response = await post({
       question: `Explain place value ${"extra ".repeat(400)}`,
     });
@@ -55,50 +92,73 @@ describe("POST /api/mentor", () => {
     expect(body.mode).toBe("deterministic");
     expect(body.citedNodes[0]?.id).toBe("place-value");
     expect(body.reply.includes("$")).toBe(false);
+    expect(generateTextMock).not.toHaveBeenCalled();
     expect(`Explain place value ${"extra ".repeat(400)}`.trim().length).toBeGreaterThan(
       MENTOR_QUESTION_MAX,
     );
+    expect(metricMock).toHaveBeenCalledWith(
+      "mentor.requests",
+      1,
+      expect.objectContaining({ mode: "deterministic", outcome: "success" }),
+    );
   });
 
-  it("falls back to the deterministic reply when the gateway fails", async () => {
-    process.env.AI_GATEWAY_API_KEY = "test-key";
-    const fetchMock = vi.fn().mockRejectedValue(new Error("offline"));
-    vi.stubGlobal("fetch", fetchMock);
+  it("falls back to the deterministic reply when AI SDK generateText fails", async () => {
+    vi.stubEnv("AI_GATEWAY_API_KEY", "test-key");
+    generateTextMock.mockRejectedValue(new Error("offline"));
 
     const response = await post({ question: "Explain place value" });
     expect(response.status).toBe(200);
     const body = await response.json();
     expect(body.mode).toBe("deterministic");
     expect(body.citedNodes[0]?.id).toBe("place-value");
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
-    expect(init.signal).toBeInstanceOf(AbortSignal);
+    expect(generateTextMock).toHaveBeenCalledTimes(1);
+    const callArg = generateTextMock.mock.calls[0]?.[0] as { abortSignal?: unknown };
+    expect(callArg.abortSignal).toBeInstanceOf(AbortSignal);
+    expect(metricMock).toHaveBeenCalledWith(
+      "mentor.requests",
+      1,
+      expect.objectContaining({ mode: "deterministic", outcome: "fallback" }),
+    );
   });
 
-  it("accepts balanced TeX gateway rewrites and rejects unbalanced stray dollars", async () => {
-    process.env.AI_GATEWAY_API_KEY = "test-key";
-    const fetchMock = vi
-      .fn()
+  it("uses AI SDK v7 generateText with OIDC or API key and rejects unbalanced stray dollars", async () => {
+    generateTextMock
       .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({
-          choices: [{ message: { content: "Place value scales by $10$ each column." } }],
-        }),
+        text: "Place value scales by $10$ each column.",
       })
       .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({
-          choices: [{ message: { content: "Broken $10 unbalanced" } }],
-        }),
+        text: "Broken $10 unbalanced",
       });
-    vi.stubGlobal("fetch", fetchMock);
 
-    const enhanced = await (await post({ question: "Explain place value" })).json();
+    const enhanced = await (
+      await post({ question: "Explain place value" }, { "x-vercel-oidc-token": "oidc-mentor-jwt" })
+    ).json();
     expect(enhanced.mode).toBe("gateway");
     expect(enhanced.reply).toBe("Place value scales by $10$ each column.");
     expect(enhanced.citedNodes[0]?.id).toBe("place-value");
+    expect(createGatewayMock).toHaveBeenCalledWith({
+      apiKey: "oidc-mentor-jwt",
+      headers: {
+        "ai-gateway-auth-method": "oidc",
+        "x-vercel-oidc-token": "oidc-mentor-jwt",
+      },
+    });
+    expect(mockGatewayModelFactory).toHaveBeenCalledWith("anthropic/claude-haiku-4.5");
+    expect(generateTextMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        providerOptions: {
+          gateway: {
+            models: ["google/gemini-2.5-flash"],
+            caching: "auto",
+          },
+        },
+      }),
+    );
 
-    const rejected = await (await post({ question: "Explain place value" })).json();
+    const rejected = await (
+      await post({ question: "Explain place value" }, { "x-vercel-oidc-token": "oidc-mentor-jwt" })
+    ).json();
     expect(rejected.mode).toBe("deterministic");
     expect(rejected.reply.includes("$")).toBe(false);
   });
@@ -123,13 +183,33 @@ describe("POST /api/mentor", () => {
       expect(step.includes("$")).toBe(false);
     }
 
-    const ignored = await (await post({
-      question: "Explain place value",
-      mentorMode: "freeform",
-      pinnedNodeId: "not-a-node",
-    })).json();
+    const ignored = await (
+      await post({
+        question: "Explain place value",
+        mentorMode: "freeform",
+        pinnedNodeId: "not-a-node",
+      })
+    ).json();
     expect(ignored.citedNodes[0]?.id).toBe("place-value");
     expect(ignored.mentorMode).toBeUndefined();
     expect(ignored.reply.includes("$")).toBe(false);
+  });
+
+  it("rate limits excessive mentor requests per IP with 429 and Retry-After", async () => {
+    for (let i = 0; i < 20; i += 1) {
+      const ok = await post({ question: "Explain place value" }, { "x-forwarded-for": "10.1.0.99" });
+      expect(ok.status).toBe(200);
+    }
+    const blocked = await post(
+      { question: "Explain place value" },
+      { "x-forwarded-for": "10.1.0.99" },
+    );
+    expect(blocked.status).toBe(429);
+    expect(Number(blocked.headers.get("Retry-After"))).toBeGreaterThan(0);
+    expect(metricMock).toHaveBeenCalledWith(
+      "mentor.requests",
+      1,
+      expect.objectContaining({ mode: "rejected", outcome: "rate_limited" }),
+    );
   });
 });

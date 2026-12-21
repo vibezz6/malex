@@ -1,4 +1,12 @@
+import { metric } from "@vercel/functions";
+import { generateText } from "ai";
 import { NextResponse } from "next/server";
+import { checkCopilotRateLimit } from "@/features/deltamu/copilotEngine";
+import {
+  clientKeyFromRequest,
+  FALLBACK_MODELS,
+  resolveMalexGatewayModel,
+} from "@/features/deltamu/copilotTools";
 import {
   answerMentorQuery,
   MENTOR_QUESTION_MAX,
@@ -11,7 +19,6 @@ import { parseDeltaMuBackupJson } from "@/features/deltamu/storage";
 import type { DeltaMuState } from "@/features/deltamu/types";
 
 export const dynamic = "force-dynamic";
-const GATEWAY_URL = "https://ai-gateway.vercel.sh/v1/chat/completions";
 const GATEWAY_TIMEOUT_MS = 6000;
 
 type MentorResponse = Omit<MentorQueryResult, "mode"> & {
@@ -21,24 +28,6 @@ type MentorResponse = Omit<MentorQueryResult, "mode"> & {
 function readState(value: unknown): DeltaMuState {
   const parsed = parseDeltaMuBackupJson(value);
   return parsed ?? createInitialState();
-}
-
-function readGatewayText(payload: unknown): string | null {
-  if (!payload || typeof payload !== "object") return null;
-  const choices = (payload as { choices?: unknown }).choices;
-  if (!Array.isArray(choices) || !choices[0] || typeof choices[0] !== "object") return null;
-  const content = (choices[0] as { message?: { content?: unknown } }).message?.content;
-  if (typeof content === "string") return content.trim();
-  if (!Array.isArray(content)) return null;
-  const text = content
-    .map((part) => {
-      if (!part || typeof part !== "object" || !("text" in part)) return "";
-      const value = (part as { text?: unknown }).text;
-      return typeof value === "string" ? value : "";
-    })
-    .join("")
-    .trim();
-  return text || null;
 }
 
 function safeEnhancement(text: string): string | null {
@@ -69,67 +58,94 @@ function gatewaySystemPrompt(mentorMode?: MentorStyleMode): string {
 }
 
 async function maybeEnhance(
+  request: Request,
   result: MentorQueryResult,
   question: string,
   mentorMode?: MentorStyleMode,
-): Promise<MentorResponse> {
-  const key = process.env.AI_GATEWAY_API_KEY;
-  if (!key) return result;
+): Promise<{ response: MentorResponse; fallback: boolean }> {
+  const gatewayTarget = resolveMalexGatewayModel(request);
+  if (!gatewayTarget.configured) {
+    return { response: result, fallback: false };
+  }
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), GATEWAY_TIMEOUT_MS);
   try {
-    const response = await fetch(GATEWAY_URL, {
-      method: "POST",
-      signal: controller.signal,
-      headers: {
-        Authorization: `Bearer ${key}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "openai/gpt-4o-mini",
-        messages: [
-          {
-            role: "system",
-            content: gatewaySystemPrompt(mentorMode),
-          },
-          {
-            role: "user",
-            content: JSON.stringify({
-              question,
-              mentorMode: mentorMode ?? "default",
-              reply: result.reply,
-              citedNodes: result.citedNodes,
-            }),
-          },
-        ],
+    const generated = await generateText({
+      model: gatewayTarget.model,
+      system: gatewaySystemPrompt(mentorMode),
+      prompt: JSON.stringify({
+        question,
+        mentorMode: mentorMode ?? "default",
+        reply: result.reply,
+        citedNodes: result.citedNodes,
       }),
+      maxOutputTokens: 240,
+      maxRetries: 1,
+      abortSignal: controller.signal,
+      providerOptions: {
+        gateway: {
+          models: FALLBACK_MODELS,
+          caching: "auto",
+        },
+      },
     });
-    if (!response.ok) return result;
-    const reply = safeEnhancement(readGatewayText(await response.json()) ?? "");
-    if (!reply) return result;
-    return { ...result, reply, mode: "gateway" };
+
+    const reply = safeEnhancement(generated.text ?? "");
+    if (!reply) {
+      return { response: result, fallback: true };
+    }
+    return { response: { ...result, reply, mode: "gateway" }, fallback: false };
   } catch {
-    return result;
+    return { response: result, fallback: true };
   } finally {
     clearTimeout(timer);
   }
 }
 
 export async function POST(request: Request) {
+  const startedAt = performance.now();
+  const rate = checkCopilotRateLimit(clientKeyFromRequest(request, "mentor"));
+  if (!rate.allowed) {
+    metric("mentor.requests", 1, { mode: "rejected", outcome: "rate_limited", style: "unknown" });
+    metric("mentor.duration_ms", Math.round(performance.now() - startedAt), {
+      mode: "rejected",
+      outcome: "rate_limited",
+    });
+    return NextResponse.json(
+      { ok: false, error: "Too many mentor requests. Pause a moment and try again." },
+      { status: 429, headers: { "Retry-After": String(rate.retryAfterSec) } },
+    );
+  }
+
   let body: unknown;
   try {
     body = await request.json();
   } catch {
+    metric("mentor.requests", 1, { mode: "rejected", outcome: "bad_request", style: "unknown" });
+    metric("mentor.duration_ms", Math.round(performance.now() - startedAt), {
+      mode: "rejected",
+      outcome: "bad_request",
+    });
     return NextResponse.json({ ok: false, error: "Expected a JSON body." }, { status: 400 });
   }
 
   if (!body || typeof body !== "object" || Array.isArray(body)) {
+    metric("mentor.requests", 1, { mode: "rejected", outcome: "bad_request", style: "unknown" });
+    metric("mentor.duration_ms", Math.round(performance.now() - startedAt), {
+      mode: "rejected",
+      outcome: "bad_request",
+    });
     return NextResponse.json({ ok: false, error: "Expected a JSON body." }, { status: 400 });
   }
 
   const rawQuestion = (body as { question?: unknown }).question;
   if (typeof rawQuestion !== "string" || rawQuestion.trim().length === 0) {
+    metric("mentor.requests", 1, { mode: "rejected", outcome: "bad_request", style: "unknown" });
+    metric("mentor.duration_ms", Math.round(performance.now() - startedAt), {
+      mode: "rejected",
+      outcome: "bad_request",
+    });
     return NextResponse.json({ ok: false, error: "Question is required." }, { status: 400 });
   }
 
@@ -139,6 +155,22 @@ export async function POST(request: Request) {
   const mentorMode = parseMentorMode(record.mentorMode);
   const pinnedNodeId = typeof record.pinnedNodeId === "string" ? record.pinnedNodeId : undefined;
   const deterministic = answerMentorQuery({ question, state, mentorMode, pinnedNodeId });
-  const result = await maybeEnhance(deterministic, question, mentorMode);
+  const { response: result, fallback } = await maybeEnhance(
+    request,
+    deterministic,
+    question,
+    mentorMode,
+  );
+  const outcome = fallback ? "fallback" : "success";
+  metric("mentor.requests", 1, {
+    mode: result.mode,
+    outcome,
+    style: mentorMode ?? "default",
+  });
+  metric("mentor.duration_ms", Math.round(performance.now() - startedAt), {
+    mode: result.mode,
+    outcome,
+  });
+
   return NextResponse.json({ ok: true, ...result });
 }

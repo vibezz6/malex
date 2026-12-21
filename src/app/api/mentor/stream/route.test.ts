@@ -1,14 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { resetCopilotRateLimitForTests } from "@/features/deltamu/copilotEngine";
+import {
+  extractCopilotDirectives,
+  resetCopilotRateLimitForTests,
+} from "@/features/deltamu/copilotEngine";
 
-const { streamTextMock, createGatewayMock, mockGatewayModelFactory } = vi.hoisted(() => {
-  const modelFactory = vi.fn((modelId: string) => ({ __mockGatewayModel: modelId }));
-  return {
-    streamTextMock: vi.fn(),
-    createGatewayMock: vi.fn(() => modelFactory),
-    mockGatewayModelFactory: modelFactory,
-  };
-});
+const { streamTextMock, createGatewayMock, mockGatewayModelFactory, metricMock } = vi.hoisted(
+  () => {
+    const modelFactory = vi.fn((modelId: string) => ({ __mockGatewayModel: modelId }));
+    return {
+      streamTextMock: vi.fn(),
+      createGatewayMock: vi.fn(() => modelFactory),
+      mockGatewayModelFactory: modelFactory,
+      metricMock: vi.fn(),
+    };
+  },
+);
 
 vi.mock("ai", async (importOriginal) => {
   const actual = await importOriginal<typeof import("ai")>();
@@ -18,6 +24,10 @@ vi.mock("ai", async (importOriginal) => {
     createGateway: createGatewayMock,
   };
 });
+
+vi.mock("@vercel/functions", () => ({
+  metric: metricMock,
+}));
 
 import { POST } from "./route";
 
@@ -46,9 +56,9 @@ function makeRequest(headers: Record<string, string> = {}, body: unknown = BASE_
 }
 
 function makePartStream(
-  parts: Array<{ type: string; text?: string; error?: unknown }>,
+  parts: Array<{ type: string; text?: string; error?: unknown; output?: unknown }>,
   failAfterEmit?: Error,
-): ReadableStream<{ type: string; text?: string; error?: unknown }> {
+): ReadableStream<{ type: string; text?: string; error?: unknown; output?: unknown }> {
   let idx = 0;
   return new ReadableStream({
     pull(controller) {
@@ -72,6 +82,7 @@ describe("POST /api/mentor/stream", () => {
     streamTextMock.mockReset();
     createGatewayMock.mockClear();
     mockGatewayModelFactory.mockClear();
+    metricMock.mockClear();
     vi.stubEnv("AI_GATEWAY_API_KEY", "");
     vi.stubEnv("VERCEL_OIDC_TOKEN", "");
     vi.stubEnv("AI_GATEWAY_MODEL", "");
@@ -263,5 +274,91 @@ describe("POST /api/mentor/stream", () => {
     const limited = await POST(makeRateReq());
     expect(limited.status).toBe(429);
     expect(Number(limited.headers.get("Retry-After"))).toBeGreaterThan(0);
+  });
+
+  it("passes AI SDK v7 tools + StepsPad/weakPrerequisites context, appends directives frame, and emits custom metrics", async () => {
+    streamTextMock.mockReturnValue({
+      stream: makePartStream([
+        { type: "start" },
+        {
+          type: "tool-result",
+          output: {
+            ok: true,
+            directive: {
+              kind: "open-concept-lab",
+              nodeId: "two-step-equations",
+              title: "Two-Step Equations",
+              href: "/labs?lab=two-step-equations",
+              reason: "Tilt the balance scale to see why undoing -7 first keeps both sides level.",
+            },
+          },
+        },
+        {
+          type: "tool-result",
+          output: {
+            ok: true,
+            directive: {
+              kind: "propose-codex-pin",
+              note: "Undo addition/subtraction before dividing by the variable's coefficient.",
+            },
+          },
+        },
+        { type: "text-delta", text: "Add $7$ to both sides first so $3x$ stands alone." },
+        { type: "finish" },
+      ]),
+    });
+
+    const res = await POST(
+      makeRequest(
+        { "x-vercel-oidc-token": "oidc-tool-jwt", "x-forwarded-for": "10.0.0.77" },
+        {
+          ...BASE_BODY,
+          stepsPadRows: ["3x - 7 = 14", "3x = 7"],
+          weakPrerequisites: [{ id: "one-step-equations", title: "One-Step Equations" }],
+        },
+      ),
+    );
+    expect(res.status).toBe(200);
+    expect(res.headers.get("X-Malex-Copilot-Mode")).toBe("gateway");
+
+    const callArg = streamTextMock.mock.calls[0]?.[0] as {
+      prompt?: string;
+      tools?: Record<string, unknown>;
+      stopWhen?: unknown;
+    };
+    expect(callArg.prompt).toContain("Learner StepsPad work: 3x - 7 = 14 -> 3x = 7");
+    expect(callArg.prompt).toContain("Shaky prerequisites: One-Step Equations (one-step-equations)");
+    expect(Object.keys(callArg.tools ?? {}).sort()).toEqual([
+      "highlightPrerequisite",
+      "openConceptLab",
+      "proposeCodexPin",
+    ]);
+    expect(typeof callArg.stopWhen).toBe("function");
+
+    const raw = await res.text();
+    const { cleanText, directives } = extractCopilotDirectives(raw);
+    expect(cleanText).toBe("Add $7$ to both sides first so $3x$ stands alone.");
+    expect(directives).toHaveLength(2);
+    expect(directives[0]).toMatchObject({
+      kind: "open-concept-lab",
+      nodeId: "two-step-equations",
+      href: "/labs?lab=two-step-equations",
+    });
+    expect(directives[1]).toMatchObject({
+      kind: "propose-codex-pin",
+      note: "Undo addition/subtraction before dividing by the variable's coefficient.",
+    });
+
+    expect(metricMock).toHaveBeenCalledWith("copilot.tool_calls", 2, { outcome: "success" });
+    expect(metricMock).toHaveBeenCalledWith("copilot.requests", 1, {
+      mode: "gateway",
+      outcome: "success",
+      hint_tier: "2",
+    });
+    expect(metricMock).toHaveBeenCalledWith(
+      "copilot.duration_ms",
+      expect.any(Number),
+      { mode: "gateway", outcome: "success" },
+    );
   });
 });

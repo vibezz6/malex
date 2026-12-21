@@ -18,9 +18,11 @@ const accentControlClass =
 export function StepsPad({
   active,
   onUseAnswer,
+  onRowsChange,
 }: {
   active: boolean;
   onUseAnswer?: (value: string) => void;
+  onRowsChange?: (nonEmptyRows: string[]) => void;
 }) {
   const seq = useRef(1);
   const activeRef = useRef(active);
@@ -32,6 +34,12 @@ export function StepsPad({
   useEffect(() => {
     activeRef.current = active;
   }, [active]);
+
+  useEffect(() => {
+    if (!onRowsChange) return;
+    const filled = rows.map((r) => r.text.trim()).filter(Boolean).slice(0, 8);
+    onRowsChange(filled);
+  }, [rows, onRowsChange]);
 
   useEffect(() => {
     const id = pendingFocus.current;
