@@ -127,7 +127,26 @@ export interface CalculusBridgeCatalogItem {
  * Pure metadata lookup for UI surfaces (`/map`, `/today`) that must NEVER import
  * `./generators`. Checks both live registered generators and static catalog metadata.
  */
-const TRANSFER_CATALOG = new Map<string, TransferCatalogItem>();
+const DEFAULT_TRANSFER_CATALOG: readonly TransferCatalogItem[] = [
+  { nodeId: "order-of-ops", slug: "order-of-ops-transfer", title: "Order of Operations Reverse-Transfer" },
+  { nodeId: "fraction-add-sub", slug: "fraction-add-sub-transfer", title: "Fraction Addition & Subtraction Reverse-Transfer" },
+  { nodeId: "signed-arithmetic", slug: "signed-arithmetic-transfer", title: "Signed Arithmetic Reverse-Transfer" },
+  { nodeId: "percent-change", slug: "percent-change-transfer", title: "Percent Change Reverse-Transfer" },
+  { nodeId: "integer-exponents", slug: "integer-exponents-transfer", title: "Exponent Rules Reverse-Transfer" },
+  { nodeId: "like-terms-distributive", slug: "like-terms-distributive-transfer", title: "Like Terms & Distributive Reverse-Transfer" },
+  { nodeId: "slope-intercept", slug: "slope-intercept-transfer", title: "Slope-Intercept Reverse-Transfer" },
+  { nodeId: "linear-systems", slug: "linear-systems-transfer", title: "Linear Systems Structural Transfer" },
+  { nodeId: "factoring-quadratics", slug: "factoring-quadratics-transfer", title: "Factoring Quadratics Reverse-Transfer" },
+  { nodeId: "right-triangle-trig", slug: "right-triangle-trig-transfer", title: "Right-Triangle Trig Reverse-Transfer" },
+  { nodeId: "quadratic-formula", slug: "quadratic-formula-transfer", title: "Discriminant & Quadratic Formula Reverse-Transfer" },
+  { nodeId: "exponentials-logarithms", slug: "exp-log-transfer", title: "Exponentials & Logarithms Reverse-Transfer" },
+  { nodeId: "unit-circle-radians", slug: "unit-circle-transfer", title: "Unit Circle & Radians Reverse-Transfer" },
+  { nodeId: "function-composition-inverses", slug: "composition-inverses-transfer", title: "Composition & Inverses Reverse-Transfer" },
+] as const;
+
+const TRANSFER_CATALOG = new Map<string, TransferCatalogItem>(
+  DEFAULT_TRANSFER_CATALOG.map((item) => [item.nodeId, item]),
+);
 const BRIDGE_CATALOG = new Map<string, CalculusBridgeCatalogItem>();
 
 export function registerTransferCatalog(items: readonly TransferCatalogItem[]): void {

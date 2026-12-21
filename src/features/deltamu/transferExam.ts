@@ -4,11 +4,18 @@ import {
   resolveTransferOrBridgeProblem,
   type TransferProblemResult,
 } from "./transferRegistry";
+import { registerWave8TransferPacks } from "./wave8Transfer";
+
+// Register all 14 Wave 8A Reverse-Transfer & Conceptual Mastery hubs strictly inside
+// `transferExam.ts` (never `transferRegistry.ts`) so `/map`, `/character`, and `/today`
+// stay free of heavy generator bundles.
+registerWave8TransferPacks();
+
+export { registerWave8TransferPacks };
 
 /**
  * Generates a Reverse-Transfer (Wave 8A) or Foundations → Calculus 1 Bridge (Wave 8B)
  * problem when registered, gracefully falling back to the node's core generator otherwise.
- * Isolated from `transferRegistry.ts` so `/map`, `/character`, and `/today` stay bundle-lean.
  */
 export function generateTransferOrBridgeProblem({
   nodeId,
