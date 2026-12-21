@@ -146,12 +146,12 @@ describe("Wave 8A — 14 Reverse-Transfer & Conceptual Mastery Hubs (1,400-probl
     }
 
     const fallback = generateTransferOrBridgeProblem({
-      nodeId: "place-value",
+      nodeId: "eigenvalues-transformations",
       seed: 777,
       difficulty: 2,
       transfer: true,
     });
     expect(fallback.tag.source).toBe("fallback");
-    expect(fallback.problem.nodeId).toBe("place-value");
+    expect(fallback.problem.nodeId).toBe("eigenvalues-transformations");
   });
 });

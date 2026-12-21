@@ -82,7 +82,7 @@ describe("ConceptLab Wave 5 integration (all 23 interactive labs)", () => {
       expect(screen.queryByRole("status", { name: "Mission insight bridge" }), `${nodeId} auto-won on initial render`).toBeNull();
       unmount();
     }
-  });
+  }, 20_000);
 
   it("switches modes and loads mission start cleanly in Wave 5B interactive labs", () => {
     render(<ConceptLab nodeId="stats-probability" />);

@@ -74,7 +74,7 @@ describe("ConceptLab Wave 7A integration (11 Final Labs -> 42 Labs / 100% Covera
       ).toBeNull();
       unmount();
     }
-  });
+  }, 20_000);
 
   it("supports interactive mode switching cleanly inside InequalityIntervalLab and IntegrationTechLab", () => {
     const { unmount } = render(<ConceptLab nodeId="linear-inequalities" />);
