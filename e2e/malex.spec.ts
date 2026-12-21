@@ -671,6 +671,21 @@ test.describe("Malex core UI", () => {
     await expect(w10BridgeTag).toHaveAttribute("data-transfer-source", "bridge");
     await expect(w10BridgeTag).toContainText("Calculus 1 Bridge");
     await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    // Wave 11 Reverse-Transfer Hubs (Tier VII Bayes + Tier IX MVT) render cleanly with zero KaTeX errors
+    await page.goto("/session/conditional-probability-bayes?mode=review&transfer=1");
+    const w11BayesTag = page.getByTestId("session-transfer-tag");
+    await expect(w11BayesTag).toBeVisible({ timeout: 15_000 });
+    await expect(w11BayesTag).toHaveAttribute("data-transfer-source", "transfer");
+    await expect(w11BayesTag).toContainText("Structural Transfer");
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    await page.goto("/session/mean-value-theorem-curve-sketching?mode=review&transfer=1");
+    const w11MvtTag = page.getByTestId("session-transfer-tag");
+    await expect(w11MvtTag).toBeVisible({ timeout: 15_000 });
+    await expect(w11MvtTag).toHaveAttribute("data-transfer-source", "transfer");
+    await expect(w11MvtTag).toContainText("Structural Transfer");
+    await expect(page.locator(".katex-error")).toHaveCount(0);
     expect(pageErrors).toEqual([]);
   });
 });
