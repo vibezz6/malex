@@ -9,6 +9,7 @@ import { getNextReadySentinel, SENTINEL_BOSS_SEGMENTS, SENTINEL_CREST_XP } from 
 import { getFrontierNodes, getNode, KNOWLEDGE_GRAPH } from "./graph";
 import { pickFrontierLabMissionTarget } from "./labMissionRegistry";
 import { computeMasterySpine } from "./masterySpine";
+import { getCalculusBridgesForNode, getTransferCatalogForNode } from "./transferRegistry";
 import { getTierUnlockSummary } from "./unlocks";
 import { activeMistakeSlips } from "./storage";
 import { buildComebackPlan, buildTaskFeed, getDailyStats, summarizeDailyQueue } from "./taskFeed";
@@ -241,6 +242,11 @@ export function TodayFeedClient() {
   const spine = computeMasterySpine(state);
   const spineHref = spine.activeTier ? `/map?view=tree&spine=1&tier=${spine.activeTier.tier}` : "/map?view=tree&spine=1";
   const heroNode = hero.nodeId ? getNode(hero.nodeId) : undefined;
+  const heroCalculusBridge = heroNode ? (getCalculusBridgesForNode(heroNode.id)[0] ?? null) : null;
+  const heroTransferPack =
+    heroNode && state.mastery[heroNode.id]?.status === "mastered"
+      ? getTransferCatalogForNode(heroNode.id)
+      : null;
   const primaryLabCandidates = heroNode ? [heroNode, ...frontier] : frontier;
   const unlockedLabFallbacks = KNOWLEDGE_GRAPH.filter(
     (node) => getTierUnlockSummary(node.tier, state.mastery).isTierReached,
@@ -286,15 +292,26 @@ export function TodayFeedClient() {
         </p>
 
         {heroNode?.calculusBridge && heroNode.tier <= 8 ? (
-          <p
+          <div
             data-testid="today-calculus-link"
-            className="mt-2.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)]/65 px-3 py-2 text-xs leading-relaxed text-[var(--muted)]"
+            className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)]/65 px-3 py-2 text-xs leading-relaxed text-[var(--muted)]"
           >
-            <span className="mr-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-[var(--accent-text)]">
-              Calculus link
-            </span>
-            <MathText text={heroNode.calculusBridge} />
-          </p>
+            <p className="min-w-0 flex-1">
+              <span className="mr-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-[var(--accent-text)]">
+                Calculus link
+              </span>
+              <MathText text={heroNode.calculusBridge} />
+            </p>
+            {heroCalculusBridge ? (
+              <Link
+                href={`/session/${heroCalculusBridge.calcNodeId}?mode=review&bridge=${encodeURIComponent(heroCalculusBridge.slug)}`}
+                data-testid="today-calculus-bridge-link"
+                className="shrink-0 font-mono text-[11px] font-medium text-[var(--accent-text)] underline-offset-4 hover:underline"
+              >
+                Try Bridge →
+              </Link>
+            ) : null}
+          </div>
         ) : null}
 
         {hero.visualNode ? (
@@ -319,6 +336,16 @@ export function TodayFeedClient() {
               className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--muted)] underline-offset-4 transition-colors hover:text-[var(--ink)] hover:underline"
             >
               {hero.secondaryLabel}
+            </Link>
+          ) : null}
+
+          {heroTransferPack ? (
+            <Link
+              href={`/session/${heroTransferPack.nodeId}?mode=review&transfer=1`}
+              data-testid="today-transfer-link"
+              className="inline-flex min-h-11 items-center text-xs font-medium text-[var(--accent-text)] underline-offset-4 transition-colors hover:underline"
+            >
+              Structural Transfer →
             </Link>
           ) : null}
 
