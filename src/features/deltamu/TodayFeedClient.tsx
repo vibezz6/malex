@@ -8,6 +8,7 @@ import { computeOperativeProfile } from "./operative";
 import { getNextReadySentinel, SENTINEL_BOSS_SEGMENTS, SENTINEL_CREST_XP } from "./sentinels";
 import { getFrontierNodes, getNode, KNOWLEDGE_GRAPH } from "./graph";
 import { pickFrontierLabMissionTarget } from "./labMissionRegistry";
+import { computeMasterySpine } from "./masterySpine";
 import { getTierUnlockSummary } from "./unlocks";
 import { activeMistakeSlips } from "./storage";
 import { buildComebackPlan, buildTaskFeed, getDailyStats, summarizeDailyQueue } from "./taskFeed";
@@ -237,6 +238,8 @@ export function TodayFeedClient() {
         }
       : baseHero;
   const laterTasks = buildLaterQueue(tasks, hero);
+  const spine = computeMasterySpine(state);
+  const spineHref = spine.activeTier ? `/map?view=tree&spine=1&tier=${spine.activeTier.tier}` : "/map?view=tree&spine=1";
   const heroNode = hero.nodeId ? getNode(hero.nodeId) : undefined;
   const primaryLabCandidates = heroNode ? [heroNode, ...frontier] : frontier;
   const unlockedLabFallbacks = KNOWLEDGE_GRAPH.filter(
@@ -281,6 +284,18 @@ export function TodayFeedClient() {
           ) : null}
           <MathText text={hero.subtitle} />
         </p>
+
+        {heroNode?.calculusBridge && heroNode.tier <= 8 ? (
+          <p
+            data-testid="today-calculus-link"
+            className="mt-2.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)]/65 px-3 py-2 text-xs leading-relaxed text-[var(--muted)]"
+          >
+            <span className="mr-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-[var(--accent-text)]">
+              Calculus link
+            </span>
+            <MathText text={heroNode.calculusBridge} />
+          </p>
+        ) : null}
 
         {hero.visualNode ? (
           <div className="mt-6 flex min-w-0 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-4 py-5">
@@ -350,6 +365,32 @@ export function TodayFeedClient() {
           <span> / {summary.dailyGoalXp} XP{summary.dailyGoalXp === 15 ? " · Spark" : ""}</span>
         </button>
       </section>
+
+      <Link
+        href={spineHref}
+        data-testid="today-spine-pulse"
+        aria-label="Foundations to Calculus 1 Mastery Spine progress"
+        className="group flex min-h-11 min-w-0 items-center justify-between gap-3 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2.5 text-xs transition-colors hover:border-[var(--accent)]/50 hover:bg-[var(--surface-2)]/60"
+      >
+        <span className="flex min-w-0 items-center gap-2">
+          <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--accent-text)]">
+            Spine I–IX
+          </span>
+          <span className="min-w-0 truncate font-medium text-[var(--ink)]">
+            {spine.activeTier
+              ? `Tier ${spine.activeTier.roman} · ${spine.activeTier.shortLabel} (${spine.activeTier.mastered}/${spine.activeTier.total})`
+              : "Foundations → Calculus 1 Complete"}
+          </span>
+        </span>
+        <span className="flex shrink-0 items-center gap-2.5">
+          <span className="tabular font-mono text-[11px] text-[var(--muted)]">
+            {spine.masteredNodes}/{spine.totalNodes}
+          </span>
+          <span className="font-medium text-[var(--accent-text)] group-hover:underline">
+            Map →
+          </span>
+        </span>
+      </Link>
 
       {frontierLabTarget ? (
         <Link
@@ -436,8 +477,13 @@ export function TodayFeedClient() {
                   href={task.href}
                   className="group flex min-h-12 items-center justify-between gap-4 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-4 py-3 transition-colors hover:border-[var(--accent)]/40 hover:bg-[var(--surface-2)]/60"
                 >
-                  <span className="min-w-0 flex-1 truncate text-sm font-medium text-[var(--ink)]">
-                    {cleanTaskTitle(task)}
+                  <span className="flex min-w-0 flex-1 items-center gap-2">
+                    <span className="shrink-0 rounded-full border border-[var(--hairline)] bg-[var(--surface-2)] px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--muted)]">
+                      {task.badge === "Needs Repair" ? "Repair" : task.kind === "review" ? "Review" : task.kind === "quiz" ? "Quiz" : "Lesson"}
+                    </span>
+                    <span className="min-w-0 truncate text-sm font-medium text-[var(--ink)]">
+                      {cleanTaskTitle(task)}
+                    </span>
                   </span>
                   <span className="flex shrink-0 items-center gap-3">
                     <span className="tabular font-mono text-xs text-[var(--muted)]">

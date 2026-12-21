@@ -5,7 +5,8 @@ import Link from "next/link";
 import { MathText } from "@/features/stem/desk/StemMath";
 import { FireHorizon, projectRetention, type RetentionPoint } from "./FireHorizon";
 import { getNode, KNOWLEDGE_GRAPH } from "./graph";
-import { retrievability } from "./mastery";
+import { hasConceptLab } from "./conceptLabMath";
+import { computeFireLeverage, retrievability } from "./mastery";
 import { computeOperativeProfile } from "./operative";
 import { activeMistakeSlips } from "./storage";
 import {
@@ -84,22 +85,27 @@ export function ReviewQueueClient() {
     projectedR: number;
     dueNow: boolean;
     repair: boolean;
+    fireCoveredCount: number;
     diagnosis?: string;
     href: string;
   }
 
+  const fireCoveredUnion = new Set<string>();
   const dueNowRows: DueRow[] = due.map((item) => {
     const point = pointById.get(item.node.id);
     const projectedR = point ? projectRetention(point, forecastDays) : item.retrievability;
     const slip = item.needsRepair
       ? slips.find((entry) => entry.nodeId === item.node.id)
       : undefined;
+    const leverage = computeFireLeverage(state, item.node.id, now);
+    for (const anc of leverage.dueAncestorsCovered) fireCoveredUnion.add(anc);
     return {
       id: item.node.id,
       title: item.node.title,
       projectedR,
       dueNow: true,
       repair: item.needsRepair,
+      fireCoveredCount: leverage.dueAncestorsCovered.length,
       diagnosis: slip?.diagnosis,
       href: `/session/${item.node.id}?mode=review`,
     };
@@ -116,6 +122,7 @@ export function ReviewQueueClient() {
             projectedR: projectRetention(point, forecastDays),
             dueNow: false,
             repair: false,
+            fireCoveredCount: 0,
             href: `/session/${point.id}?mode=review`,
           }))
       : [];
@@ -143,9 +150,13 @@ export function ReviewQueueClient() {
       ? `${due.length} quick ${due.length === 1 ? "review" : "reviews"} ready`
       : "All caught up";
 
+  const fireSubtitleNote =
+    fireCoveredUnion.size > 0
+      ? ` · FIRe refreshes ${fireCoveredUnion.size} due ${fireCoveredUnion.size === 1 ? "prereq" : "prereqs"} automatically`
+      : "";
   const summarySubtitle =
     due.length > 0
-      ? `${formatQueueMinutes(reviewMinutes)} · Keep your mastered topics sharp`
+      ? `${formatQueueMinutes(reviewMinutes)} · Keep your mastered topics sharp${fireSubtitleNote}`
       : slips.length > 0
         ? `${formatQueueMinutes(slipMinutes)} · ${slips.length} open ${slips.length === 1 ? "mistake" : "mistakes"} ready to repair`
         : "No mastered topics are due right now · Take a quick mixed check anytime";
@@ -290,6 +301,15 @@ export function ReviewQueueClient() {
                                 +{forecastDays}d
                               </span>
                             ) : null}
+                            {row.fireCoveredCount > 0 ? (
+                              <span
+                                data-testid="review-fire-badge"
+                                title="Implicitly refreshes decaying prerequisites via FIRe"
+                                className="tabular rounded-full border border-[color-mix(in_srgb,var(--accent)_35%,var(--hairline))] bg-[var(--accent-soft)] px-2 py-0.5 font-mono text-[10px] text-[var(--accent-text)]"
+                              >
+                                FIRe +{row.fireCoveredCount}
+                              </span>
+                            ) : null}
                           </div>
 
                           <div className="flex items-center gap-3">
@@ -360,46 +380,59 @@ export function ReviewQueueClient() {
                     Math.max(0, Math.round((repaired / Math.max(1, slip.count)) * 100)),
                   );
 
+                  const slipHasLab = hasConceptLab(slip.nodeId);
                   return (
-                    <li key={slipKey(slip)}>
-                      <Link
-                        href="/session/slips"
-                        className="group flex min-h-14 items-center justify-between gap-4 px-5 py-3.5 transition-colors hover:bg-[var(--surface-2)]/70"
-                      >
-                        <div className="min-w-0 flex-1 space-y-1.5">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="truncate text-sm font-medium text-[var(--ink)]">
-                              {node?.title ?? slip.nodeId}
-                            </span>
-                            <span className="tabular rounded-full bg-[var(--accent-soft)] px-2 py-0.5 font-mono text-[10px] text-[var(--warn)]">
-                              {openCount} open
-                            </span>
-                          </div>
-
-                          <p className="text-xs leading-relaxed text-[var(--muted)]">
-                            <MathText text={slip.diagnosis} />
-                          </p>
-
-                          <div className="flex items-center gap-3">
-                            <div
-                              aria-hidden="true"
-                              className="h-1.5 w-full max-w-[140px] overflow-hidden rounded-full bg-[var(--sunken)]"
-                            >
-                              <div
-                                className="h-full rounded-full bg-[var(--ok)] transition-all"
-                                style={{ width: `${repairPct}%` }}
-                              />
-                            </div>
-                            <span className="tabular font-mono text-[11px] text-[var(--muted)]">
-                              {repaired}/{slip.count} verified
-                            </span>
-                          </div>
+                    <li
+                      key={slipKey(slip)}
+                      className="flex min-h-14 flex-wrap items-center justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-[var(--surface-2)]/70 sm:flex-nowrap"
+                    >
+                      <div className="min-w-0 flex-1 space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="truncate text-sm font-medium text-[var(--ink)]">
+                            {node?.title ?? slip.nodeId}
+                          </span>
+                          <span className="tabular rounded-full bg-[var(--accent-soft)] px-2 py-0.5 font-mono text-[10px] text-[var(--warn)]">
+                            {openCount} open
+                          </span>
                         </div>
 
-                        <span className="shrink-0 text-xs font-medium text-[var(--accent-text)] transition-transform group-hover:translate-x-0.5">
+                        <p className="text-xs leading-relaxed text-[var(--muted)]">
+                          <MathText text={slip.diagnosis} />
+                        </p>
+
+                        <div className="flex items-center gap-3">
+                          <div
+                            aria-hidden="true"
+                            className="h-1.5 w-full max-w-[140px] overflow-hidden rounded-full bg-[var(--sunken)]"
+                          >
+                            <div
+                              className="h-full rounded-full bg-[var(--ok)] transition-all"
+                              style={{ width: `${repairPct}%` }}
+                            />
+                          </div>
+                          <span className="tabular font-mono text-[11px] text-[var(--muted)]">
+                            {repaired}/{slip.count} verified
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-3">
+                        {slipHasLab ? (
+                          <Link
+                            href={`/labs?lab=${encodeURIComponent(slip.nodeId)}`}
+                            data-testid="review-mistake-lab-link"
+                            className="inline-flex min-h-9 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)]"
+                          >
+                            Lab
+                          </Link>
+                        ) : null}
+                        <Link
+                          href="/session/slips"
+                          className="inline-flex min-h-9 items-center text-xs font-medium text-[var(--accent-text)] hover:underline"
+                        >
                           Practice →
-                        </span>
-                      </Link>
+                        </Link>
+                      </div>
                     </li>
                   );
                 })}

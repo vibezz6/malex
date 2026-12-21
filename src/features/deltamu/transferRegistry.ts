@@ -110,6 +110,60 @@ export function listRegisteredCalculusBridges(): RegisteredCalculusBridge[] {
   return [...CALCULUS_BRIDGE_REGISTRY.values()];
 }
 
+export interface TransferCatalogItem {
+  nodeId: string;
+  slug: string;
+  title: string;
+}
+
+export interface CalculusBridgeCatalogItem {
+  slug: string;
+  title: string;
+  prereqNodeIds: readonly string[];
+  calcNodeId: string;
+}
+
+/**
+ * Pure metadata lookup for UI surfaces (`/map`, `/today`) that must NEVER import
+ * `./generators`. Checks both live registered generators and static catalog metadata.
+ */
+const TRANSFER_CATALOG = new Map<string, TransferCatalogItem>();
+const BRIDGE_CATALOG = new Map<string, CalculusBridgeCatalogItem>();
+
+export function registerTransferCatalog(items: readonly TransferCatalogItem[]): void {
+  for (const item of items) TRANSFER_CATALOG.set(item.nodeId, item);
+}
+
+export function registerCalculusBridgeCatalog(items: readonly CalculusBridgeCatalogItem[]): void {
+  for (const item of items) BRIDGE_CATALOG.set(item.slug, item);
+}
+
+export function getTransferCatalogForNode(nodeId: string): TransferCatalogItem | null {
+  const live = TRANSFER_PACK_REGISTRY.get(nodeId);
+  if (live) return { nodeId: live.nodeId, slug: live.slug, title: live.title };
+  return TRANSFER_CATALOG.get(nodeId) ?? null;
+}
+
+export function getCalculusBridgesForNode(nodeId: string): CalculusBridgeCatalogItem[] {
+  const bySlug = new Map<string, CalculusBridgeCatalogItem>();
+  for (const b of BRIDGE_CATALOG.values()) {
+    if (b.calcNodeId === nodeId || b.prereqNodeIds.includes(nodeId)) {
+      bySlug.set(b.slug, b);
+    }
+  }
+  for (const b of CALCULUS_BRIDGE_REGISTRY.values()) {
+    if (b.calcNodeId === nodeId || b.prereqNodeIds.includes(nodeId)) {
+      bySlug.set(b.slug, {
+        slug: b.slug,
+        title: b.title,
+        prereqNodeIds: b.prereqNodeIds,
+        calcNodeId: b.calcNodeId,
+      });
+    }
+  }
+  return [...bySlug.values()];
+}
+
 function formatBridgeDetail(bridge: RegisteredCalculusBridge): string {
   const prereqTitles = bridge.prereqNodeIds
     .map((id) => getNode(id)?.shortTitle)

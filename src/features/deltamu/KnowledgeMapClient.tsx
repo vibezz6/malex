@@ -45,6 +45,7 @@ import {
   SENTINEL_CREST_XP,
 } from "./sentinels";
 import { getDueReviewNodes } from "./taskFeed";
+import { getCalculusBridgesForNode, getTransferCatalogForNode } from "./transferRegistry";
 import { activeMistakeSlips } from "./storage";
 import { ALL_TIERS, type KnowledgeNode, type MasteryStatus, type MathTier } from "./types";
 import { computeOperativeProfile } from "./operative";
@@ -343,6 +344,8 @@ export function KnowledgeMapClient() {
   const selectedSentinelCluster = getSentinelForNode(selected.id);
   const selectedTierSentinel = sentinelProgressByTier.get(selected.tier) ?? null;
   const selectedLabProgress = ready ? getNodeLabMissionProgress(selected.id, state) : null;
+  const selectedTransfer = ready ? getTransferCatalogForNode(selected.id) : null;
+  const selectedBridges = ready ? getCalculusBridgesForNode(selected.id) : [];
   const selectedLabHref = selectedLabProgress
     ? `/labs?lab=${encodeURIComponent(selected.id)}${peekFullSyllabus ? "&peek=1" : ""}`
     : null;
@@ -570,6 +573,32 @@ export function KnowledgeMapClient() {
             <span>Open Concept Lab →</span>
             <span className="tabular font-mono text-[11px] text-[var(--muted)]">
               {selectedLabProgress.completed}/{selectedLabProgress.total} Missions
+            </span>
+          </Link>
+        ) : null}
+
+        {selectedTransfer && selectedStatus !== "locked" ? (
+          <Link
+            href={`/session/${encodeURIComponent(selected.id)}?mode=review&transfer=1`}
+            data-testid="map-folio-transfer-link"
+            className="flex min-h-11 w-full items-center justify-between gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
+          >
+            <span>Structural Transfer Drill →</span>
+            <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--accent-text)]">
+              Depth
+            </span>
+          </Link>
+        ) : null}
+
+        {selectedBridges[0] && selectedStatus !== "locked" ? (
+          <Link
+            href={`/session/${encodeURIComponent(selectedBridges[0].calcNodeId)}?mode=review&bridge=${encodeURIComponent(selectedBridges[0].slug)}`}
+            data-testid="map-folio-bridge-link"
+            className="flex min-h-11 w-full items-center justify-between gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
+          >
+            <span>Calculus 1 Bridge →</span>
+            <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--accent-text)]">
+              Calc I
             </span>
           </Link>
         ) : null}
@@ -905,6 +934,30 @@ export function KnowledgeMapClient() {
               <span>Open Concept Lab →</span>
               <span className="tabular font-mono text-[11px] text-[var(--muted)]">
                 {selectedLabProgress.completed}/{selectedLabProgress.total} Missions
+              </span>
+            </Link>
+          ) : null}
+          {selectedTransfer && selectedStatus !== "locked" ? (
+            <Link
+              href={`/session/${encodeURIComponent(selected.id)}?mode=review&transfer=1`}
+              data-testid="map-folio-transfer-link"
+              className="flex min-h-11 w-full items-center justify-between gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-4 py-2 text-sm font-medium text-[var(--ink)] outline-none transition-colors hover:border-[var(--accent)]"
+            >
+              <span>Structural Transfer Drill →</span>
+              <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--accent-text)]">
+                Depth
+              </span>
+            </Link>
+          ) : null}
+          {selectedBridges[0] && selectedStatus !== "locked" ? (
+            <Link
+              href={`/session/${encodeURIComponent(selectedBridges[0].calcNodeId)}?mode=review&bridge=${encodeURIComponent(selectedBridges[0].slug)}`}
+              data-testid="map-folio-bridge-link"
+              className="flex min-h-11 w-full items-center justify-between gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-4 py-2 text-sm font-medium text-[var(--ink)] outline-none transition-colors hover:border-[var(--accent)]"
+            >
+              <span>Calculus 1 Bridge →</span>
+              <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--accent-text)]">
+                Calc I
               </span>
             </Link>
           ) : null}
