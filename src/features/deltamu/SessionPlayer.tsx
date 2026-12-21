@@ -200,6 +200,14 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
   const [answerMode, setAnswerMode] = useState<"type" | "choice">("type");
   const [functionsPinned, setFunctionsPinned] = useState<boolean | null>(null);
   const [typed, setTyped] = useState("");
+  const [useThumbPad, setUseThumbPad] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    if (window.matchMedia("(pointer: coarse)").matches) {
+      setUseThumbPad(true);
+    }
+  }, []);
   const [showHint, setShowHint] = useState(false);
   const [feedback, setFeedback] = useState<FeedbackState | null>(null);
   const [questionIndex, setQuestionIndex] = useState(0);
@@ -1267,7 +1275,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
             !isQuiz && flowCombo.multiplier > 1 ? (
               <span
                 aria-label={`Flow combo ${flowCombo.multiplier}x${flowCombo.shieldActive ? ", Flow Shield active" : ""}`}
-                className="tabular inline-flex shrink-0 items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--ochre)_45%,var(--hairline))] bg-[color-mix(in_srgb,var(--ochre)_12%,var(--surface))] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--ochre)]"
+                className="malex-combo-glow tabular inline-flex shrink-0 items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--ochre)_45%,var(--hairline))] bg-[color-mix(in_srgb,var(--ochre)_12%,var(--surface))] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--ochre)]"
               >
                 <span>×{flowCombo.multiplier}</span>
                 {flowCombo.shieldActive ? <Shield className="h-3 w-3" aria-hidden /> : null}
@@ -1397,7 +1405,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
       }
     >
       {/* Centered Zero-Fog Problem Card */}
-      <section className="mx-auto w-full min-w-0 max-w-[660px] rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-6 shadow-[var(--sheet-shadow)] sm:p-8">
+      <section className="malex-card-enter mx-auto w-full min-w-0 max-w-[660px] rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-6 shadow-[var(--sheet-shadow)] sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <h1 className="min-w-0 text-sm font-medium text-[var(--muted)]">
@@ -1621,6 +1629,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
                 <input
                   ref={inputRef}
                   type="text"
+                  inputMode={useThumbPad ? "none" : "text"}
                   autoFocus
                   value={typed}
                   onChange={(e) => setTyped(e.target.value)}
@@ -1668,6 +1677,15 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
                       <span>Walk me through</span>
                     </button>
                   ) : null}
+                  <button
+                    type="button"
+                    data-testid="session-inputmode-toggle"
+                    aria-pressed={useThumbPad}
+                    onClick={() => setUseThumbPad((prev) => !prev)}
+                    className="inline-flex min-h-10 items-center gap-1 px-1 font-mono text-[11px] text-[var(--muted)] transition-colors hover:text-[var(--ink)] sm:hidden"
+                  >
+                    <span>{useThumbPad ? "Thumb Pad" : "OS Keys"}</span>
+                  </button>
                 </div>
                 <button
                   type="submit"
@@ -1778,6 +1796,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
             <div
               className={[
                 "rounded-[var(--radius-lg)] border p-5",
+                feedback.reclaimed ? "malex-reclaim-pop" : feedback.shieldAbsorbed ? "malex-shield-absorb" : "",
                 feedback.correct
                   ? "border-[color-mix(in_srgb,var(--ok)_32%,var(--hairline))] bg-[color-mix(in_srgb,var(--ok)_5%,var(--surface))]"
                   : "border-[color-mix(in_srgb,var(--ochre)_35%,var(--hairline))] bg-[var(--surface-2)]",

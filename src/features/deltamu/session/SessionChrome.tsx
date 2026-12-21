@@ -197,7 +197,7 @@ export function StudioHud({
           className="relative h-2 min-w-16 flex-1 overflow-hidden rounded-full bg-[var(--sunken)]"
         >
           <div
-            className="h-full rounded-full bg-[var(--ok)] transition-[width] duration-300 ease-out"
+            className={clampedPct > 0 ? "malex-rail-pulse h-full rounded-full bg-[var(--ok)] transition-[width] duration-300 ease-out" : "h-full rounded-full bg-[var(--ok)] transition-[width] duration-300 ease-out"}
             style={{ width: `${Math.max(clampedPct > 0 ? 6 : 0, clampedPct)}%` }}
           />
           {segmentedKp ? (
@@ -340,10 +340,11 @@ export function FireCreditNote({
       </div>
       {validDetails.length > 0 ? (
         <ul className="mt-3 space-y-1.5">
-          {validDetails.slice(0, 6).map((item) => (
+          {validDetails.slice(0, 6).map((item, idx) => (
             <li
               key={item.nodeId}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 py-1.5 text-xs"
+              style={{ animationDelay: `${idx * 45}ms` }}
+              className="malex-fire-cascade flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 py-1.5 text-xs"
             >
               <span className="font-medium text-[var(--ink)]">{item.title}</span>
               <span className="tabular flex items-center gap-2 font-mono text-[11px] text-[var(--muted)]">
