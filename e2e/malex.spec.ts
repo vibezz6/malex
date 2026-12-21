@@ -33,9 +33,18 @@ test.describe("Malex core UI", () => {
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
     await page.goto("/session/place-value?mode=review&transfer=1");
-    const transferTag = page.getByTestId("session-transfer-tag");
-    await expect(transferTag).toBeVisible({ timeout: 15_000 });
-    await expect(transferTag).toContainText("Structural Transfer");
+    const fallbackTag = page.getByTestId("session-transfer-tag");
+    await expect(fallbackTag).toBeVisible({ timeout: 15_000 });
+    await expect(fallbackTag).toHaveAttribute("data-transfer-source", "fallback");
+    await expect(fallbackTag).toContainText("Structural Transfer");
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    await page.goto("/session/order-of-ops?mode=review&transfer=1");
+    const liveTransferTag = page.getByTestId("session-transfer-tag");
+    await expect(liveTransferTag).toBeVisible({ timeout: 15_000 });
+    await expect(liveTransferTag).toHaveAttribute("data-transfer-source", "transfer");
+    await expect(liveTransferTag).toContainText("Structural Transfer");
+    await expect(liveTransferTag).toContainText("Order of Ops");
     await expect(page.locator(".katex-error")).toHaveCount(0);
     expect(pageErrors).toEqual([]);
   });
