@@ -11,7 +11,7 @@ vi.mock("next/navigation", () => ({
 import { SessionPlayer } from "./SessionPlayer";
 import { createInitialState } from "./mastery";
 import { writeLocalDeltaMuState } from "./storage";
-import { generateTransferOrBridgeProblem } from "./transferExam";
+import { generateTransferOrBridgeProblem, registerWave8TransferPacks } from "./transferExam";
 import {
   getCalculusBridge,
   getCalculusBridgesForCalcNode,
@@ -71,7 +71,7 @@ describe("Wave 8 Transfer & Foundations → Calculus 1 Bridge Registry", () => {
   });
 
   afterEach(() => {
-    unregisterTransferPack("order-of-ops");
+    registerWave8TransferPacks();
     unregisterCalculusBridge("bridge-exponents-to-power-rule");
     cleanup();
   });
