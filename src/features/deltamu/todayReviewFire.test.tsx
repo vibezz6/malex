@@ -150,7 +150,10 @@ describe("Math Academy Daily Spine Pulse (/today) & FIRe Review Transparency (/r
   it("resolves Transfer & Calculus 1 Bridge metadata via pure transferRegistry without generator imports", () => {
     expect(getTransferCatalogForNode("place-value")).toBeNull();
     expect(getTransferCatalogForNode("order-of-ops")?.slug).toBe("order-of-ops-transfer");
-    expect(getCalculusBridgesForNode("integer-exponents")).toEqual([]);
+    expect(getCalculusBridgesForNode("place-value")).toEqual([]);
+    expect(getCalculusBridgesForNode("integer-exponents")[0]?.slug).toBe(
+      "bridge-exponents-to-power-rule",
+    );
 
     registerTransferPack({
       nodeId: "order-of-ops",

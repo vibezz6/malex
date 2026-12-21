@@ -11,7 +11,11 @@ vi.mock("next/navigation", () => ({
 import { SessionPlayer } from "./SessionPlayer";
 import { createInitialState } from "./mastery";
 import { writeLocalDeltaMuState } from "./storage";
-import { generateTransferOrBridgeProblem, registerWave8TransferPacks } from "./transferExam";
+import {
+  generateTransferOrBridgeProblem,
+  registerWave8Bridges,
+  registerWave8TransferPacks,
+} from "./transferExam";
 import {
   getCalculusBridge,
   getCalculusBridgesForCalcNode,
@@ -72,7 +76,7 @@ describe("Wave 8 Transfer & Foundations → Calculus 1 Bridge Registry", () => {
 
   afterEach(() => {
     registerWave8TransferPacks();
-    unregisterCalculusBridge("bridge-exponents-to-power-rule");
+    registerWave8Bridges();
     cleanup();
   });
 
@@ -153,9 +157,19 @@ describe("Wave 8 Transfer & Foundations → Calculus 1 Bridge Registry", () => {
       }),
     });
 
-    expect(listRegisteredCalculusBridges()).toHaveLength(1);
-    expect(getCalculusBridgesForCalcNode("derivatives-power-chain")).toHaveLength(1);
-    expect(getCalculusBridgesForPrereq("integer-exponents")).toHaveLength(1);
+    expect(
+      listRegisteredCalculusBridges().some((b) => b.slug === "bridge-exponents-to-power-rule"),
+    ).toBe(true);
+    expect(
+      getCalculusBridgesForCalcNode("derivatives-power-chain").some(
+        (b) => b.slug === "bridge-exponents-to-power-rule",
+      ),
+    ).toBe(true);
+    expect(
+      getCalculusBridgesForPrereq("integer-exponents").some(
+        (b) => b.slug === "bridge-exponents-to-power-rule",
+      ),
+    ).toBe(true);
 
     const liveBridge = generateTransferOrBridgeProblem({
       nodeId: "derivatives-power-chain",
