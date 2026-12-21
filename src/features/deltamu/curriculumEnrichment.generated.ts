@@ -26,6 +26,17 @@ export const CURRICULUM_ENRICHMENT: Readonly<Record<string, NodeCurriculumEnrich
           ],
           "answer": "800",
           "revealPrompt": "Before you reveal: which place does the $8$ sit in, and what number will you multiply it by?"
+        },
+        "commonTrap": {
+          "title": "Reporting the bare digit $8$ instead of its place value $800$.",
+          "wrongMove": "Answering $8$ for the value of the digit $8$ in $865$.",
+          "whyItFails": "A digit by itself ignores its column; in the hundreds column each unit is worth $100$.",
+          "fix": "Count places from the right (ones, tens, hundreds) and multiply the digit by its place value."
+        },
+        "quickCheck": {
+          "prompt": "What is the value of the digit $7$ in $742$?",
+          "answer": "700",
+          "hint": "Count from the right: $2$ is ones, $4$ is tens, so $7$ is in the hundreds place."
         }
       },
       {
@@ -44,6 +55,17 @@ export const CURRICULUM_ENRICHMENT: Readonly<Record<string, NodeCurriculumEnrich
           ],
           "answer": "6000 + 100 + 40 + 5",
           "revealPrompt": "Before you reveal: predict the thousands piece and the hundreds piece for $6,145$."
+        },
+        "commonTrap": {
+          "title": "Dropping the zeros on higher places when writing expanded form.",
+          "wrongMove": "Writing $6 + 1 + 4 + 5$ instead of $6000 + 100 + 40 + 5$.",
+          "whyItFails": "Summing the bare digits gives $16$, which loses every factor of $10$ encoded by column position.",
+          "fix": "Write each nonzero digit followed by one zero for every column to its right."
+        },
+        "quickCheck": {
+          "prompt": "Write $4,328$ in expanded form as a sum of its place values.",
+          "answer": "4000 + 300 + 20 + 8",
+          "hint": "Pair each digit with thousands, hundreds, tens, and ones, then add the four terms."
         }
       },
       {
@@ -61,6 +83,17 @@ export const CURRICULUM_ENRICHMENT: Readonly<Record<string, NodeCurriculumEnrich
           ],
           "answer": "600000",
           "revealPrompt": "Before you reveal: count six places from the right and name the place of the $6$ before multiplying."
+        },
+        "commonTrap": {
+          "title": "Confusing the ten-thousands place with the hundred-thousands place.",
+          "wrongMove": "Multiplying the leading digit of a six-digit number by $10,000$ instead of $100,000$.",
+          "whyItFails": "Counting five columns instead of six leaves the answer ten times too small.",
+          "fix": "Group digits in threes from the right: the sixth digit sits in the hundred-thousands ($100,000$) column."
+        },
+        "quickCheck": {
+          "prompt": "What is the value of the digit $4$ in $482,913$?",
+          "answer": "400000",
+          "hint": "The $4$ is six places from the right, so multiply $4$ by $100,000$."
         }
       }
     ]
@@ -185,6 +218,17 @@ export const CURRICULUM_ENRICHMENT: Readonly<Record<string, NodeCurriculumEnrich
           ],
           "answer": "28",
           "revealPrompt": "What should you calculate first: the addition or $5 \\times 5$?"
+        },
+        "commonTrap": {
+          "title": "Working strictly left to right and adding before multiplying.",
+          "wrongMove": "Computing $(3 + 5) \\times 5 = 40$ for $3 + 5 \\times 5$.",
+          "whyItFails": "Addition binds less tightly than multiplication unless parentheses group the sum explicitly.",
+          "fix": "Scan for multiplication and division first, evaluate $5 \\times 5 = 25$, and then add $3$."
+        },
+        "quickCheck": {
+          "prompt": "Evaluate $4 + 3 \\times 6$.",
+          "answer": "22",
+          "hint": "Multiply $3 \\times 6$ first, then add $4$."
         }
       },
       {
@@ -201,6 +245,17 @@ export const CURRICULUM_ENRICHMENT: Readonly<Record<string, NodeCurriculumEnrich
           ],
           "answer": "21",
           "revealPrompt": "Do you add $3 + 6$ first, or multiply $6 \\times 3$ first?"
+        },
+        "commonTrap": {
+          "title": "Doing multiplication ahead of division when division appears to the left.",
+          "wrongMove": "Evaluating $12 \\div 3 \\times 2$ as $12 \\div 6 = 2$ instead of $(12 \\div 3) \\times 2 = 8$.",
+          "whyItFails": "Multiplication and division share the same priority level and must be evaluated left to right.",
+          "fix": "Move left to right through any consecutive multiplications and divisions before adding or subtracting."
+        },
+        "quickCheck": {
+          "prompt": "Evaluate $18 \\div 3 \\times 2 + 5$.",
+          "answer": "17",
+          "hint": "Work $18 \\div 3 = 6$ first, multiply by $2$ to get $12$, then add $5$."
         }
       },
       {
@@ -218,6 +273,17 @@ export const CURRICULUM_ENRICHMENT: Readonly<Record<string, NodeCurriculumEnrich
           ],
           "answer": "97",
           "revealPrompt": "What is inside the parentheses, and what happens to that sum before subtracting $3$?"
+        },
+        "commonTrap": {
+          "title": "Distributing the square across a sum inside parentheses.",
+          "wrongMove": "Rewriting $(6 + 4)^2$ as $6^2 + 4^2 = 52$ instead of $10^2 = 100$.",
+          "whyItFails": "Exponents do not distribute over addition; the grouped sum must collapse before squaring.",
+          "fix": "Simplify inside the parentheses first, apply the exponent to that result, and finish subtraction last."
+        },
+        "quickCheck": {
+          "prompt": "Evaluate $(5 + 2)^2 - 9$.",
+          "answer": "40",
+          "hint": "Add inside the parentheses to get $7$, square it to $49$, then subtract $9$."
         }
       }
     ]
@@ -760,6 +826,17 @@ export const CURRICULUM_ENRICHMENT: Readonly<Record<string, NodeCurriculumEnrich
           ],
           "answer": "0.9",
           "revealPrompt": "Predict first: both numbers are in tenths, so do you need any padding before you add?"
+        },
+        "commonTrap": {
+          "title": "Shifting the decimal point when adding tenths.",
+          "wrongMove": "Writing $0.2 + 0.7 = 0.09$ or $9$ instead of $0.9$.",
+          "whyItFails": "Adding tenths keeps the sum in the tenths column; only multiplication adds decimal place counts.",
+          "fix": "Keep the decimal points stacked vertically so tenths stay aligned with tenths."
+        },
+        "quickCheck": {
+          "prompt": "Compute $0.4 + 0.5$.",
+          "answer": "0.9",
+          "hint": "Add the tenths digits $4 + 5$ and keep one decimal place."
         }
       },
       {
@@ -776,6 +853,17 @@ export const CURRICULUM_ENRICHMENT: Readonly<Record<string, NodeCurriculumEnrich
           ],
           "answer": "6.71",
           "revealPrompt": "Predict the key move: which number gets a trailing $0$, and does it change the value?"
+        },
+        "commonTrap": {
+          "title": "Aligning the rightmost digits instead of aligning the decimal points.",
+          "wrongMove": "Adding $6.4 + 0.31$ by lining up the $4$ over the $1$ to get $6.35$.",
+          "whyItFails": "The $4$ represents tenths ($0.40$), not hundredths ($0.04$), so right-alignment mixes unlike places.",
+          "fix": "Pad $6.4$ with a trailing zero to $6.40$ so tenths align with tenths and hundredths with hundredths."
+        },
+        "quickCheck": {
+          "prompt": "Compute $3.5 + 0.24$.",
+          "answer": "3.74",
+          "hint": "Rewrite $3.5$ as $3.50$, align decimal points, and add."
         }
       },
       {
@@ -793,6 +881,17 @@ export const CURRICULUM_ENRICHMENT: Readonly<Record<string, NodeCurriculumEnrich
           ],
           "answer": "0.756",
           "revealPrompt": "Predict first: will the product need $1 + 2 = 3$ decimal places, or only the $2$ places from the second factor?"
+        },
+        "commonTrap": {
+          "title": "Keeping only the larger decimal-place count instead of summing both factors.",
+          "wrongMove": "Placing only $2$ decimal places in $0.9 \\times 0.84$ to write $7.56$.",
+          "whyItFails": "Multiplying tenths ($10^{-1}$) by hundredths ($10^{-2}$) produces thousandths ($10^{-3}$).",
+          "fix": "Multiply as whole numbers first, then count the total decimal digits across both factors."
+        },
+        "quickCheck": {
+          "prompt": "Compute $0.3 \\times 0.12$.",
+          "answer": "0.036",
+          "hint": "Multiply $3 \\times 12 = 36$, then place $1 + 2 = 3$ decimal places from the right."
         }
       }
     ]
@@ -1988,6 +2087,17 @@ export const CURRICULUM_ENRICHMENT: Readonly<Record<string, NodeCurriculumEnrich
           ],
           "answer": "7",
           "revealPrompt": "Before revealing: will you add or multiply the exponents $2$ and $5$?"
+        },
+        "commonTrap": {
+          "title": "Multiplying the exponents when multiplying powers with the same base.",
+          "wrongMove": "Simplifying $x^2 \\cdot x^5$ to $x^{10}$ instead of $x^7$.",
+          "whyItFails": "Multiplying $2$ copies of $x$ by $5$ copies of $x$ produces $2 + 5 = 7$ total factors, not $10$.",
+          "fix": "Add exponents whenever you multiply matching bases: $x^a \\cdot x^b = x^{a+b}$."
+        },
+        "quickCheck": {
+          "prompt": "Simplify $x^4 \\cdot x^3$ as $x^n$. What is $n$?",
+          "answer": "7",
+          "hint": "With the same base, add the exponents $4 + 3$."
         }
       },
       {
@@ -2005,6 +2115,17 @@ export const CURRICULUM_ENRICHMENT: Readonly<Record<string, NodeCurriculumEnrich
           ],
           "answer": "6",
           "revealPrompt": "Before revealing: do the numerator exponents first, then subtract the denominator exponent. What two numbers will you subtract?"
+        },
+        "commonTrap": {
+          "title": "Dividing the exponents instead of subtracting them in a quotient of powers.",
+          "wrongMove": "Simplifying $\\frac{x^8}{x^2}$ to $x^4$ instead of $x^6$.",
+          "whyItFails": "Canceling $2$ factors of $x$ from $8$ factors leaves $8 - 2 = 6$ factors, not $8 \\div 2$.",
+          "fix": "Add exponents in the numerator first, then subtract the denominator exponent."
+        },
+        "quickCheck": {
+          "prompt": "Simplify $\\frac{x^5 \\cdot x^4}{x^3}$ as $x^n$. What is $n$?",
+          "answer": "6",
+          "hint": "Add $5 + 4 = 9$ in the numerator, then subtract $3$."
         }
       },
       {
@@ -2021,6 +2142,17 @@ export const CURRICULUM_ENRICHMENT: Readonly<Record<string, NodeCurriculumEnrich
           ],
           "answer": "10",
           "revealPrompt": "Before revealing: do you multiply $4$ and $3$ first, or subtract $2$ first?"
+        },
+        "commonTrap": {
+          "title": "Adding exponents inside a power of a power instead of multiplying them.",
+          "wrongMove": "Rewriting $(x^4)^3$ as $x^7$ instead of $x^{12}$.",
+          "whyItFails": "Raising $x^4$ to the $3$rd power repeats the $4$-factor block three times, giving $4 \\times 3 = 12$ factors.",
+          "fix": "Multiply exponents for a power of a power first, then subtract the divisor exponent."
+        },
+        "quickCheck": {
+          "prompt": "Simplify $(x^3)^4 \\div x^5$ as $x^n$. What is $n$?",
+          "answer": "7",
+          "hint": "Multiply $3 \\times 4 = 12$ first, then subtract $5$."
         }
       }
     ]
@@ -2916,6 +3048,17 @@ export const CURRICULUM_ENRICHMENT: Readonly<Record<string, NodeCurriculumEnrich
           ],
           "answer": "6",
           "revealPrompt": "Predict the key step: will you double $3$, halve $3$, or square $3$?"
+        },
+        "commonTrap": {
+          "title": "Halving the radius instead of doubling it to find the diameter.",
+          "wrongMove": "Computing $d = r \\div 2$ instead of $d = 2r$.",
+          "whyItFails": "A diameter spans all the way across the circle through the center, which is two radii end-to-end.",
+          "fix": "Double the radius to get the diameter ($d = 2r$), and halve the diameter to get the radius ($r = d / 2$)."
+        },
+        "quickCheck": {
+          "prompt": "A circle has radius $7$. What is its diameter?",
+          "answer": "14",
+          "hint": "Use $d = 2r$ to double the radius."
         }
       },
       {
@@ -2933,6 +3076,17 @@ export const CURRICULUM_ENRICHMENT: Readonly<Record<string, NodeCurriculumEnrich
           ],
           "answer": "31.4",
           "revealPrompt": "Predict the key step: will you use $C = 2\\pi r$ with $r = 5$, or accidentally use $A = \\pi r^2$?"
+        },
+        "commonTrap": {
+          "title": "Using the area formula $\\pi r^2$ when asked for circumference.",
+          "wrongMove": "Squaring the radius to compute $3.14 \\times 5^2 = 78.5$ for circumference.",
+          "whyItFails": "Circumference is a one-dimensional length around the circle ($2\\pi r$), whereas $\\pi r^2$ measures interior area.",
+          "fix": "Match the units: length around the circle uses $C = 2\\pi r = \\pi d$ with $r$ to the first power."
+        },
+        "quickCheck": {
+          "prompt": "Find the circumference of a circle with radius $r = 10$ (use $\\pi \\approx 3.14$).",
+          "answer": "62.8",
+          "hint": "Substitute $r = 10$ into $C = 2\\pi r$."
         }
       },
       {
@@ -2950,6 +3104,17 @@ export const CURRICULUM_ENRICHMENT: Readonly<Record<string, NodeCurriculumEnrich
           ],
           "answer": "153.86",
           "revealPrompt": "Predict the key step: will you square $14$ directly, or halve it to find $r$ first?"
+        },
+        "commonTrap": {
+          "title": "Squaring the diameter directly instead of halving to find the radius first.",
+          "wrongMove": "Computing $A = 3.14 \\times 14^2$ when given diameter $d = 14$.",
+          "whyItFails": "Because $d = 2r$, squaring the diameter makes the area $2^2 = 4$ times too large.",
+          "fix": "Always divide the diameter by $2$ to get $r$, then square $r$ and multiply by $\\pi$."
+        },
+        "quickCheck": {
+          "prompt": "Find the area of a circle with diameter $10$ (use $\\pi \\approx 3.14$).",
+          "answer": "78.5",
+          "hint": "First halve the diameter to get $r = 5$, then compute $3.14 \\times 5^2$."
         }
       }
     ]
@@ -6675,6 +6840,17 @@ export const CURRICULUM_ENRICHMENT: Readonly<Record<string, NodeCurriculumEnrich
           ],
           "answer": "7",
           "revealPrompt": "Before revealing, which two numbers sit in the $(2,1)$ position, and what will you add?"
+        },
+        "commonTrap": {
+          "title": "Swapping row and column indices when locating entry $(i, j)$.",
+          "wrongMove": "Reading entry $(2, 1)$ as row $1$, column $2$ instead of row $2$, column $1$.",
+          "whyItFails": "Matrix coordinates always list the row index first and the column index second.",
+          "fix": "Count down to row $i$ first, move right to column $j$, then add the matching entries."
+        },
+        "quickCheck": {
+          "prompt": "Find the $(1, 2)$ entry of $\\begin{pmatrix} 2 & 5 \\\\ 3 & 1 \\end{pmatrix} + \\begin{pmatrix} 4 & 3 \\\\ 7 & 2 \\end{pmatrix}$.",
+          "answer": "8",
+          "hint": "Add the row $1$, column $2$ entries: $5 + 3$."
         }
       },
       {
@@ -6692,6 +6868,17 @@ export const CURRICULUM_ENRICHMENT: Readonly<Record<string, NodeCurriculumEnrich
           ],
           "answer": "7",
           "revealPrompt": "Before revealing, which row and which column pair for the $(1,2)$ entry, and what sign does the $-3$ contribute after multiplying?"
+        },
+        "commonTrap": {
+          "title": "Multiplying matrices entry-by-entry instead of taking row-column dot products.",
+          "wrongMove": "Computing $(AB)_{12}$ as $A_{12} \\cdot B_{12}$ instead of row $1$ of $A$ dotted with column $2$ of $B$.",
+          "whyItFails": "Matrix multiplication represents function composition, which combines an entire row of the left matrix with a column of the right matrix.",
+          "fix": "Pair row $i$ of the left matrix with column $j$ of the right matrix, multiply aligned entries, and sum."
+        },
+        "quickCheck": {
+          "prompt": "Find the $(1, 1)$ entry of $\\begin{pmatrix} 2 & 1 \\\\ 0 & 3 \\end{pmatrix}\\begin{pmatrix} 4 & 2 \\\\ 5 & 1 \\end{pmatrix}$.",
+          "answer": "13",
+          "hint": "Take the dot product of row $1$ $(2, 1)$ with column $1$ $(4, 5)$: $2 \\cdot 4 + 1 \\cdot 5$."
         }
       },
       {
@@ -6709,6 +6896,17 @@ export const CURRICULUM_ENRICHMENT: Readonly<Record<string, NodeCurriculumEnrich
           ],
           "answer": "14",
           "revealPrompt": "Before revealing, which two diagonal dot products make the trace, and will the $(2,2)$ entry be positive or negative?"
+        },
+        "commonTrap": {
+          "title": "Multiplying the two individual traces instead of summing the diagonal entries of $AB$.",
+          "wrongMove": "Assuming $\\operatorname{tr}(AB) = \\operatorname{tr}(A)\\operatorname{tr}(B)$.",
+          "whyItFails": "Off-diagonal entries contribute to the diagonal dot products of $AB$, so the trace of a product is not the product of traces.",
+          "fix": "Compute $(AB)_{11}$ and $(AB)_{22}$ via row-column dot products first, then add them."
+        },
+        "quickCheck": {
+          "prompt": "Find the trace of $\\begin{pmatrix} 1 & 2 \\\\ 3 & 0 \\end{pmatrix}\\begin{pmatrix} 2 & 1 \\\\ 1 & 4 \\end{pmatrix}$.",
+          "answer": "7",
+          "hint": "Compute $(AB)_{11} = 1\\cdot 2 + 2\\cdot 1 = 4$ and $(AB)_{22} = 3\\cdot 1 + 0\\cdot 4 = 3$, then add."
         }
       }
     ]

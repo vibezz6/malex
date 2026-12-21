@@ -1,6 +1,7 @@
 import katex from "katex";
 import { describe, expect, it } from "vitest";
 import { splitMath } from "../stem/desk/mathText";
+import { checkMathAnswer } from "./answerCheck";
 import { CURRICULUM_ENRICHMENT } from "./curriculumEnrichment.generated";
 import {
   getEncompassingLinks,
@@ -158,5 +159,27 @@ describe("curriculumEnrichment (Weighted Transitive FIRe + 3-KP Micro-Lessons)",
     const defInt = CURRICULUM_ENRICHMENT["definite-integrals"];
     expect(defInt?.encompassing?.length).toBeGreaterThanOrEqual(4);
     expect(defInt?.knowledgePoints?.[0].title).toBe("Antiderivative from Zero");
+  });
+
+  it("provides 100% commonTrap and self-grading quickCheck coverage across all 90 nodes (270/270 KPs)", () => {
+    let totalKps = 0;
+    for (const node of KNOWLEDGE_GRAPH) {
+      const kps = getKnowledgePoints(node.id);
+      expect(kps, node.id).toHaveLength(3);
+      for (const kp of kps ?? []) {
+        totalKps += 1;
+        expect(kp.commonTrap?.title?.trim(), node.id + " kp" + kp.kp + " commonTrap.title").toBeTruthy();
+        expect(kp.commonTrap?.wrongMove?.trim(), node.id + " kp" + kp.kp + " commonTrap.wrongMove").toBeTruthy();
+        expect(kp.commonTrap?.whyItFails?.trim(), node.id + " kp" + kp.kp + " commonTrap.whyItFails").toBeTruthy();
+        expect(kp.commonTrap?.fix?.trim(), node.id + " kp" + kp.kp + " commonTrap.fix").toBeTruthy();
+        expect(kp.quickCheck?.prompt?.trim(), node.id + " kp" + kp.kp + " quickCheck.prompt").toBeTruthy();
+        expect(kp.quickCheck?.answer?.trim(), node.id + " kp" + kp.kp + " quickCheck.answer").toBeTruthy();
+        expect(
+          checkMathAnswer(kp.quickCheck!.answer, kp.quickCheck!.answer),
+          node.id + " kp" + kp.kp + ' quickCheck answer "' + kp.quickCheck!.answer + '" self-grades',
+        ).toBe(true);
+      }
+    }
+    expect(totalKps).toBe(270);
   });
 });
