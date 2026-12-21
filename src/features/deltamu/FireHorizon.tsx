@@ -91,6 +91,7 @@ export function FireHorizon({
   hoveredId?: string | null;
 }) {
   const [internalForecastDays, setInternalForecastDays] = useState(0);
+  const [previewAfterFlight, setPreviewAfterFlight] = useState(false);
   const [internalHoveredId, setInternalHoveredId] = useState<string | null>(null);
   const hoveredId = hoveredIdProp ?? internalHoveredId;
   const forecastDays = Math.min(14, Math.max(0, forecastDaysProp ?? internalForecastDays));
@@ -195,6 +196,21 @@ export function FireHorizon({
     : Math.round(
         (placed.reduce((sum, item) => sum + item.projectedR, 0) / placed.length) * 100,
       );
+  const boostedStability = Math.min(180, Math.max(3, modelStability * 2.1));
+  const boostedAvgHeldPct = fresh
+    ? Math.round(Math.exp(-forecastDays / boostedStability) * 100)
+    : Math.round(
+        (placed.reduce(
+          (sum, item) =>
+            sum +
+            Math.exp(
+              -forecastDays / Math.min(180, Math.max(3, item.point.stabilityDays * 2.1)),
+            ),
+          0,
+        ) /
+          placed.length) *
+          100,
+      );
 
   const effectiveId =
     (hoveredId && points.some((point) => point.id === hoveredId) ? hoveredId : null) ??
@@ -234,6 +250,19 @@ export function FireHorizon({
               </button>
             );
           })}
+          <button
+            type="button"
+            data-testid="fire-preview-flight-toggle"
+            aria-pressed={previewAfterFlight}
+            onClick={() => setPreviewAfterFlight((on) => !on)}
+            className={
+              previewAfterFlight
+                ? "inline-flex min-h-7 items-center rounded-[6px] bg-[color-mix(in_srgb,var(--ok)_12%,var(--surface))] px-2.5 font-mono text-[11px] font-medium text-[var(--ok)] shadow-2xs outline-none"
+                : "inline-flex min-h-7 items-center rounded-[6px] px-2.5 font-mono text-[11px] text-[var(--muted)] outline-none transition-colors hover:text-[var(--ink)]"
+            }
+          >
+            After 1 Flight
+          </button>
         </div>
 
         <p
@@ -242,6 +271,11 @@ export function FireHorizon({
         >
           <span className="font-semibold text-[var(--ink)]">{avgHeldPct}% held</span>
           {forecastDays > 0 ? <span> · at +{forecastDays}d</span> : null}
+          {previewAfterFlight ? (
+            <span className="ml-1.5 font-medium text-[var(--ok)]">
+              → {boostedAvgHeldPct}% after 1 flight
+            </span>
+          ) : null}
         </p>
       </div>
 
@@ -353,6 +387,17 @@ export function FireHorizon({
             strokeWidth="2.25"
             strokeLinecap="round"
           />
+          {previewAfterFlight ? (
+            <path
+              data-testid="fire-after-flight-curve"
+              d={curvePath(boostedStability)}
+              fill="none"
+              stroke="var(--ok)"
+              strokeWidth="2"
+              strokeDasharray="5 4"
+              strokeLinecap="round"
+            />
+          ) : null}
 
           {effective ? (
             <circle

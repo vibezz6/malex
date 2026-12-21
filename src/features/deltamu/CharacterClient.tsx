@@ -129,6 +129,41 @@ export function CharacterClient() {
         </div>
       </header>
 
+      {/* 14-Day Orbit Pulse (Swarm P1.5: surfaces computed orbitPulse14d rhythm) */}
+      <section
+        aria-label="14-day study orbit"
+        data-testid="character-orbit-pulse-14d"
+        className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] px-5 py-3 shadow-[var(--sheet-shadow)]"
+      >
+        <div className="flex items-baseline gap-2.5">
+          <h2 className="os-kicker text-[var(--muted)]">14-Day Orbit Pulse</h2>
+          <span className="tabular font-mono text-xs text-[var(--ink)]">
+            {profile.orbitPulse14d.filter((d) => d.intensity > 0).length}/14 active days
+          </span>
+        </div>
+        <ol className="flex items-center gap-1.5" aria-label="Daily study intensity over the past 14 days">
+          {profile.orbitPulse14d.map((day) => {
+            const toneClass =
+              day.intensity === 3
+                ? "bg-[var(--accent)]"
+                : day.intensity === 2
+                  ? "bg-[color-mix(in_srgb,var(--accent)_62%,var(--surface-2))]"
+                  : day.intensity === 1
+                    ? "bg-[color-mix(in_srgb,var(--accent)_32%,var(--surface-2))]"
+                    : "bg-[var(--sunken)]";
+            return (
+              <li
+                key={day.dateKey}
+                title={`${day.dateKey} · ${day.xp} XP · ${day.events} ${day.events === 1 ? "rep" : "reps"}`}
+                aria-label={`${day.dateKey}: ${day.xp} XP, ${day.events} reps`}
+                data-intensity={day.intensity}
+                className={`h-3.5 w-3.5 rounded-[3px] border border-[var(--hairline)] transition-colors ${toneClass}`}
+              />
+            );
+          })}
+        </ol>
+      </section>
+
       {/* Competency Radar & Attributes */}
       <div className="grid min-w-0 items-stretch gap-4 lg:grid-cols-[minmax(0,44fr)_minmax(0,56fr)]">
         <div className="flex min-w-0 flex-col justify-between rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-4 shadow-[var(--sheet-shadow)]">

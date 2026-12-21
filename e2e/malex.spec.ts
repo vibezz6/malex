@@ -616,6 +616,9 @@ test.describe("Malex core UI", () => {
     await expect(charSpine).toBeVisible({ timeout: 15_000 });
     await expect(charSpine).toContainText("Foundations → Calculus 1 Spine");
     await expect(charSpine).toContainText("0 / 82 Mastered");
+    const orbitPulse = page.getByTestId("character-orbit-pulse-14d");
+    await expect(orbitPulse).toBeVisible();
+    await expect(orbitPulse).toContainText("14-Day Orbit Pulse");
 
     // Focus Tier IX and deep-link straight to /map?view=tree&spine=1&tier=9
     await page.getByTestId("character-spine-tier-9").click();
