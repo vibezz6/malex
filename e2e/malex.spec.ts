@@ -56,6 +56,13 @@ test.describe("Malex core UI", () => {
     await expect(liveBridgeTag).toContainText("Calculus 1 Bridge");
     await expect(liveBridgeTag).toContainText("Derivatives");
     await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    await page.goto("/session/u-substitution-integrals?mode=review&transfer=1");
+    const liveCalcTransferTag = page.getByTestId("session-transfer-tag");
+    await expect(liveCalcTransferTag).toBeVisible({ timeout: 15_000 });
+    await expect(liveCalcTransferTag).toHaveAttribute("data-transfer-source", "transfer");
+    await expect(liveCalcTransferTag).toContainText("Structural Transfer");
+    await expect(page.locator(".katex-error")).toHaveCount(0);
     expect(pageErrors).toEqual([]);
   });
 
