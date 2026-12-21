@@ -217,9 +217,14 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
   const [fireSummary, setFireSummary] = useState<string[]>([]);
   const [fireDetailsSummary, setFireDetailsSummary] = useState<FireCreditDetail[]>([]);
   const [flowCombo, setFlowCombo] = useState<FlowComboState>(INITIAL_FLOW_COMBO);
-  const [soundMuted, setSoundMutedState] = useState<boolean>(() => isSoundMuted());
+  const [soundMuted, setSoundMutedState] = useState<boolean>(false);
   const [pendingReclaim, setPendingReclaim] = useState(false);
-  const [seedBase] = useState(() => Math.floor(Math.random() * 100000) + 1);
+  const [seedBase, setSeedBase] = useState(1);
+
+  useEffect(() => {
+    setSoundMutedState(isSoundMuted());
+    setSeedBase(Math.floor(Math.random() * 100000) + 1);
+  }, []);
   const [twin, setTwin] = useState<GeneratedProblem | null>(null);
   const [pinnedPatternId, setPinnedPatternId] = useState<string | null>(null);
   const [stepCursor, setStepCursor] = useState(1);

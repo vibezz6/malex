@@ -7,15 +7,25 @@ import {
 import { registerWave8Bridges } from "./wave8Bridges";
 import { registerWave8TransferPacks } from "./wave8Transfer";
 import { registerWave9TransferPacks } from "./wave9Transfer";
+import { registerWave10Bridges } from "./wave10Bridges";
+import { registerWave10TransferPacks } from "./wave10Transfer";
 
-// Register all 14 Wave 8A Reverse-Transfer hubs and all 6 Wave 8B Foundations → Calculus 1
-// Bridges strictly inside `transferExam.ts` (never `transferRegistry.ts`) so `/map`,
-// `/character`, and `/today` stay free of heavy generator bundles.
+// Register all Reverse-Transfer hubs (Waves 8A + 9 + 10 = 51) and all Foundations → Calculus 1
+// Bridges (Waves 8B + 10B = 9) strictly inside `transferExam.ts` (never `transferRegistry.ts`)
+// so `/map`, `/character`, and `/today` stay free of heavy generator bundles.
 registerWave8TransferPacks();
 registerWave9TransferPacks();
+registerWave10TransferPacks();
 registerWave8Bridges();
+registerWave10Bridges();
 
-export { registerWave8Bridges, registerWave8TransferPacks, registerWave9TransferPacks };
+export {
+  registerWave8Bridges,
+  registerWave8TransferPacks,
+  registerWave9TransferPacks,
+  registerWave10Bridges,
+  registerWave10TransferPacks,
+};
 
 /**
  * Generates a Reverse-Transfer (Wave 8A) or Foundations → Calculus 1 Bridge (Wave 8B)

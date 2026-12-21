@@ -162,6 +162,23 @@ const DEFAULT_TRANSFER_CATALOG: readonly TransferCatalogItem[] = [
   { nodeId: "derivative-applications", slug: "derivative-applications-transfer", title: "Derivative Applications & Extrema Conceptual Transfer" },
   { nodeId: "definite-integrals", slug: "definite-integrals-transfer", title: "Definite Integrals & FTC Conceptual Transfer" },
   { nodeId: "u-substitution-integrals", slug: "u-sub-integrals-transfer", title: "u-Substitution & Change-of-Limits Transfer" },
+  { nodeId: "place-value", slug: "place-value-transfer", title: "Place Value & Expanded Form Reverse-Transfer" },
+  { nodeId: "multi-digit-ops", slug: "multi-digit-ops-transfer", title: "Multi-Digit Arithmetic Reverse-Transfer" },
+  { nodeId: "integers-negatives", slug: "integers-negatives-transfer", title: "Integers & Number-Line Distance Reverse-Transfer" },
+  { nodeId: "fraction-meaning", slug: "fraction-meaning-transfer", title: "Fraction Equivalence & Part-Whole Reverse-Transfer" },
+  { nodeId: "decimal-place-ops", slug: "decimal-place-ops-transfer", title: "Decimal Place Value & Scaling Reverse-Transfer" },
+  { nodeId: "ratios-rates", slug: "ratios-rates-transfer", title: "Ratios, Part-to-Whole & Average Speed Transfer" },
+  { nodeId: "percent-basics", slug: "percent-basics-transfer", title: "Percent-of-Whole Reverse-Transfer" },
+  { nodeId: "algebra-expressions", slug: "algebra-expressions-transfer", title: "Algebraic Expressions & Structural Substitution Transfer" },
+  { nodeId: "one-step-equations", slug: "one-step-equations-transfer", title: "One-Step Equations & Inverse Structure Transfer" },
+  { nodeId: "multi-step-equations", slug: "multi-step-equations-transfer", title: "Multi-Step Equations & Structural Balance Transfer" },
+  { nodeId: "circles", slug: "circles-transfer", title: "Circles, Circumference & Area Scaling Transfer" },
+  { nodeId: "angles-triangles", slug: "angles-triangles-transfer", title: "Angles & Triangles Reverse-Transfer" },
+  { nodeId: "distance-midpoint", slug: "distance-midpoint-transfer", title: "Distance & Midpoint Reverse-Transfer" },
+  { nodeId: "complex-numbers", slug: "complex-numbers-transfer", title: "Complex Numbers, Conjugates & Modulus Transfer" },
+  { nodeId: "implicit-logarithmic-diff", slug: "implicit-log-diff-transfer", title: "Implicit & Logarithmic Differentiation Reverse-Transfer" },
+  { nodeId: "lhopital-indeterminate-limits", slug: "lhopital-transfer", title: "L'Hôpital's Rule & Indeterminate Forms Transfer" },
+  { nodeId: "related-rates-optimization", slug: "related-rates-opt-transfer", title: "Related Rates & Optimization Reverse-Transfer" },
 ] as const;
 
 const TRANSFER_CATALOG = new Map<string, TransferCatalogItem>(
@@ -203,6 +220,24 @@ const DEFAULT_BRIDGE_CATALOG: readonly CalculusBridgeCatalogItem[] = [
     title: "Geometry Formulas → Optimization & Related Rates",
     prereqNodeIds: ["perimeter-area", "circles", "pythagorean-theorem", "similar-triangles"],
     calcNodeId: "related-rates-optimization",
+  },
+  {
+    slug: "bridge-algebra-to-product-quotient",
+    title: "Polynomials & Rationals → Product & Quotient Rules",
+    prereqNodeIds: ["polynomial-operations", "rational-radical-expressions"],
+    calcNodeId: "product-quotient-rules",
+  },
+  {
+    slug: "bridge-logs-to-implicit-log-diff",
+    title: "Log Laws & Slope → Implicit & Log Differentiation",
+    prereqNodeIds: ["exponentials-logarithms", "slope-intercept"],
+    calcNodeId: "implicit-logarithmic-diff",
+  },
+  {
+    slug: "bridge-area-to-definite-integrals",
+    title: "Geometry Area & Sums → Definite Integrals",
+    prereqNodeIds: ["perimeter-area", "signed-arithmetic", "sequences-series"],
+    calcNodeId: "definite-integrals",
   },
 ] as const;
 

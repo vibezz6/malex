@@ -13,6 +13,7 @@ export default defineConfig({
     environment: "node",
     globals: true,
     passWithNoTests: true,
+    maxWorkers: 4,
     exclude: ["**/node_modules/**", "**/.next/**", "**/e2e/**"],
   },
 });

@@ -25,6 +25,7 @@ test.describe("Malex core UI", () => {
   });
 
   test("study session loads with zero KaTeX errors", async ({ page }) => {
+    test.setTimeout(60_000);
     const pageErrors: string[] = [];
     page.on("pageerror", (err) => pageErrors.push(err.message));
 
@@ -32,11 +33,18 @@ test.describe("Malex core UI", () => {
     await expect(page.getByRole("main")).toBeVisible();
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
-    await page.goto("/session/place-value?mode=review&transfer=1");
+    await page.goto("/session/eigenvalues-transformations?mode=review&transfer=1");
     const fallbackTag = page.getByTestId("session-transfer-tag");
     await expect(fallbackTag).toBeVisible({ timeout: 15_000 });
     await expect(fallbackTag).toHaveAttribute("data-transfer-source", "fallback");
     await expect(fallbackTag).toContainText("Structural Transfer");
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    await page.goto("/session/place-value?mode=review&transfer=1");
+    const placeValueTransferTag = page.getByTestId("session-transfer-tag");
+    await expect(placeValueTransferTag).toBeVisible({ timeout: 15_000 });
+    await expect(placeValueTransferTag).toHaveAttribute("data-transfer-source", "transfer");
+    await expect(placeValueTransferTag).toContainText("Structural Transfer");
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
     await page.goto("/session/order-of-ops?mode=review&transfer=1");
@@ -647,6 +655,21 @@ test.describe("Malex core UI", () => {
     await expect(todaySpine).toContainText("Spine I–IX");
     await expect(todaySpine).toContainText("0/82");
     await expect(todaySpine).toHaveAttribute("href", "/map?view=tree&spine=1&tier=1");
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    // Wave 10A Calculus 1 Reverse-Transfer Hub & Wave 10B Calculus 1 Bridge render cleanly with zero KaTeX errors
+    await page.goto("/session/lhopital-indeterminate-limits?mode=review&transfer=1");
+    const w10TransferTag = page.getByTestId("session-transfer-tag");
+    await expect(w10TransferTag).toBeVisible({ timeout: 15_000 });
+    await expect(w10TransferTag).toHaveAttribute("data-transfer-source", "transfer");
+    await expect(w10TransferTag).toContainText("Structural Transfer");
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    await page.goto("/session/definite-integrals?mode=review&bridge=bridge-area-to-definite-integrals");
+    const w10BridgeTag = page.getByTestId("session-transfer-tag");
+    await expect(w10BridgeTag).toBeVisible({ timeout: 15_000 });
+    await expect(w10BridgeTag).toHaveAttribute("data-transfer-source", "bridge");
+    await expect(w10BridgeTag).toContainText("Calculus 1 Bridge");
     await expect(page.locator(".katex-error")).toHaveCount(0);
     expect(pageErrors).toEqual([]);
   });

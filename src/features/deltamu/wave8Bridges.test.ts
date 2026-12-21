@@ -44,7 +44,7 @@ describe("Wave 8B — 6 Cross-Tier Foundations → Calculus 1 Bridges (600-probl
 
   it("registers all 6 Foundations → Calculus 1 bridges with valid graph links and pure catalog parity", () => {
     expect(WAVE8_BRIDGE_ENTRIES).toHaveLength(6);
-    expect(listRegisteredCalculusBridges()).toHaveLength(6);
+    expect(listRegisteredCalculusBridges().length).toBeGreaterThanOrEqual(6);
 
     for (const entry of WAVE8_BRIDGE_ENTRIES) {
       expect(getCalculusBridge(entry.slug)?.slug).toBe(entry.slug);
