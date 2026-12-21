@@ -10,6 +10,7 @@ import {
 import { getTotalLabMissionProgress } from "./labMissionRegistry";
 import { computeMasterySpine, type SpineTier } from "./masterySpine";
 import { computePrerequisiteMasteryHealth } from "./misconceptionSummary";
+import { computeTransferBridgeSummary } from "./transferRegistry";
 import { ScoreboardCard } from "./ScoreboardCard";
 import { useOptionalDeltaMuContext } from "./DeltaMuContext";
 import { useDeltaMuState } from "./useDeltaMuState";
@@ -71,10 +72,23 @@ export function CharacterClient() {
     labMissions.total > 0 ? Math.round((labMissions.completed / labMissions.total) * 100) : 0;
   const prereqHealth = computePrerequisiteMasteryHealth(state, now);
   const masterySpine = computeMasterySpine(state);
+  const transferSummary = computeTransferBridgeSummary(state);
+  const transferPct =
+    transferSummary.totalTransferHubs > 0
+      ? Math.round((transferSummary.masteredTransferHubs / transferSummary.totalTransferHubs) * 100)
+      : 0;
+  const bridgePct =
+    transferSummary.totalBridges > 0
+      ? Math.round((transferSummary.readyBridges / transferSummary.totalBridges) * 100)
+      : 0;
   const activeSpineTierId: SpineTier =
     focusedSpineTier ?? masterySpine.activeTier?.tier ?? 1;
   const focusedSpineRow =
     masterySpine.tiers.find((row) => row.tier === activeSpineTierId) ?? masterySpine.tiers[0]!;
+  const focusedTierDepth = transferSummary.byTier[focusedSpineRow.tier] ?? {
+    transferCount: 0,
+    bridgeCount: 0,
+  };
   const displayedSpineTiers = spineActiveOnly
     ? masterySpine.tiers.filter((row) => row.state !== "locked" || row.tier === activeSpineTierId)
     : masterySpine.tiers;
@@ -508,6 +522,12 @@ export function CharacterClient() {
           <div className="min-w-0 flex-1">
             <p className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--accent-text)]">
               Focused Tier · {focusedSpineRow.title} · {focusedSpineRow.pct}%
+              {focusedTierDepth.transferCount > 0
+                ? ` · ${focusedTierDepth.transferCount} Transfer`
+                : ""}
+              {focusedTierDepth.bridgeCount > 0
+                ? ` · ${focusedTierDepth.bridgeCount} ${focusedTierDepth.bridgeCount === 1 ? "Bridge" : "Bridges"}`
+                : ""}
             </p>
             <p className="mt-0.5 text-xs text-[var(--muted)]">
               {focusedSpineRow.subtitle}
@@ -541,6 +561,122 @@ export function CharacterClient() {
           </span>
         </p>
       </section>
+
+      {/* Structural Transfer Hubs & Calculus 1 Bridges */}
+      <div
+        data-testid="character-transfer-bridges"
+        className="grid min-w-0 gap-4 sm:grid-cols-2"
+      >
+        <section
+          aria-label="Structural Transfer Hubs"
+          data-testid="character-transfer-hubs"
+          className="flex min-w-0 flex-col justify-between gap-2.5 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-4 shadow-[var(--sheet-shadow)]"
+        >
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="os-kicker text-[var(--muted)]">Structural Transfer Hubs</h2>
+            <span className="tabular font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--accent-text)]">
+              {transferSummary.unlockedTransferHubs} Unlocked
+            </span>
+          </div>
+          <div className="flex items-baseline justify-between gap-2">
+            <p className="atelier-serif tabular text-2xl font-normal tracking-tight text-[var(--ink)]">
+              {transferSummary.masteredTransferHubs} / {transferSummary.totalTransferHubs}
+              <span className="ml-1.5 font-mono text-xs text-[var(--muted)]">Hubs</span>
+            </p>
+            <span className="tabular font-mono text-xs text-[var(--muted)]">{transferPct}%</span>
+          </div>
+          <div
+            className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--sunken)]"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={transferPct}
+            aria-label="Structural Transfer Hubs mastered"
+          >
+            <div
+              className="h-full rounded-full bg-[var(--accent)] transition-all duration-300"
+              style={{ width: `${transferPct}%` }}
+            />
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-xs">
+            <Link
+              href="/map?view=tree&filter=has-transfer"
+              className="text-[var(--muted)] underline-offset-4 hover:text-[var(--ink)] hover:underline"
+            >
+              Browse {transferSummary.totalTransferHubs} Hubs on Map
+            </Link>
+            {transferSummary.recommendedTransfer ? (
+              <Link
+                href={transferSummary.recommendedTransfer.href}
+                data-testid="character-transfer-cta"
+                className="font-medium text-[var(--accent-text)] underline-offset-4 hover:underline"
+              >
+                Drill {transferSummary.recommendedTransfer.shortTitle} →
+              </Link>
+            ) : null}
+          </div>
+        </section>
+
+        <section
+          aria-label="Calculus 1 Bridges"
+          data-testid="character-calc-bridges"
+          className="flex min-w-0 flex-col justify-between gap-2.5 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-4 shadow-[var(--sheet-shadow)]"
+        >
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="os-kicker text-[var(--muted)]">Calculus 1 Bridges</h2>
+            <span className="tabular font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--accent-text)]">
+              {transferSummary.readyBridges}/{transferSummary.totalBridges} Ready
+            </span>
+          </div>
+          <div className="min-w-0">
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="atelier-serif tabular text-2xl font-normal tracking-tight text-[var(--ink)]">
+                {transferSummary.masteredBridges} / {transferSummary.totalBridges}
+                <span className="ml-1.5 font-mono text-xs text-[var(--muted)]">Prereqs Solid</span>
+              </p>
+              <span className="tabular font-mono text-xs text-[var(--muted)]">{bridgePct}%</span>
+            </div>
+            {transferSummary.recommendedBridge ? (
+              <p
+                className="mt-0.5 truncate text-xs text-[var(--muted)]"
+                title={transferSummary.recommendedBridge.title}
+              >
+                {transferSummary.recommendedBridge.title}
+              </p>
+            ) : null}
+          </div>
+          <div
+            className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--sunken)]"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={bridgePct}
+            aria-label="Calculus 1 Bridges ready"
+          >
+            <div
+              className="h-full rounded-full bg-[var(--accent)] transition-all duration-300"
+              style={{ width: `${bridgePct}%` }}
+            />
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-xs">
+            <Link
+              href="/map?view=tree&filter=has-bridge"
+              className="text-[var(--muted)] underline-offset-4 hover:text-[var(--ink)] hover:underline"
+            >
+              Filter {transferSummary.totalBridges} Bridges
+            </Link>
+            {transferSummary.recommendedBridge ? (
+              <Link
+                href={transferSummary.recommendedBridge.href}
+                data-testid="character-bridge-cta"
+                className="font-medium text-[var(--accent-text)] underline-offset-4 hover:underline"
+              >
+                Try Bridge →
+              </Link>
+            ) : null}
+          </div>
+        </section>
+      </div>
 
       {/* Mastery Badges & Weekly Standings */}
       <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,62fr)_minmax(0,38fr)]">

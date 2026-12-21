@@ -1,7 +1,7 @@
 import type { CalcExpansionTools } from "./calcExpansionGenerators";
 import type { DifficultyLevel } from "./difficulty";
-import { getNode } from "./graph";
-import type { GeneratedProblem } from "./types";
+import { getNode, getNodeStatus } from "./graph";
+import type { DeltaMuState, GeneratedProblem } from "./types";
 
 export type TransferProblemDraft = Omit<GeneratedProblem, "id" | "nodeId" | "targetSeconds">;
 export type TransferRng = () => number;
@@ -297,6 +297,189 @@ export function getCalculusBridgesForNode(nodeId: string): CalculusBridgeCatalog
     }
   }
   return [...bySlug.values()];
+}
+
+export function listTransferCatalog(): TransferCatalogItem[] {
+  const byNode = new Map<string, TransferCatalogItem>(TRANSFER_CATALOG);
+  for (const live of TRANSFER_PACK_REGISTRY.values()) {
+    byNode.set(live.nodeId, { nodeId: live.nodeId, slug: live.slug, title: live.title });
+  }
+  return [...byNode.values()];
+}
+
+export function listCalculusBridgeCatalog(): CalculusBridgeCatalogItem[] {
+  const bySlug = new Map<string, CalculusBridgeCatalogItem>(BRIDGE_CATALOG);
+  for (const live of CALCULUS_BRIDGE_REGISTRY.values()) {
+    bySlug.set(live.slug, {
+      slug: live.slug,
+      title: live.title,
+      prereqNodeIds: live.prereqNodeIds,
+      calcNodeId: live.calcNodeId,
+    });
+  }
+  return [...bySlug.values()];
+}
+
+export function hasTransferCatalogForNode(nodeId: string): boolean {
+  return TRANSFER_PACK_REGISTRY.has(nodeId) || TRANSFER_CATALOG.has(nodeId);
+}
+
+export function hasCalculusBridgeForNode(nodeId: string): boolean {
+  return getCalculusBridgesForNode(nodeId).length > 0;
+}
+
+export interface TransferRecommendation {
+  nodeId: string;
+  title: string;
+  shortTitle: string;
+  tier: number;
+  href: string;
+}
+
+export interface BridgeRecommendation {
+  slug: string;
+  title: string;
+  calcNodeId: string;
+  calcShortTitle: string;
+  prereqSummary: string;
+  href: string;
+  isReady: boolean;
+}
+
+export interface TierTransferBridgeDepth {
+  transferCount: number;
+  bridgeCount: number;
+}
+
+export interface TransferBridgeSummary {
+  totalTransferHubs: number;
+  unlockedTransferHubs: number;
+  masteredTransferHubs: number;
+  totalBridges: number;
+  readyBridges: number;
+  masteredBridges: number;
+  byTier: Record<number, TierTransferBridgeDepth>;
+  recommendedTransfer: TransferRecommendation | null;
+  recommendedBridge: BridgeRecommendation | null;
+}
+
+/**
+ * Pure metadata summary of Reverse-Transfer Mastery Hubs and Cross-Tier Calculus 1 Bridges
+ * for `/character`, `/map`, and `/today` — zero generator imports.
+ */
+export function computeTransferBridgeSummary(state: DeltaMuState): TransferBridgeSummary {
+  const transfers = listTransferCatalog();
+  const bridges = listCalculusBridgeCatalog();
+  const byTier: Record<number, TierTransferBridgeDepth> = {};
+  const tierBridgeSlugs = new Map<number, Set<string>>();
+
+  const ensureTier = (tier: number): TierTransferBridgeDepth => {
+    if (!byTier[tier]) byTier[tier] = { transferCount: 0, bridgeCount: 0 };
+    return byTier[tier]!;
+  };
+
+  let unlockedTransferHubs = 0;
+  let masteredTransferHubs = 0;
+  let bestMasteredTransfer: TransferRecommendation | null = null;
+  let bestUnlockedTransfer: TransferRecommendation | null = null;
+
+  for (const item of transfers) {
+    const node = getNode(item.nodeId);
+    if (!node) continue;
+    ensureTier(node.tier).transferCount += 1;
+    const status = getNodeStatus(node.id, state.mastery);
+    if (status === "locked") continue;
+    unlockedTransferHubs += 1;
+    const rec: TransferRecommendation = {
+      nodeId: node.id,
+      title: item.title,
+      shortTitle: node.shortTitle,
+      tier: node.tier,
+      href: `/session/${encodeURIComponent(node.id)}?mode=review&transfer=1`,
+    };
+    if (status === "mastered") {
+      masteredTransferHubs += 1;
+      if (!bestMasteredTransfer || node.tier >= bestMasteredTransfer.tier) {
+        bestMasteredTransfer = rec;
+      }
+    } else if (!bestUnlockedTransfer || node.tier < bestUnlockedTransfer.tier) {
+      bestUnlockedTransfer = rec;
+    }
+  }
+
+  let readyBridges = 0;
+  let masteredBridges = 0;
+  let bestMasteredBridge: BridgeRecommendation | null = null;
+  let bestReadyBridge: BridgeRecommendation | null = null;
+  let fallbackBridge: BridgeRecommendation | null = null;
+
+  for (const b of bridges) {
+    const calcNode = getNode(b.calcNodeId);
+    const involvedTiers = new Set<number>();
+    if (calcNode) involvedTiers.add(calcNode.tier);
+    const prereqTitles: string[] = [];
+    let anyUnlocked = calcNode ? getNodeStatus(calcNode.id, state.mastery) !== "locked" : false;
+    let allPrereqsMastered = b.prereqNodeIds.length > 0;
+
+    for (const pid of b.prereqNodeIds) {
+      const pNode = getNode(pid);
+      if (pNode) {
+        involvedTiers.add(pNode.tier);
+        prereqTitles.push(pNode.shortTitle);
+      }
+      const pStatus = getNodeStatus(pid, state.mastery);
+      if (pStatus !== "locked") anyUnlocked = true;
+      if (pStatus !== "mastered") allPrereqsMastered = false;
+    }
+
+    for (const tier of involvedTiers) {
+      let set = tierBridgeSlugs.get(tier);
+      if (!set) {
+        set = new Set();
+        tierBridgeSlugs.set(tier, set);
+      }
+      set.add(b.slug);
+    }
+
+    const rec: BridgeRecommendation = {
+      slug: b.slug,
+      title: b.title,
+      calcNodeId: b.calcNodeId,
+      calcShortTitle: calcNode?.shortTitle ?? b.calcNodeId,
+      prereqSummary: prereqTitles.join(" · "),
+      href: `/session/${encodeURIComponent(b.calcNodeId)}?mode=review&bridge=${encodeURIComponent(b.slug)}`,
+      isReady: anyUnlocked,
+    };
+
+    if (!fallbackBridge) fallbackBridge = rec;
+    if (anyUnlocked) {
+      readyBridges += 1;
+      if (!bestReadyBridge) bestReadyBridge = rec;
+    }
+    if (allPrereqsMastered) {
+      masteredBridges += 1;
+      const calcMastered = calcNode && getNodeStatus(calcNode.id, state.mastery) === "mastered";
+      if (!bestMasteredBridge || !calcMastered) {
+        bestMasteredBridge = rec;
+      }
+    }
+  }
+
+  for (const [tier, slugs] of tierBridgeSlugs.entries()) {
+    ensureTier(tier).bridgeCount = slugs.size;
+  }
+
+  return {
+    totalTransferHubs: transfers.length,
+    unlockedTransferHubs,
+    masteredTransferHubs,
+    totalBridges: bridges.length,
+    readyBridges,
+    masteredBridges,
+    byTier,
+    recommendedTransfer: bestMasteredTransfer ?? bestUnlockedTransfer,
+    recommendedBridge: bestMasteredBridge ?? bestReadyBridge ?? fallbackBridge,
+  };
 }
 
 function formatBridgeDetail(bridge: RegisteredCalculusBridge): string {

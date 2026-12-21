@@ -686,6 +686,26 @@ test.describe("Malex core UI", () => {
     await expect(w11MvtTag).toHaveAttribute("data-transfer-source", "transfer");
     await expect(w11MvtTag).toContainText("Structural Transfer");
     await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    // Sprint 9A: Whisper-Clean Transfer & Bridge visibility across /character, /map filters, and /today
+    await page.goto("/character");
+    const charTransfer = page.getByTestId("character-transfer-bridges");
+    await expect(charTransfer).toBeVisible({ timeout: 15_000 });
+    await expect(charTransfer).toContainText("Structural Transfer Hubs");
+    await expect(charTransfer).toContainText("71");
+    await expect(charTransfer).toContainText("Calculus 1 Bridges");
+    await expect(charTransfer).toContainText("9");
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    await page.goto("/map?view=tree&filter=has-transfer");
+    await expect(page.getByLabel("Status filter")).toHaveValue("has-transfer");
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    await page.goto("/today");
+    const depthChip = page.getByTestId("today-transfer-bridge-chip");
+    await expect(depthChip).toBeVisible({ timeout: 15_000 });
+    await expect(depthChip).toContainText("71 Hubs · 9 Bridges");
+    await expect(page.locator(".katex-error")).toHaveCount(0);
     expect(pageErrors).toEqual([]);
   });
 });

@@ -45,7 +45,14 @@ import {
   SENTINEL_CREST_XP,
 } from "./sentinels";
 import { getDueReviewNodes } from "./taskFeed";
-import { getCalculusBridgesForNode, getTransferCatalogForNode } from "./transferRegistry";
+import {
+  getCalculusBridgesForNode,
+  getTransferCatalogForNode,
+  hasCalculusBridgeForNode,
+  hasTransferCatalogForNode,
+  listCalculusBridgeCatalog,
+  listTransferCatalog,
+} from "./transferRegistry";
 import { activeMistakeSlips } from "./storage";
 import { ALL_TIERS, type KnowledgeNode, type MasteryStatus, type MathTier } from "./types";
 import { computeOperativeProfile } from "./operative";
@@ -62,7 +69,7 @@ import { useDeltaMuState } from "./useDeltaMuState";
 import { computeFogSummary, getTierUnlockSummary, getUnlockHint } from "./unlocks";
 import { freshnessLabel, pickVaultNext, vaultQueryMatches } from "./vaultFocus";
 
-type FilterMode = "all" | "ready" | "mastered" | "due" | "has-lab";
+type FilterMode = "all" | "ready" | "mastered" | "due" | "has-lab" | "has-transfer" | "has-bridge";
 type SkyFilter = "all" | "frontier" | "calculus" | "repair";
 
 const REGION_ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"] as const;
@@ -156,7 +163,17 @@ export function KnowledgeMapClient() {
   const searchParams = useSearchParams();
   const view = searchParams.get("view") === "tree" ? "tree" : "universe";
   const [pathOn, setPathOn] = useState(false);
-  const [filter, setFilter] = useState<FilterMode>("all");
+  const rawFilterParam = searchParams.get("filter");
+  const initialFilter: FilterMode =
+    rawFilterParam === "ready" ||
+    rawFilterParam === "mastered" ||
+    rawFilterParam === "due" ||
+    rawFilterParam === "has-lab" ||
+    rawFilterParam === "has-transfer" ||
+    rawFilterParam === "has-bridge"
+      ? rawFilterParam
+      : "all";
+  const [filter, setFilter] = useState<FilterMode>(initialFilter);
   const initialTierParam = Number(searchParams.get("tier") ?? "");
   const initialTierFilter: "all" | MathTier =
     Number.isInteger(initialTierParam) && initialTierParam >= 1 && initialTierParam <= 10
@@ -247,6 +264,8 @@ export function KnowledgeMapClient() {
     if (filter === "mastered") return st === "mastered";
     if (filter === "due") return dueSet.has(node.id);
     if (filter === "has-lab") return hasConceptLab(node.id);
+    if (filter === "has-transfer") return hasTransferCatalogForNode(node.id);
+    if (filter === "has-bridge") return hasCalculusBridgeForNode(node.id);
     return true;
   };
 
@@ -304,6 +323,8 @@ export function KnowledgeMapClient() {
     () => KNOWLEDGE_GRAPH.filter((n) => hasConceptLab(n.id)).length,
     [],
   );
+  const transferBackedCount = useMemo(() => listTransferCatalog().length, []);
+  const bridgeCatalogCount = useMemo(() => listCalculusBridgeCatalog().length, []);
 
   const selectNode = (id: string, openInspector = true) => {
     userPicked.current = true;
@@ -581,27 +602,32 @@ export function KnowledgeMapClient() {
           <Link
             href={`/session/${encodeURIComponent(selected.id)}?mode=review&transfer=1`}
             data-testid="map-folio-transfer-link"
+            title={selectedTransfer.title}
             className="flex min-h-11 w-full items-center justify-between gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
           >
-            <span>Structural Transfer Drill →</span>
-            <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--accent-text)]">
+            <span className="min-w-0 truncate">Structural Transfer Drill →</span>
+            <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--accent-text)]">
               Depth
             </span>
           </Link>
         ) : null}
 
-        {selectedBridges[0] && selectedStatus !== "locked" ? (
-          <Link
-            href={`/session/${encodeURIComponent(selectedBridges[0].calcNodeId)}?mode=review&bridge=${encodeURIComponent(selectedBridges[0].slug)}`}
-            data-testid="map-folio-bridge-link"
-            className="flex min-h-11 w-full items-center justify-between gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
-          >
-            <span>Calculus 1 Bridge →</span>
-            <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--accent-text)]">
-              Calc I
-            </span>
-          </Link>
-        ) : null}
+        {selectedStatus !== "locked"
+          ? selectedBridges.map((bridge, idx) => (
+              <Link
+                key={bridge.slug}
+                href={`/session/${encodeURIComponent(bridge.calcNodeId)}?mode=review&bridge=${encodeURIComponent(bridge.slug)}`}
+                data-testid={idx === 0 ? "map-folio-bridge-link" : `map-folio-bridge-link-${idx}`}
+                title={bridge.title}
+                className="flex min-h-11 w-full items-center justify-between gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
+              >
+                <span className="min-w-0 truncate">{bridge.title} →</span>
+                <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--accent-text)]">
+                  Calc I
+                </span>
+              </Link>
+            ))
+          : null}
 
         <Link
           href={`/notebook?node=${selected.id}`}
@@ -941,26 +967,31 @@ export function KnowledgeMapClient() {
             <Link
               href={`/session/${encodeURIComponent(selected.id)}?mode=review&transfer=1`}
               data-testid="map-folio-transfer-link"
+              title={selectedTransfer.title}
               className="flex min-h-11 w-full items-center justify-between gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-4 py-2 text-sm font-medium text-[var(--ink)] outline-none transition-colors hover:border-[var(--accent)]"
             >
-              <span>Structural Transfer Drill →</span>
-              <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--accent-text)]">
+              <span className="min-w-0 truncate">Structural Transfer Drill →</span>
+              <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--accent-text)]">
                 Depth
               </span>
             </Link>
           ) : null}
-          {selectedBridges[0] && selectedStatus !== "locked" ? (
-            <Link
-              href={`/session/${encodeURIComponent(selectedBridges[0].calcNodeId)}?mode=review&bridge=${encodeURIComponent(selectedBridges[0].slug)}`}
-              data-testid="map-folio-bridge-link"
-              className="flex min-h-11 w-full items-center justify-between gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-4 py-2 text-sm font-medium text-[var(--ink)] outline-none transition-colors hover:border-[var(--accent)]"
-            >
-              <span>Calculus 1 Bridge →</span>
-              <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--accent-text)]">
-                Calc I
-              </span>
-            </Link>
-          ) : null}
+          {selectedStatus !== "locked"
+            ? selectedBridges.map((bridge, idx) => (
+                <Link
+                  key={bridge.slug}
+                  href={`/session/${encodeURIComponent(bridge.calcNodeId)}?mode=review&bridge=${encodeURIComponent(bridge.slug)}`}
+                  data-testid={idx === 0 ? "map-folio-bridge-link" : `map-folio-bridge-link-${idx}`}
+                  title={bridge.title}
+                  className="flex min-h-11 w-full items-center justify-between gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-4 py-2 text-sm font-medium text-[var(--ink)] outline-none transition-colors hover:border-[var(--accent)]"
+                >
+                  <span className="min-w-0 truncate">{bridge.title} →</span>
+                  <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--accent-text)]">
+                    Calc I
+                  </span>
+                </Link>
+              ))
+            : null}
           <div className="flex items-center gap-3">
             <Link
               href={`/notebook?node=${selected.id}`}
@@ -1066,6 +1097,8 @@ export function KnowledgeMapClient() {
             <option value="mastered">Mastered ({masteredCount})</option>
             <option value="due">Repair ({dueSet.size})</option>
             <option value="has-lab">Has Lab ({labBackedCount})</option>
+            <option value="has-transfer">Transfer Hubs ({transferBackedCount})</option>
+            <option value="has-bridge">Calc 1 Bridges ({bridgeCatalogCount})</option>
           </select>
         </div>
 
@@ -1231,6 +1264,8 @@ export function KnowledgeMapClient() {
             if (filter === "mastered") return st !== "mastered";
             if (filter === "due") return !dueSet.has(node.id);
             if (filter === "has-lab") return !hasConceptLab(node.id);
+            if (filter === "has-transfer") return !hasTransferCatalogForNode(node.id);
+            if (filter === "has-bridge") return !hasCalculusBridgeForNode(node.id);
             return false;
           }}
         >
