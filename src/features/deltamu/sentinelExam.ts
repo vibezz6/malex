@@ -6,6 +6,14 @@ import {
   type SentinelBossSlot,
 } from "./sentinels";
 import type { MathTier } from "./types";
+import { registerWave7Sentinels } from "./wave7Sentinels";
+
+// Register all 9 Foundations -> Calculus 1 (Tiers 1-9) synthesis boss generators
+// strictly inside `sentinelExam.ts` (never `sentinels.ts`) so `/character`, `/map`,
+// and `/today` stay lean while `/session/quiz?tier=<1-9>&boss=1` uses live synthesis.
+registerWave7Sentinels();
+
+export { registerWave7Sentinels };
 
 /**
  * Generates a closed-book Tier Sentinel Boss problem for a 6-segment exam slot,
