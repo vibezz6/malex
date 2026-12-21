@@ -1,0 +1,220 @@
+import type { CalcExpansionTools } from "./calcExpansionGenerators";
+import type { DifficultyLevel } from "./difficulty";
+import { getNode } from "./graph";
+import type { GeneratedProblem } from "./types";
+
+export type TransferProblemDraft = Omit<GeneratedProblem, "id" | "nodeId" | "targetSeconds">;
+export type TransferRng = () => number;
+
+export type TransferGenerator = (
+  rng: TransferRng,
+  difficulty?: DifficultyLevel,
+) => TransferProblemDraft;
+
+export type TransferGeneratorFactory = (tools: CalcExpansionTools) => TransferGenerator;
+
+export interface RegisteredTransferPack {
+  /** Knowledge graph nodeId this Reverse-Transfer pack deepens (Tiers 1–8 hubs). */
+  nodeId: string;
+  slug: string;
+  title: string;
+  targetSeconds?: number;
+  /** Factory matching the Wave 8A `create*TransferGenerator(tools)` signature. */
+  createGenerator: TransferGeneratorFactory;
+}
+
+export interface RegisteredCalculusBridge {
+  slug: string;
+  title: string;
+  /** Prerequisite Foundations/Algebra/Geometry/Precalc nodeIds bridged into Calculus 1. */
+  prereqNodeIds: readonly string[];
+  /** Target Tier 9 Calculus 1 nodeId powered by this bridge. */
+  calcNodeId: string;
+  targetSeconds?: number;
+  /** Factory matching the Wave 8B `createBridge*Generator(tools)` signature. */
+  createGenerator: TransferGeneratorFactory;
+}
+
+export interface TransferTagInfo {
+  source: "transfer" | "bridge" | "fallback";
+  label: string;
+  detail: string;
+}
+
+export interface TransferProblemResult {
+  problem: GeneratedProblem;
+  tag: TransferTagInfo;
+}
+
+const TRANSFER_PACK_REGISTRY = new Map<string, RegisteredTransferPack>();
+const CALCULUS_BRIDGE_REGISTRY = new Map<string, RegisteredCalculusBridge>();
+const GENERATOR_CACHE = new WeakMap<TransferGeneratorFactory, TransferGenerator>();
+
+function resolveCachedGenerator(
+  factory: TransferGeneratorFactory,
+  tools: CalcExpansionTools,
+): TransferGenerator {
+  let cached = GENERATOR_CACHE.get(factory);
+  if (!cached) {
+    cached = factory(tools);
+    GENERATOR_CACHE.set(factory, cached);
+  }
+  return cached;
+}
+
+/** Registers a Wave 8A Reverse-Transfer & Conceptual Mastery generator for a node. */
+export function registerTransferPack(entry: RegisteredTransferPack): void {
+  TRANSFER_PACK_REGISTRY.set(entry.nodeId, entry);
+}
+
+export function unregisterTransferPack(nodeId: string): void {
+  TRANSFER_PACK_REGISTRY.delete(nodeId);
+}
+
+export function getTransferPack(nodeId: string): RegisteredTransferPack | null {
+  return TRANSFER_PACK_REGISTRY.get(nodeId) ?? null;
+}
+
+export function hasTransferPack(nodeId: string): boolean {
+  return TRANSFER_PACK_REGISTRY.has(nodeId);
+}
+
+export function listRegisteredTransferNodes(): string[] {
+  return [...TRANSFER_PACK_REGISTRY.keys()].sort();
+}
+
+/** Registers a Wave 8B Cross-Tier Foundations → Calculus 1 Bridge generator. */
+export function registerCalculusBridge(entry: RegisteredCalculusBridge): void {
+  CALCULUS_BRIDGE_REGISTRY.set(entry.slug, entry);
+}
+
+export function unregisterCalculusBridge(slug: string): void {
+  CALCULUS_BRIDGE_REGISTRY.delete(slug);
+}
+
+export function getCalculusBridge(slug: string): RegisteredCalculusBridge | null {
+  return CALCULUS_BRIDGE_REGISTRY.get(slug) ?? null;
+}
+
+export function getCalculusBridgesForCalcNode(calcNodeId: string): RegisteredCalculusBridge[] {
+  return [...CALCULUS_BRIDGE_REGISTRY.values()].filter((b) => b.calcNodeId === calcNodeId);
+}
+
+export function getCalculusBridgesForPrereq(prereqNodeId: string): RegisteredCalculusBridge[] {
+  return [...CALCULUS_BRIDGE_REGISTRY.values()].filter((b) =>
+    b.prereqNodeIds.includes(prereqNodeId),
+  );
+}
+
+export function listRegisteredCalculusBridges(): RegisteredCalculusBridge[] {
+  return [...CALCULUS_BRIDGE_REGISTRY.values()];
+}
+
+function formatBridgeDetail(bridge: RegisteredCalculusBridge): string {
+  const prereqTitles = bridge.prereqNodeIds
+    .map((id) => getNode(id)?.shortTitle)
+    .filter((t): t is string => Boolean(t));
+  const calcTitle = getNode(bridge.calcNodeId)?.shortTitle ?? bridge.calcNodeId;
+  if (prereqTitles.length === 0) return calcTitle;
+  return `${prereqTitles.join(" · ")} → ${calcTitle}`;
+}
+
+/**
+ * Pure dispatcher for Reverse-Transfer (Track 8A) and Foundations → Calculus 1 Bridge
+ * (Track 8B) sessions. Keeps `transferRegistry.ts` free of heavy `./generators` imports
+ * and gracefully falls back to `fallbackGenerate` when a pack is not yet registered.
+ */
+export function resolveTransferOrBridgeProblem({
+  nodeId,
+  seed,
+  difficulty,
+  patternId,
+  transfer,
+  bridgeSlug,
+  tools,
+  createRng,
+  fallbackGenerate,
+}: {
+  nodeId: string;
+  seed: number;
+  difficulty?: DifficultyLevel;
+  patternId?: string;
+  transfer?: boolean;
+  bridgeSlug?: string;
+  tools: CalcExpansionTools;
+  createRng: (seed: number) => TransferRng;
+  fallbackGenerate: (
+    nodeId: string,
+    seed: number,
+    difficulty?: DifficultyLevel,
+    patternId?: string,
+  ) => GeneratedProblem;
+}): TransferProblemResult {
+  const actualSeed = seed >>> 0;
+  const targetDifficulty: DifficultyLevel = difficulty ?? 2;
+
+  if (bridgeSlug) {
+    const bridge = getCalculusBridge(bridgeSlug);
+    if (bridge) {
+      const gen = resolveCachedGenerator(bridge.createGenerator, tools);
+      const draft = gen(createRng(actualSeed), targetDifficulty);
+      const anchorNode = getNode(bridge.calcNodeId) ?? getNode(nodeId);
+      return {
+        problem: {
+          ...draft,
+          id: `bridge-${bridge.slug}-${actualSeed.toString(36)}`,
+          nodeId: anchorNode?.id ?? nodeId,
+          targetSeconds: bridge.targetSeconds ?? Math.max(32, anchorNode?.targetSeconds ?? 32),
+          difficulty: targetDifficulty,
+        },
+        tag: {
+          source: "bridge",
+          label: "Calculus 1 Bridge",
+          detail: formatBridgeDetail(bridge),
+        },
+      };
+    }
+    const fallbackNode = getNode(nodeId);
+    return {
+      problem: fallbackGenerate(nodeId, seed, difficulty, patternId),
+      tag: {
+        source: "fallback",
+        label: "Calculus 1 Bridge",
+        detail: fallbackNode?.shortTitle ?? nodeId,
+      },
+    };
+  }
+
+  if (transfer) {
+    const pack = getTransferPack(nodeId);
+    if (pack) {
+      const gen = resolveCachedGenerator(pack.createGenerator, tools);
+      const draft = gen(createRng(actualSeed), targetDifficulty);
+      const anchorNode = getNode(nodeId);
+      return {
+        problem: {
+          ...draft,
+          id: `transfer-${pack.slug}-${actualSeed.toString(36)}`,
+          nodeId,
+          targetSeconds: pack.targetSeconds ?? Math.max(28, anchorNode?.targetSeconds ?? 28),
+          difficulty: targetDifficulty,
+        },
+        tag: {
+          source: "transfer",
+          label: "Structural Transfer",
+          detail: anchorNode?.shortTitle ?? pack.title,
+        },
+      };
+    }
+  }
+
+  const fallbackNode = getNode(nodeId);
+  return {
+    problem: fallbackGenerate(nodeId, seed, difficulty, patternId),
+    tag: {
+      source: "fallback",
+      label: "Structural Transfer",
+      detail: fallbackNode?.shortTitle ?? nodeId,
+    },
+  };
+}

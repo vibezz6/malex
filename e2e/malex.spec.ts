@@ -25,9 +25,19 @@ test.describe("Malex core UI", () => {
   });
 
   test("study session loads with zero KaTeX errors", async ({ page }) => {
+    const pageErrors: string[] = [];
+    page.on("pageerror", (err) => pageErrors.push(err.message));
+
     await page.goto("/session/place-value");
     await expect(page.getByRole("main")).toBeVisible();
     await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    await page.goto("/session/place-value?mode=review&transfer=1");
+    const transferTag = page.getByTestId("session-transfer-tag");
+    await expect(transferTag).toBeVisible({ timeout: 15_000 });
+    await expect(transferTag).toContainText("Structural Transfer");
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    expect(pageErrors).toEqual([]);
   });
 
   test("settings exposes Malex backup export and persists theme", async ({ page }) => {
