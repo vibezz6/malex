@@ -610,6 +610,15 @@ test.describe("Malex core UI", () => {
     await expect(spineToggle).toHaveAttribute("aria-checked", "false");
     await expect(page.getByText(/0\/90 Mastered/i)).toBeVisible();
     await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    // /today displays the Foundations → Calculus 1 Spine Pulse ribbon cleanly
+    await page.goto("/today");
+    const todaySpine = page.getByTestId("today-spine-pulse");
+    await expect(todaySpine).toBeVisible({ timeout: 15_000 });
+    await expect(todaySpine).toContainText("Spine I–IX");
+    await expect(todaySpine).toContainText("0/82");
+    await expect(todaySpine).toHaveAttribute("href", "/map?view=tree&spine=1&tier=1");
+    await expect(page.locator(".katex-error")).toHaveCount(0);
     expect(pageErrors).toEqual([]);
   });
 });
