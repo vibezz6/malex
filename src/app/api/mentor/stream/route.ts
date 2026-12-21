@@ -1,18 +1,25 @@
-import { createGateway, createTextStreamResponse, streamText } from "ai";
+import { metric } from "@vercel/functions";
+import { createTextStreamResponse, isStepCount, streamText } from "ai";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
   buildCopilotSystemPrompt,
   buildDeterministicCopilotReply,
   checkCopilotRateLimit,
+  encodeCopilotDirectivesFrame,
+  type CopilotToolDirective,
 } from "@/features/deltamu/copilotEngine";
+import {
+  buildCopilotTools,
+  clientKeyFromRequest,
+  dedupeDirectives,
+  extractDirectiveFromToolResultPart,
+  FALLBACK_MODELS,
+  resolveMalexGatewayModel,
+} from "@/features/deltamu/copilotTools";
 import { getNode } from "@/features/deltamu/graph";
 
 export const dynamic = "force-dynamic";
-
-const DEFAULT_PRIMARY_MODEL = "anthropic/claude-haiku-4.5";
-const FALLBACK_MODELS = ["google/gemini-2.5-flash"];
-const SYMBOL_FOR_REQ_CONTEXT = Symbol.for("@vercel/request-context");
 
 const CopilotRequestSchema = z.object({
   nodeId: z.string().min(1).max(80),
@@ -20,57 +27,22 @@ const CopilotRequestSchema = z.object({
   problemHint: z.string().max(400).optional(),
   firstStep: z.string().max(400).optional(),
   userDraft: z.string().max(160).optional(),
+  stepsPadRows: z.array(z.string().max(140)).max(8).optional(),
+  weakPrerequisites: z
+    .array(
+      z.object({
+        id: z.string().min(1).max(80),
+        title: z.string().min(1).max(120),
+      }),
+    )
+    .max(4)
+    .optional(),
   matchedSlipDiagnosis: z.string().max(400).optional(),
   consecutiveMisses: z.number().int().min(0).max(20).optional(),
   hintTier: z.union([z.literal(1), z.literal(2), z.literal(3)]).default(1),
   persona: z.enum(["coach", "feynman", "socratic", "speedrun"]).default("coach"),
   question: z.string().min(1).max(600),
 });
-
-function clientKeyFromRequest(request: Request): string {
-  const fwd = request.headers.get("x-forwarded-for");
-  if (fwd) return fwd.split(",")[0]?.trim() || "anon";
-  return request.headers.get("x-real-ip")?.trim() || "anon";
-}
-
-function getRequestContextOidcToken(): string | undefined {
-  const globals = globalThis as typeof globalThis & {
-    [SYMBOL_FOR_REQ_CONTEXT]?: {
-      get?: () => { headers?: Record<string, string | undefined> } | undefined;
-    };
-  };
-  return globals[SYMBOL_FOR_REQ_CONTEXT]?.get?.()?.headers?.["x-vercel-oidc-token"]?.trim() || undefined;
-}
-
-function resolveGatewayModel(request: Request): {
-  configured: boolean;
-  model: Parameters<typeof streamText>[0]["model"];
-} {
-  const primaryModel = process.env.AI_GATEWAY_MODEL?.trim() || DEFAULT_PRIMARY_MODEL;
-  const apiKey = process.env.AI_GATEWAY_API_KEY?.trim();
-  if (apiKey) {
-    return { configured: true, model: primaryModel };
-  }
-
-  const headerOidcToken = request.headers.get("x-vercel-oidc-token")?.trim();
-  if (headerOidcToken) {
-    const requestGateway = createGateway({
-      apiKey: headerOidcToken,
-      headers: {
-        "ai-gateway-auth-method": "oidc",
-        "x-vercel-oidc-token": headerOidcToken,
-      },
-    });
-    return { configured: true, model: requestGateway(primaryModel) };
-  }
-
-  const runtimeOidcToken = getRequestContextOidcToken() || process.env.VERCEL_OIDC_TOKEN?.trim();
-  if (runtimeOidcToken) {
-    return { configured: true, model: primaryModel };
-  }
-
-  return { configured: false, model: primaryModel };
-}
 
 function deterministicTextStream(text: string): ReadableStream<string> {
   const chunks = text.match(/.{1,48}(\s|$)|\S+/g) ?? [text];
@@ -95,11 +67,16 @@ function readTextDelta(part: { type: string }): string | null {
   return null;
 }
 
-async function openResilientGatewayStream<T extends { type: string }>(
+async function openResilientGatewayStream<T extends { type: string; output?: unknown }>(
   sourceStream: ReadableStream<T>,
   deterministicReply: string,
-): Promise<{ mode: "gateway" | "deterministic"; stream: ReadableStream<string> }> {
+): Promise<{
+  mode: "gateway" | "deterministic";
+  fallback: boolean;
+  stream: ReadableStream<string>;
+}> {
   const reader = sourceStream.getReader();
+  const collectedDirectives: CopilotToolDirective[] = [];
   let firstChunk: string | null = null;
 
   try {
@@ -112,8 +89,14 @@ async function openResilientGatewayStream<T extends { type: string }>(
         await reader.cancel().catch(() => {});
         return {
           mode: "deterministic",
+          fallback: true,
           stream: deterministicTextStream(deterministicReply),
         };
+      }
+      const directive = extractDirectiveFromToolResultPart(value);
+      if (directive) {
+        collectedDirectives.push(directive);
+        continue;
       }
       const delta = readTextDelta(value);
       if (delta !== null) {
@@ -125,15 +108,22 @@ async function openResilientGatewayStream<T extends { type: string }>(
     await reader.cancel().catch(() => {});
     return {
       mode: "deterministic",
+      fallback: true,
       stream: deterministicTextStream(deterministicReply),
     };
   }
 
   if (firstChunk === null) {
     reader.releaseLock();
+    const deduped = dedupeDirectives(collectedDirectives);
+    if (deduped.length > 0) {
+      metric("copilot.tool_calls", deduped.length, { outcome: "success" });
+    }
+    const trailer = encodeCopilotDirectivesFrame(deduped);
     return {
       mode: "deterministic",
-      stream: deterministicTextStream(deterministicReply),
+      fallback: true,
+      stream: deterministicTextStream(`${deterministicReply}${trailer}`),
     };
   }
 
@@ -158,15 +148,27 @@ async function openResilientGatewayStream<T extends { type: string }>(
           if (done) {
             finished = true;
             reader.releaseLock();
+            const deduped = dedupeDirectives(collectedDirectives);
+            if (deduped.length > 0) {
+              metric("copilot.tool_calls", deduped.length, { outcome: "success" });
+              controller.enqueue(encodeCopilotDirectivesFrame(deduped));
+            }
             controller.close();
             return;
           }
           if (value.type === "error") {
             finished = true;
             await reader.cancel().catch(() => {});
-            controller.enqueue(`\n\n${deterministicReply}`);
+            const deduped = dedupeDirectives(collectedDirectives);
+            const trailer = encodeCopilotDirectivesFrame(deduped);
+            controller.enqueue(`\n\n${deterministicReply}${trailer}`);
             controller.close();
             return;
+          }
+          const directive = extractDirectiveFromToolResultPart(value);
+          if (directive) {
+            collectedDirectives.push(directive);
+            continue;
           }
           const delta = readTextDelta(value);
           if (delta !== null) {
@@ -177,7 +179,9 @@ async function openResilientGatewayStream<T extends { type: string }>(
       } catch {
         finished = true;
         await reader.cancel().catch(() => {});
-        controller.enqueue(`\n\n${deterministicReply}`);
+        const deduped = dedupeDirectives(collectedDirectives);
+        const trailer = encodeCopilotDirectivesFrame(deduped);
+        controller.enqueue(`\n\n${deterministicReply}${trailer}`);
         controller.close();
       }
     },
@@ -187,12 +191,18 @@ async function openResilientGatewayStream<T extends { type: string }>(
     },
   });
 
-  return { mode: "gateway", stream };
+  return { mode: "gateway", fallback: false, stream };
 }
 
 export async function POST(request: Request) {
-  const rate = checkCopilotRateLimit(clientKeyFromRequest(request));
+  const startedAt = performance.now();
+  const rate = checkCopilotRateLimit(clientKeyFromRequest(request, "copilot"));
   if (!rate.allowed) {
+    metric("copilot.requests", 1, { mode: "rejected", outcome: "rate_limited", hint_tier: "unknown" });
+    metric("copilot.duration_ms", Math.round(performance.now() - startedAt), {
+      mode: "rejected",
+      outcome: "rate_limited",
+    });
     return NextResponse.json(
       { ok: false, error: "Too many Co-Pilot requests. Pause a moment and try again." },
       { status: 429, headers: { "Retry-After": String(rate.retryAfterSec) } },
@@ -203,11 +213,21 @@ export async function POST(request: Request) {
   try {
     rawBody = await request.json();
   } catch {
+    metric("copilot.requests", 1, { mode: "rejected", outcome: "bad_request", hint_tier: "unknown" });
+    metric("copilot.duration_ms", Math.round(performance.now() - startedAt), {
+      mode: "rejected",
+      outcome: "bad_request",
+    });
     return NextResponse.json({ ok: false, error: "Expected a JSON body." }, { status: 400 });
   }
 
   const parsed = CopilotRequestSchema.safeParse(rawBody);
   if (!parsed.success) {
+    metric("copilot.requests", 1, { mode: "rejected", outcome: "bad_request", hint_tier: "unknown" });
+    metric("copilot.duration_ms", Math.round(performance.now() - startedAt), {
+      mode: "rejected",
+      outcome: "bad_request",
+    });
     return NextResponse.json(
       { ok: false, error: "Invalid Co-Pilot request payload." },
       { status: 400 },
@@ -215,10 +235,20 @@ export async function POST(request: Request) {
   }
 
   const input = parsed.data;
+  const hintTierTag = String(input.hintTier);
   const deterministicReply = buildDeterministicCopilotReply(input);
-  const gatewayTarget = resolveGatewayModel(request);
+  const gatewayTarget = resolveMalexGatewayModel(request);
 
   if (!gatewayTarget.configured) {
+    metric("copilot.requests", 1, {
+      mode: "deterministic",
+      outcome: "success",
+      hint_tier: hintTierTag,
+    });
+    metric("copilot.duration_ms", Math.round(performance.now() - startedAt), {
+      mode: "deterministic",
+      outcome: "success",
+    });
     return createTextStreamResponse({
       stream: deterministicTextStream(deterministicReply),
       headers: { "X-Malex-Copilot-Mode": "deterministic" },
@@ -226,13 +256,21 @@ export async function POST(request: Request) {
   }
 
   const node = getNode(input.nodeId);
+  const cleanSteps = input.stepsPadRows?.map((r) => r.trim()).filter(Boolean) ?? [];
+  const weakPrereqSummary =
+    input.weakPrerequisites && input.weakPrerequisites.length > 0
+      ? input.weakPrerequisites.map((p) => `${p.title} (${p.id})`).join(", ")
+      : null;
+
   const groundedUserPrompt = [
-    `Topic: ${node ? `${node.title} (Tier ${node.tier})` : input.nodeId}`,
+    `Topic: ${node ? `${node.title} (${node.id}, Tier ${node.tier})` : input.nodeId}`,
     node?.formula ? `Core formula: ${node.formula}` : null,
     `Active problem: ${input.problemPrompt}`,
     input.problemHint ? `Problem hint: ${input.problemHint}` : null,
     input.hintTier === 2 && input.firstStep ? `Opening step only: ${input.firstStep}` : null,
     input.userDraft ? `Learner draft: ${input.userDraft}` : null,
+    cleanSteps.length > 0 ? `Learner StepsPad work: ${cleanSteps.join(" -> ")}` : null,
+    weakPrereqSummary ? `Shaky prerequisites: ${weakPrereqSummary}` : null,
     input.matchedSlipDiagnosis ? `Detected misconception: ${input.matchedSlipDiagnosis}` : null,
     input.consecutiveMisses ? `Consecutive misses: ${input.consecutiveMisses}` : null,
     `Learner ask: ${input.question}`,
@@ -245,6 +283,8 @@ export async function POST(request: Request) {
       model: gatewayTarget.model,
       system: buildCopilotSystemPrompt(input.persona, input.hintTier),
       prompt: groundedUserPrompt,
+      tools: buildCopilotTools(input.nodeId),
+      stopWhen: isStepCount(2),
       maxOutputTokens: 260,
       maxRetries: 1,
       abortSignal: request.signal,
@@ -257,13 +297,28 @@ export async function POST(request: Request) {
       },
     });
 
-    const { mode, stream } = await openResilientGatewayStream(result.stream, deterministicReply);
+    const { mode, fallback, stream } = await openResilientGatewayStream(
+      result.stream,
+      deterministicReply,
+    );
+    const outcome = fallback ? "fallback" : "success";
+    metric("copilot.requests", 1, { mode, outcome, hint_tier: hintTierTag });
+    metric("copilot.duration_ms", Math.round(performance.now() - startedAt), { mode, outcome });
 
     return createTextStreamResponse({
       stream,
       headers: { "X-Malex-Copilot-Mode": mode },
     });
   } catch {
+    metric("copilot.requests", 1, {
+      mode: "deterministic",
+      outcome: "fallback",
+      hint_tier: hintTierTag,
+    });
+    metric("copilot.duration_ms", Math.round(performance.now() - startedAt), {
+      mode: "deterministic",
+      outcome: "fallback",
+    });
     return createTextStreamResponse({
       stream: deterministicTextStream(deterministicReply),
       headers: { "X-Malex-Copilot-Mode": "deterministic" },

@@ -3,6 +3,7 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
@@ -11,7 +12,9 @@ import {
 import { ConceptLab } from "./ConceptLab";
 import { hasConceptLab } from "./conceptLabMath";
 import { useOptionalDeltaMuContext } from "./DeltaMuContext";
+import { getPrerequisites } from "./graph";
 import { getNodeLabMissionProgress } from "./labMissionRegistry";
+import { retrievability, REVIEW_RETRIEVABILITY_FLOOR } from "./mastery";
 import { CopilotPad, type CopilotSessionContext } from "./CopilotPad";
 import { ReferencePad } from "./ReferencePad";
 import { StepsPad } from "./StepsPad";
@@ -530,6 +533,33 @@ export function MathWorkbench({
     : resolveWorkbenchTab(tab, referenceAvailable, copilotAvailable, labAvailable);
   const deltaMuCtx = useOptionalDeltaMuContext();
   const [labRemainingMissions, setLabRemainingMissions] = useState(0);
+  const [stepsPadRows, setStepsPadRows] = useState<string[]>([]);
+
+  useEffect(() => {
+    setStepsPadRows([]);
+  }, [problemKey]);
+
+  const enrichedCopilot = useMemo<CopilotSessionContext | null>(() => {
+    if (!copilot) return null;
+    const prereqs = getPrerequisites(copilot.node.id);
+    const masteryMap = deltaMuCtx?.state.mastery;
+    const weakPrerequisites = prereqs
+      .filter((pre) => {
+        if (!masteryMap) return true;
+        const m = masteryMap[pre.id];
+        if (!m || m.status !== "mastered" || m.needsRepair) return true;
+        return retrievability(m) < REVIEW_RETRIEVABILITY_FLOOR;
+      })
+      .slice(0, 4)
+      .map((pre) => ({ id: pre.id, title: pre.shortTitle }));
+
+    return {
+      ...copilot,
+      stepsPadRows: stepsPadRows.length > 0 ? stepsPadRows : copilot.stepsPadRows,
+      weakPrerequisites:
+        copilot.weakPrerequisites ?? (weakPrerequisites.length > 0 ? weakPrerequisites : undefined),
+    };
+  }, [copilot, deltaMuCtx?.state.mastery, stepsPadRows]);
 
   useEffect(() => {
     if (!labAvailable || !resolvedLabNodeId) {
@@ -599,7 +629,12 @@ export function MathWorkbench({
         <AtelierScratchpadCanvas paper={paper} onPaperChange={onPaperChange} problemKey={problemKey} />
       </div>
       <div hidden={displayedTab !== "steps"} className="mt-3.5 min-w-0 max-w-full">
-        <StepsPad key={problemKey} active={displayedTab === "steps"} onUseAnswer={onUseAnswer} />
+        <StepsPad
+          key={problemKey}
+          active={displayedTab === "steps"}
+          onUseAnswer={onUseAnswer}
+          onRowsChange={setStepsPadRows}
+        />
       </div>
       <div hidden={displayedTab !== "tools"} className="mt-3.5 min-w-0 max-w-full overflow-x-hidden">
         <ToolsPad key={problemKey} onUseAnswer={onUseAnswer} graphPreset={graphPreset} />
@@ -628,12 +663,13 @@ export function MathWorkbench({
         hidden={displayedTab !== "copilot"}
         className="mt-3.5 min-w-0 max-w-full overflow-x-hidden"
       >
-        {copilot && copilotAvailable ? (
+        {enrichedCopilot && copilotAvailable ? (
           <CopilotPad
             key={problemKey}
-            context={copilot}
+            context={enrichedCopilot}
             onAssist={onCopilotAssist}
             onCodexPin={onCodexPin}
+            onOpenLabTab={labAvailable ? () => onTabChange("lab") : undefined}
           />
         ) : null}
       </div>

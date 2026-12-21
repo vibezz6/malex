@@ -19,17 +19,126 @@ export const COPILOT_PERSONAS: ReadonlyArray<{
 
 export const CODEX_PIN_XP = 5;
 
+export interface CopilotWeakPrereq {
+  id: string;
+  title: string;
+}
+
 export interface CopilotRequestInput {
   nodeId: string;
   problemPrompt: string;
   problemHint?: string;
   firstStep?: string;
   userDraft?: string;
+  stepsPadRows?: string[];
+  weakPrerequisites?: CopilotWeakPrereq[];
   matchedSlipDiagnosis?: string;
   consecutiveMisses?: number;
   hintTier: CopilotHintTier;
   persona: CopilotPersona;
   question: string;
+}
+
+export type CopilotToolDirective =
+  | {
+      kind: "open-concept-lab";
+      nodeId: string;
+      title: string;
+      href: string;
+      reason: string;
+    }
+  | {
+      kind: "highlight-prerequisite";
+      prereqId: string;
+      title: string;
+      href: string;
+      reason: string;
+    }
+  | {
+      kind: "propose-codex-pin";
+      note: string;
+    };
+
+export const COPILOT_TOOLS_MARKER = "[[MALEX_TOOLS:";
+export const COPILOT_TOOLS_CLOSE = ":::MALEX_TOOLS]]";
+
+function isValidCopilotDirective(value: unknown): value is CopilotToolDirective {
+  if (!value || typeof value !== "object") return false;
+  const rec = value as Record<string, unknown>;
+  if (rec.kind === "open-concept-lab") {
+    return (
+      typeof rec.nodeId === "string" &&
+      typeof rec.title === "string" &&
+      typeof rec.href === "string" &&
+      rec.href.startsWith("/labs") &&
+      typeof rec.reason === "string"
+    );
+  }
+  if (rec.kind === "highlight-prerequisite") {
+    return (
+      typeof rec.prereqId === "string" &&
+      typeof rec.title === "string" &&
+      typeof rec.href === "string" &&
+      rec.href.startsWith("/session/") &&
+      typeof rec.reason === "string"
+    );
+  }
+  if (rec.kind === "propose-codex-pin") {
+    return typeof rec.note === "string" && rec.note.trim().length > 0;
+  }
+  return false;
+}
+
+/** Append validated tool directives as a compact trailer that degrades cleanly on text streams. */
+export function encodeCopilotDirectivesFrame(directives: CopilotToolDirective[]): string {
+  const valid = directives.filter(isValidCopilotDirective).slice(0, 3);
+  if (valid.length === 0) return "";
+  return "\n" + COPILOT_TOOLS_MARKER + JSON.stringify(valid) + COPILOT_TOOLS_CLOSE;
+}
+
+/**
+ * Strip complete or mid-stream partial `[[MALEX_TOOLS:...]]` frames from streamed text
+ * so raw JSON markers never flicker in the learner UI while extracting structured directives.
+ */
+export function extractCopilotDirectives(rawText: string): {
+  cleanText: string;
+  directives: CopilotToolDirective[];
+} {
+  const markerIdx = rawText.indexOf(COPILOT_TOOLS_MARKER);
+  if (markerIdx !== -1) {
+    const cleanText = rawText.slice(0, markerIdx).trimEnd();
+    const afterMarker = rawText.slice(markerIdx + COPILOT_TOOLS_MARKER.length);
+    const closeIdx = afterMarker.indexOf(COPILOT_TOOLS_CLOSE);
+    if (closeIdx === -1) {
+      return { cleanText, directives: [] };
+    }
+    const jsonSlice = afterMarker.slice(0, closeIdx);
+    try {
+      const parsed: unknown = JSON.parse(jsonSlice);
+      if (Array.isArray(parsed)) {
+        return {
+          cleanText,
+          directives: parsed.filter(isValidCopilotDirective).slice(0, 3),
+        };
+      }
+    } catch {
+      return { cleanText, directives: [] };
+    }
+    return { cleanText, directives: [] };
+  }
+
+  // Guard against a partial opening prefix like "[[MALEX" arriving at the very end of a chunk
+  const maxPrefix = Math.min(rawText.length, COPILOT_TOOLS_MARKER.length - 1);
+  for (let len = maxPrefix; len >= 2; len -= 1) {
+    if (COPILOT_TOOLS_MARKER.startsWith(rawText.slice(rawText.length - len))) {
+      return {
+        cleanText: rawText.slice(0, rawText.length - len).trimEnd(),
+        directives: [],
+      };
+    }
+  }
+
+  return { cleanText: rawText, directives: [] };
 }
 
 export interface CopilotInlineAction {
@@ -77,6 +186,7 @@ export function buildCopilotSystemPrompt(
     "You are Malex Co-Pilot, an anti-spoiler mathematical mastery tutor.",
     personaVoice[persona],
     tierRule[hintTier],
+    "Optional tools: call openConceptLab if a visual lab unlocks intuition, highlightPrerequisite if a shaky foundation is blocking the step, or proposeCodexPin for a crisp 1-sentence general takeaway — then ALWAYS still write your short coaching reply.",
     "Formatting rules: Use balanced inline $...$ LaTeX for math expressions (never leave an unclosed $). Stay under 115 words. Never give the final answer to the learner's active problem.",
   ].join(" ");
 }
@@ -176,8 +286,14 @@ export function buildDeterministicCopilotReply(input: CopilotRequestInput): stri
   if (slip) {
     return `Good catch pausing here. ${slip} ${hint ? `Next nudge: ${hint}` : "Try just the first clean move from the top."}`;
   }
-  if (input.consecutiveMisses && input.consecutiveMisses >= 2 && prereqs[0]) {
-    return `Let's slow down and steady the base (${prereqs[0].shortTitle}). ${hint ?? coreIdea} Try just Step 1 cleanly.`;
+  const latestStep = input.stepsPadRows?.map((r) => r.trim()).filter(Boolean).at(-1);
+  const weakPrereq = input.weakPrerequisites?.[0];
+  if (input.consecutiveMisses && input.consecutiveMisses >= 2 && (weakPrereq || prereqs[0])) {
+    const baseLabel = weakPrereq?.title ?? prereqs[0]!.shortTitle;
+    return `Let's slow down and steady the base (${baseLabel}). ${hint ?? coreIdea} Try just Step 1 cleanly.`;
+  }
+  if (latestStep && !slip) {
+    return `Looking at your step (${latestStep}): ${hint ?? coreIdea} Check that exact transformation before moving to the next line.`;
   }
   return `${hint ?? coreIdea}${formula ? ` Keep ${formula} in view as your anchor.` : ""} What does Step 1 look like?`;
 }

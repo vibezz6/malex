@@ -10,9 +10,12 @@ import {
   buildProposedCodexPin,
   CODEX_PIN_XP,
   COPILOT_PERSONAS,
+  extractCopilotDirectives,
   sanitizeStreamingMath,
   type CopilotHintTier,
   type CopilotPersona,
+  type CopilotToolDirective,
+  type CopilotWeakPrereq,
 } from "./copilotEngine";
 import { playCorrectChime } from "./soundEngine";
 import type { GeneratedProblem, KnowledgeNode } from "./types";
@@ -21,6 +24,8 @@ export interface CopilotSessionContext {
   node: KnowledgeNode;
   problem: GeneratedProblem;
   userDraft: string;
+  stepsPadRows?: string[];
+  weakPrerequisites?: CopilotWeakPrereq[];
   matchedSlipDiagnosis?: string;
   consecutiveMisses: number;
 }
@@ -65,10 +70,12 @@ export function CopilotPad({
   context,
   onAssist,
   onCodexPin,
+  onOpenLabTab,
 }: {
   context: CopilotSessionContext;
   onAssist?: (tier: CopilotHintTier) => void;
   onCodexPin?: (pinText: string, pinKey: string) => void;
+  onOpenLabTab?: () => void;
 }) {
   const [persona, setPersona] = useState<CopilotPersona>("coach");
   const [messages, setMessages] = useState<CopilotMessage[]>([]);
@@ -91,7 +98,7 @@ export function CopilotPad({
   }, []);
 
   useEffect(() => {
-    threadEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    threadEndRef.current?.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
   }, [messages]);
 
   async function askCopilot(promptText: string, hintTier: CopilotHintTier, displayLabel?: string) {
@@ -128,6 +135,14 @@ export function CopilotPad({
           problemHint: context.problem.hint,
           firstStep: context.problem.steps[0],
           userDraft: context.userDraft.trim() || undefined,
+          stepsPadRows:
+            context.stepsPadRows && context.stepsPadRows.length > 0
+              ? context.stepsPadRows.slice(0, 8)
+              : undefined,
+          weakPrerequisites:
+            context.weakPrerequisites && context.weakPrerequisites.length > 0
+              ? context.weakPrerequisites.slice(0, 4)
+              : undefined,
           matchedSlipDiagnosis: context.matchedSlipDiagnosis,
           consecutiveMisses: context.consecutiveMisses,
           hintTier,
@@ -195,13 +210,11 @@ export function CopilotPad({
     void askCopilot(q, 2);
   }
 
-  function handlePinAha(msg: CopilotMessage) {
+  function handlePinAha(msg: CopilotMessage, cleanText: string, proposedNote?: string) {
     if (pinnedIds[msg.id]) return;
-    const pinText = buildProposedCodexPin(
-      context.node.id,
-      msg.text,
-      context.matchedSlipDiagnosis,
-    );
+    const pinText = proposedNote
+      ? `${context.node.shortTitle}: ${proposedNote}`
+      : buildProposedCodexPin(context.node.id, cleanText, context.matchedSlipDiagnosis);
     const saved = saveNote(pinText, null, context.node.id);
     pinNote(saved);
     setPinnedIds((prev) => ({ ...prev, [msg.id]: true }));
@@ -292,7 +305,16 @@ export function CopilotPad({
               );
             }
             const isPinned = Boolean(pinnedIds[msg.id]);
-            const lines = msg.text.split("\n").filter((line) => line.trim().length > 0);
+            const { cleanText, directives } = extractCopilotDirectives(msg.text);
+            const lines = cleanText.split("\n").filter((line) => line.trim().length > 0);
+            const actionDirectives = directives.filter(
+              (d): d is Extract<CopilotToolDirective, { kind: "open-concept-lab" | "highlight-prerequisite" }> =>
+                d.kind === "open-concept-lab" || d.kind === "highlight-prerequisite",
+            );
+            const codexProposal = directives.find(
+              (d): d is Extract<CopilotToolDirective, { kind: "propose-codex-pin" }> =>
+                d.kind === "propose-codex-pin",
+            );
             return (
               <div
                 key={msg.id}
@@ -310,11 +332,67 @@ export function CopilotPad({
                   </div>
                 )}
 
-                {!msg.streaming && msg.text.length > 0 ? (
+                {actionDirectives.length > 0 ? (
+                  <div className="space-y-1.5 pt-1">
+                    {actionDirectives.map((dir) => {
+                      const canSwitchLabTab =
+                        dir.kind === "open-concept-lab" &&
+                        dir.nodeId === context.node.id &&
+                        Boolean(onOpenLabTab);
+                      const label =
+                        dir.kind === "open-concept-lab"
+                          ? `Open Lab · ${dir.title}`
+                          : `Review Prereq · ${dir.title}`;
+                      return (
+                        <div
+                          key={`${dir.kind}-${dir.href}`}
+                          data-testid="copilot-tool-directive"
+                          data-directive-kind={dir.kind}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--accent)_28%,var(--hairline))] bg-[var(--surface-2)] px-2.5 py-1.5"
+                        >
+                          <p className="min-w-0 flex-1 text-[11px] text-[var(--muted)]">
+                            <MathText text={sanitizeStreamingMath(dir.reason)} />
+                          </p>
+                          {canSwitchLabTab ? (
+                            <button
+                              type="button"
+                              onClick={() => onOpenLabTab?.()}
+                              className="inline-flex min-h-7 shrink-0 items-center gap-1 rounded-full bg-[var(--accent-soft)] px-2.5 text-[11px] font-semibold text-[var(--accent-text)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--accent-fg)]"
+                            >
+                              <span>{label}</span>
+                            </button>
+                          ) : (
+                            <Link
+                              href={dir.href}
+                              className="inline-flex min-h-7 shrink-0 items-center gap-1 rounded-full bg-[var(--accent-soft)] px-2.5 text-[11px] font-semibold text-[var(--accent-text)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--accent-fg)]"
+                            >
+                              <span>{label}</span>
+                              <ArrowUpRight className="h-3 w-3 shrink-0" aria-hidden />
+                            </Link>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : null}
+
+                {codexProposal && !msg.streaming ? (
+                  <p
+                    data-testid="copilot-codex-proposal"
+                    className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-2.5 py-1.5 text-[11px] text-[var(--muted)]"
+                  >
+                    <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--accent-text)]">
+                      Suggested Codex Pin ·{" "}
+                    </span>
+                    <MathText text={sanitizeStreamingMath(codexProposal.note)} />
+                  </p>
+                ) : null}
+
+                {!msg.streaming && cleanText.length > 0 ? (
                   <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hairline)] pt-2">
                     <button
                       type="button"
-                      onClick={() => handlePinAha(msg)}
+                      onClick={() => handlePinAha(msg, cleanText, codexProposal?.note)}
                       disabled={isPinned}
                       className={
                         isPinned
