@@ -10,6 +10,7 @@ vi.mock("next/navigation", () => ({
 
 import { SessionPlayer } from "./SessionPlayer";
 import { createInitialState } from "./mastery";
+import { registerWave7Sentinels } from "./sentinelExam";
 import { registerSentinelSynthesis, unregisterSentinelSynthesis } from "./sentinels";
 import { writeLocalDeltaMuState } from "./storage";
 
@@ -52,16 +53,42 @@ function installMemoryStorage() {
 describe("Tier Sentinel Synthesis Arena Hook (SessionPlayer)", () => {
   beforeEach(() => {
     installMemoryStorage();
-    unregisterSentinelSynthesis(1);
+    registerWave7Sentinels();
     writeLocalDeltaMuState(createInitialState(Date.now()));
   });
 
   afterEach(() => {
-    unregisterSentinelSynthesis(1);
+    registerWave7Sentinels();
     cleanup();
   });
 
-  it("renders Whisper-Clean Cross-Concept Synthesis tag in fallback mode with closed-book rigor preserved", async () => {
+  it("uses live registered Wave 7B synthesis boss generators by default for Tiers 1 and 9 with closed-book rigor", async () => {
+    render(<SessionPlayer mode="quiz" tier={1} boss />);
+
+    const t1Tag = await screen.findByTestId("sentinel-synthesis-tag");
+    expect(t1Tag.getAttribute("data-synthesis-source")).toBe("synthesis");
+    expect(t1Tag.textContent).toContain("Cross-Concept Synthesis");
+    expect(t1Tag.textContent).toContain("Order of Ops");
+    expect(t1Tag.textContent).toContain("Factors & GCF/LCM");
+    expect(t1Tag.textContent).toContain("Negatives");
+    expect(t1Tag.textContent).not.toMatch(/\b(GED|SAT|ACT|AP\s+Calc)\b/i);
+    expect(screen.queryByRole("button", { name: "Open Co-Pilot" })).toBeNull();
+    expect(document.querySelectorAll(".katex-error")).toHaveLength(0);
+
+    cleanup();
+
+    render(<SessionPlayer mode="quiz" tier={9} boss />);
+    const t9Tag = await screen.findByTestId("sentinel-synthesis-tag");
+    expect(t9Tag.getAttribute("data-synthesis-source")).toBe("synthesis");
+    expect(t9Tag.textContent).toContain("Cross-Concept Synthesis");
+    expect(t9Tag.textContent).toContain("Derivatives");
+    expect(t9Tag.textContent).toContain("Definite Integrals");
+    expect(screen.queryByRole("button", { name: "Open Co-Pilot" })).toBeNull();
+    expect(document.querySelectorAll(".katex-error")).toHaveLength(0);
+  });
+
+  it("falls back gracefully to activeBossNodeIds when a tier has no synthesis generator registered", async () => {
+    unregisterSentinelSynthesis(1);
     render(<SessionPlayer mode="quiz" tier={1} boss />);
 
     const tag = await screen.findByTestId("sentinel-synthesis-tag");
@@ -75,7 +102,7 @@ describe("Tier Sentinel Synthesis Arena Hook (SessionPlayer)", () => {
     expect(document.querySelectorAll(".katex-error")).toHaveLength(0);
   });
 
-  it("pulls live synthesis boss problems when a Tier 1 synthesis generator is registered", async () => {
+  it("supports custom registered synthesis boss generators cleanly", async () => {
     registerSentinelSynthesis({
       tier: 1,
       slug: "tier1-live-arena-synthesis",
