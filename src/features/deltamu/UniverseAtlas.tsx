@@ -571,7 +571,7 @@ export function UniverseAtlas({
               aria-label={`Sector ${ROMAN[label.tier]} ${label.text}`}
               aria-pressed={isolatedTier === label.tier}
               onClick={() => onIsolate?.(label.tier)}
-              className="absolute z-20 inline-flex w-max -translate-x-1/2 flex-col items-center border border-transparent bg-transparent text-center opacity-100 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+              className="absolute z-20 inline-flex w-max -translate-x-1/2 flex-col items-center justify-center border border-transparent bg-transparent text-center opacity-100 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] max-md:min-h-8 max-md:min-w-8"
               style={{
                 left: `${((label.x - live.x) / live.w) * 100}%`,
                 top: `${((label.y - live.y) / live.h) * 100}%`,
@@ -651,7 +651,7 @@ export function UniverseAtlas({
                 onMouseLeave={() => onHover?.(null)}
                 onFocus={() => onHover?.(node.id)}
                 onBlur={() => onHover?.(null)}
-                className="absolute z-40 -translate-x-1/2 -translate-y-1/2 rounded-full border border-transparent bg-transparent opacity-100 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                className="absolute z-40 -translate-x-1/2 -translate-y-1/2 rounded-full border border-transparent bg-transparent opacity-100 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] max-md:min-h-8 max-md:min-w-8"
                 style={{
                   left: `${((spot.x - live.x) / live.w) * 100}%`,
                   top: `${((spot.y - live.y) / live.h) * 100}%`,

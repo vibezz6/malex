@@ -124,7 +124,7 @@ export function LandingWarmupCard() {
           </div>
 
           <form onSubmit={handleSubmit} className="flex items-center gap-2">
-            <div className="flex min-w-0 flex-1 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 transition-colors focus-within:border-[var(--accent)] focus-within:bg-[var(--surface)]">
+            <div className="flex min-w-0 flex-1 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 transition-colors focus-within:border-[var(--accent)] focus-within:bg-[var(--surface)] focus-within:shadow-[var(--focus-ring)]">
               <span className="shrink-0 font-mono text-xs text-[var(--muted)]">x =</span>
               <input
                 type="text"
@@ -133,7 +133,7 @@ export function LandingWarmupCard() {
                 onChange={(e) => setTyped(e.target.value)}
                 placeholder="Type answer"
                 aria-label="Warm-up answer for x"
-                className="atelier-field min-h-10 w-full border-0 bg-transparent px-2 py-2 font-mono text-sm text-[var(--ink)] outline-none placeholder:text-[var(--muted)]"
+                className="atelier-field min-h-10 w-full rounded-[calc(var(--radius)-2px)] border-0 bg-transparent px-2 py-2 font-mono text-sm text-[var(--ink)] outline-none placeholder:text-[var(--muted)] focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--accent)_32%,transparent)]"
               />
             </div>
             <button
