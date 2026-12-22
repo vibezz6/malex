@@ -10,16 +10,21 @@ import { registerWave9TransferPacks } from "./wave9Transfer";
 import { registerWave10Bridges } from "./wave10Bridges";
 import { registerWave10TransferPacks } from "./wave10Transfer";
 import { registerWave11TransferPacks } from "./wave11Transfer";
+import { registerWave12Bridges } from "./wave12Bridges";
+import { registerWave12TransferPacks } from "./wave12Transfer";
 
-// Register all Reverse-Transfer hubs (Waves 8A + 9 + 10 + 11 = 71) and all Foundations → Calculus 1
-// Bridges (Waves 8B + 10B = 9) strictly inside `transferExam.ts` (never `transferRegistry.ts`)
-// so `/map`, `/character`, and `/today` stay free of heavy generator bundles.
+// Register all Reverse-Transfer hubs (Waves 8A + 9 + 10 + 11 + 12 = 82 = 100% Tiers I–IX Spine)
+// and all Foundations → Calculus 1 Bridges (Waves 8B + 10B + 12B = 15 = 100% Core Calc 1)
+// strictly inside `transferExam.ts` (never `transferRegistry.ts`) so `/map`, `/character`,
+// `/review`, and `/today` stay free of heavy generator bundles.
 registerWave8TransferPacks();
 registerWave9TransferPacks();
 registerWave10TransferPacks();
 registerWave11TransferPacks();
+registerWave12TransferPacks();
 registerWave8Bridges();
 registerWave10Bridges();
+registerWave12Bridges();
 
 export {
   registerWave8Bridges,
@@ -28,11 +33,14 @@ export {
   registerWave10Bridges,
   registerWave10TransferPacks,
   registerWave11TransferPacks,
+  registerWave12Bridges,
+  registerWave12TransferPacks,
 };
 
 /**
- * Generates a Reverse-Transfer (Waves 8A/9/10/11) or Foundations → Calculus 1 Bridge (Waves 8B/10B)
- * problem when registered, gracefully falling back to the node's core generator otherwise.
+ * Generates a Reverse-Transfer (Waves 8A/9/10/11/12) or Foundations → Calculus 1 Bridge
+ * (Waves 8B/10B/12B) problem when registered, gracefully falling back to the node's core
+ * generator otherwise.
  */
 export function generateTransferOrBridgeProblem({
   nodeId,

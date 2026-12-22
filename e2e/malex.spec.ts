@@ -692,9 +692,9 @@ test.describe("Malex core UI", () => {
     const charTransfer = page.getByTestId("character-transfer-bridges");
     await expect(charTransfer).toBeVisible({ timeout: 15_000 });
     await expect(charTransfer).toContainText("Structural Transfer Hubs");
-    await expect(charTransfer).toContainText("71");
+    await expect(charTransfer).toContainText("82");
     await expect(charTransfer).toContainText("Calculus 1 Bridges");
-    await expect(charTransfer).toContainText("9");
+    await expect(charTransfer).toContainText("15");
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
     await page.goto("/map?view=tree&filter=has-transfer");
@@ -704,7 +704,20 @@ test.describe("Malex core UI", () => {
     await page.goto("/today");
     const depthChip = page.getByTestId("today-transfer-bridge-chip");
     await expect(depthChip).toBeVisible({ timeout: 15_000 });
-    await expect(depthChip).toContainText("71 Hubs · 9 Bridges");
+    await expect(depthChip).toContainText("82 Hubs · 15 Bridges");
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    // Wave 12: Tier VIII Transfer Hub + Wave 12B Calculus 1 Bridge render cleanly
+    await page.goto("/session/parametric-polar-curves?mode=review&transfer=1");
+    const w12TransferTag = page.getByTestId("session-transfer-tag");
+    await expect(w12TransferTag).toBeVisible({ timeout: 15_000 });
+    await expect(w12TransferTag).toHaveAttribute("data-transfer-source", "transfer");
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    await page.goto("/session/linear-approximation-differentials?mode=review&bridge=bridge-proportions-linear-to-differentials");
+    const w12BridgeTag = page.getByTestId("session-transfer-tag");
+    await expect(w12BridgeTag).toBeVisible({ timeout: 15_000 });
+    await expect(w12BridgeTag).toHaveAttribute("data-transfer-source", "bridge");
     await expect(page.locator(".katex-error")).toHaveCount(0);
     expect(pageErrors).toEqual([]);
   });
