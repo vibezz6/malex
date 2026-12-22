@@ -14,7 +14,16 @@ import {
 } from "../sentinels";
 import { activeMistakeSlips } from "../storage";
 import { aggregateQuizDiagnostics, getDueReviewNodes } from "../taskFeed";
-import { getCalculusBridgesForNode, getTransferCatalogForNode } from "../transferRegistry";
+import {
+  computeTransferBridgeSummary,
+  getBridgeCompletion,
+  getCalculusBridgeCatalogBySlug,
+  getCalculusBridgesForNode,
+  getTransferCatalogForNode,
+  getTransferCompletion,
+  isBridgeCompleted,
+  isTransferCompleted,
+} from "../transferRegistry";
 import type { DeltaMuState, FireCreditDetail, FluencyBand, KnowledgeNode, MathTier } from "../types";
 import { FireCreditNote, QuizDiagnosticBreakdown } from "./SessionChrome";
 
@@ -152,15 +161,32 @@ export function SessionCompletionView({
   const bossDefeated = isBoss && sessionCorrect >= SENTINEL_PASS_THRESHOLD;
   const operativeProfile = isBoss ? computeOperativeProfile(state) : null;
 
+  const activeBridge = bridgeSlug ? getCalculusBridgeCatalogBySlug(bridgeSlug) : null;
+  const depthClearedKind = bridgeSlug ? "bridge" : isTransfer ? "transfer" : null;
+  const depthSummary = depthClearedKind ? computeTransferBridgeSummary(state) : null;
+  const depthCompletionRecord =
+    depthClearedKind === "bridge" && bridgeSlug
+      ? getBridgeCompletion(state, bridgeSlug)
+      : depthClearedKind === "transfer" && node
+        ? getTransferCompletion(state, node.id)
+        : null;
+
   // Deepen Mastery active loop: surface Structural Transfer & Calculus 1 Bridge when relevant
   const transferOption =
     !isQuiz && !isInterleaved && !isTransfer && !bridgeSlug && node
       ? getTransferCatalogForNode(node.id)
       : null;
+  const transferOptionCompleted =
+    transferOption !== null && isTransferCompleted(state, transferOption.nodeId);
   const bridgeOption =
     !isQuiz && !isInterleaved && !bridgeSlug && node
-      ? (getCalculusBridgesForNode(node.id)[0] ?? null)
+      ? (() => {
+          const bridges = getCalculusBridgesForNode(node.id);
+          return bridges.find((b) => !isBridgeCompleted(state, b.slug)) ?? bridges[0] ?? null;
+        })()
       : null;
+  const bridgeOptionCompleted =
+    bridgeOption !== null && isBridgeCompleted(state, bridgeOption.slug);
 
   const secondaryRun =
     !isQuiz && sentinelReadyFork
@@ -216,7 +242,7 @@ export function SessionCompletionView({
               ? "Mixed Check Done"
               : isInterleaved
                 ? "Review queue updated"
-                : node?.title}
+                : activeBridge?.title ?? node?.title}
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
           {isBoss
@@ -227,12 +253,44 @@ export function SessionCompletionView({
               ? "Your FSRS retention intervals have been updated across the tested topics."
               : isInterleaved
                 ? "Stability and due dates were updated for each topic in this sitting."
-                : isReview
-                  ? stillMastered
-                    ? "Memory stability extended — this concept won't interrupt you until it starts to fade."
-                    : "Review finished — give this one another quick pass soon to lock it back into mastered memory."
-                  : "You proved speed and accuracy on fresh problems."}
+                : bridgeSlug
+                  ? "You connected foundational structure directly into Calculus 1 — saved to your mastery record."
+                  : isTransfer
+                    ? "You solved inverted and structural variations of this concept — saved to your mastery record."
+                    : isReview
+                      ? stillMastered
+                        ? "Memory stability extended — this concept won't interrupt you until it starts to fade."
+                        : "Review finished — give this one another quick pass soon to lock it back into mastered memory."
+                      : "You proved speed and accuracy on fresh problems."}
         </p>
+
+        {depthClearedKind && depthSummary ? (
+          <div
+            data-testid="completion-depth-cleared"
+            aria-label={depthClearedKind === "bridge" ? "Bridge Cleared" : "Transfer Cleared"}
+            className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-lg)] border border-[color-mix(in_srgb,var(--ok)_35%,var(--hairline))] bg-[color-mix(in_srgb,var(--ok)_7%,var(--surface))] px-4 py-3"
+          >
+            <div className="flex min-w-0 items-center gap-3">
+              <CheckCircle2 className="h-5 w-5 shrink-0 text-[var(--ok)]" aria-hidden />
+              <div className="min-w-0">
+                <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--ok)]">
+                  {depthClearedKind === "bridge" ? "Bridge Cleared" : "Transfer Cleared"}
+                </p>
+                <p className="tabular mt-0.5 text-xs text-[var(--muted)]">
+                  {depthClearedKind === "bridge"
+                    ? `${depthSummary.completedBridges} / ${depthSummary.totalBridges} Calculus 1 Bridges cleared · Best ${depthCompletionRecord?.bestAccuracyPct ?? acc}% accuracy`
+                    : `${depthSummary.completedTransferHubs} / ${depthSummary.totalTransferHubs} Structural Transfer Hubs cleared · Best ${depthCompletionRecord?.bestAccuracyPct ?? acc}% accuracy`}
+                </p>
+              </div>
+            </div>
+            <Link
+              href="/character"
+              className="shrink-0 font-mono text-[11px] font-medium text-[var(--accent-text)] underline-offset-4 hover:underline"
+            >
+              View Depth →
+            </Link>
+          </div>
+        ) : null}
 
         {isBoss && operativeProfile ? (
           <div
@@ -299,7 +357,9 @@ export function SessionCompletionView({
                   data-testid="completion-transfer-link"
                   className="inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--accent)_35%,var(--hairline))] bg-[var(--surface)] px-3.5 py-2 text-xs font-medium text-[var(--accent-text)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]"
                 >
-                  <span>Structural Transfer Drill →</span>
+                  <span>
+                    {transferOptionCompleted ? "✓ " : ""}Structural Transfer Drill →
+                  </span>
                 </Link>
               ) : null}
               {bridgeOption ? (
@@ -308,7 +368,9 @@ export function SessionCompletionView({
                   data-testid="completion-bridge-link"
                   className="inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--ochre)_35%,var(--hairline))] bg-[var(--surface)] px-3.5 py-2 text-xs font-medium text-[var(--ochre)] transition-colors hover:border-[var(--ochre)]"
                 >
-                  <span>Calculus 1 Bridge: {bridgeOption.title} →</span>
+                  <span>
+                    {bridgeOptionCompleted ? "✓ " : ""}Calculus 1 Bridge: {bridgeOption.title} →
+                  </span>
                 </Link>
               ) : null}
             </div>

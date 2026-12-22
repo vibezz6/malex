@@ -13,6 +13,8 @@ import {
   computeTransferBridgeSummary,
   getCalculusBridgesForNode,
   getTransferCatalogForNode,
+  isBridgeCompleted,
+  isTransferCompleted,
 } from "./transferRegistry";
 import { getTierUnlockSummary } from "./unlocks";
 import { activeMistakeSlips } from "./storage";
@@ -246,28 +248,50 @@ export function TodayFeedClient() {
   const spine = computeMasterySpine(state);
   const spineHref = spine.activeTier ? `/map?view=tree&spine=1&tier=${spine.activeTier.tier}` : "/map?view=tree&spine=1";
   const heroNode = hero.nodeId ? getNode(hero.nodeId) : undefined;
-  const heroCalculusBridge = heroNode ? (getCalculusBridgesForNode(heroNode.id)[0] ?? null) : null;
+  const heroBridges = heroNode ? getCalculusBridgesForNode(heroNode.id) : [];
+  const heroCalculusBridge =
+    heroBridges.find((b) => !isBridgeCompleted(state, b.slug)) ?? heroBridges[0] ?? null;
+  const heroCalculusBridgeDone =
+    heroCalculusBridge !== null && isBridgeCompleted(state, heroCalculusBridge.slug);
   const heroTransferPack =
     heroNode && state.mastery[heroNode.id]?.status === "mastered"
       ? getTransferCatalogForNode(heroNode.id)
       : null;
+  const heroTransferDone =
+    heroTransferPack !== null && isTransferCompleted(state, heroTransferPack.nodeId);
   const transferSummary = computeTransferBridgeSummary(state);
   const depthChipTarget =
-    transferSummary.masteredTransferHubs > 0 && transferSummary.recommendedTransfer
+    transferSummary.masteredTransferHubs > 0 &&
+    transferSummary.recommendedTransfer &&
+    !transferSummary.recommendedTransfer.completed
       ? {
           kicker: "Transfer",
           label: transferSummary.recommendedTransfer.shortTitle,
           href: transferSummary.recommendedTransfer.href,
           cta: "Drill →",
         }
-      : transferSummary.recommendedBridge
+      : transferSummary.recommendedBridge && !transferSummary.recommendedBridge.completed
         ? {
             kicker: "Calc I Bridge",
             label: transferSummary.recommendedBridge.title,
             href: transferSummary.recommendedBridge.href,
             cta: "Try →",
           }
-        : null;
+        : transferSummary.masteredTransferHubs > 0 && transferSummary.recommendedTransfer
+          ? {
+              kicker: "Transfer",
+              label: transferSummary.recommendedTransfer.shortTitle,
+              href: transferSummary.recommendedTransfer.href,
+              cta: "Revisit →",
+            }
+          : transferSummary.recommendedBridge
+            ? {
+                kicker: "Calc I Bridge",
+                label: transferSummary.recommendedBridge.title,
+                href: transferSummary.recommendedBridge.href,
+                cta: "Revisit →",
+              }
+            : null;
   const primaryLabCandidates = heroNode ? [heroNode, ...frontier] : frontier;
   const unlockedLabFallbacks = KNOWLEDGE_GRAPH.filter(
     (node) => getTierUnlockSummary(node.tier, state.mastery).isTierReached,
@@ -330,7 +354,7 @@ export function TodayFeedClient() {
                 title={heroCalculusBridge.title}
                 className="shrink-0 font-mono text-[11px] font-medium text-[var(--accent-text)] underline-offset-4 hover:underline"
               >
-                Try Bridge →
+                {heroCalculusBridgeDone ? "✓ Bridge →" : "Try Bridge →"}
               </Link>
             ) : null}
           </div>
@@ -367,7 +391,7 @@ export function TodayFeedClient() {
               data-testid="today-transfer-link"
               className="inline-flex min-h-11 items-center text-xs font-medium text-[var(--accent-text)] underline-offset-4 transition-colors hover:underline"
             >
-              Structural Transfer →
+              {heroTransferDone ? "✓ Structural Transfer →" : "Structural Transfer →"}
             </Link>
           ) : null}
 
@@ -485,7 +509,8 @@ export function TodayFeedClient() {
           </span>
           <span className="flex shrink-0 items-center gap-2.5">
             <span className="tabular hidden font-mono text-[11px] text-[var(--muted)] sm:inline">
-              {transferSummary.totalTransferHubs} Hubs · {transferSummary.totalBridges} Bridges
+              {transferSummary.completedTransferHubs}/{transferSummary.totalTransferHubs} Hubs ·{" "}
+              {transferSummary.completedBridges}/{transferSummary.totalBridges} Bridges
             </span>
             <span className="font-medium text-[var(--accent-text)] group-hover:underline">
               {depthChipTarget.cta}

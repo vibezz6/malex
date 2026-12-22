@@ -14,6 +14,7 @@ import {
   getDueReviewNodes,
   summarizeDailyQueue,
 } from "./taskFeed";
+import { computeTransferBridgeSummary } from "./transferRegistry";
 import type { MistakeSlip } from "./types";
 import { useDeltaMuState } from "./useDeltaMuState";
 
@@ -40,6 +41,7 @@ export function ReviewQueueClient() {
   const due = getDueReviewNodes(state, now);
   const summary = summarizeDailyQueue(state, now);
   const profile = computeOperativeProfile(state, now);
+  const transferSummary = computeTransferBridgeSummary(state);
   const slips = activeMistakeSlips(state);
   const resolvedSlips = (state.mistakeHistory ?? []).filter(
     (slip) => slip.count > 0 && (slip.repaired ?? 0) >= slip.count,
@@ -363,6 +365,14 @@ export function ReviewQueueClient() {
                   >
                     Mixed Check
                   </Link>
+                  {transferSummary.recommendedTransfer ? (
+                    <Link
+                      href={transferSummary.recommendedTransfer.href}
+                      className="text-[var(--muted)] underline-offset-4 hover:text-[var(--ink)] hover:underline"
+                    >
+                      Transfer: {transferSummary.recommendedTransfer.shortTitle}
+                    </Link>
+                  ) : null}
                 </div>
               </div>
             )}
@@ -465,6 +475,68 @@ export function ReviewQueueClient() {
           </div>
         )}
       </section>
+
+      {transferSummary.recommendedTransfer || transferSummary.recommendedBridge ? (
+        <section
+          aria-label="Deepen mastery"
+          data-testid="review-depth-suggestions"
+          className="min-w-0 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] px-5 py-4 shadow-[var(--sheet-shadow)]"
+        >
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="os-kicker text-[var(--muted)]">Deepen mastery</h2>
+            <span className="tabular font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
+              {transferSummary.completedTransferHubs}/{transferSummary.totalTransferHubs} Transfers ·{" "}
+              {transferSummary.completedBridges}/{transferSummary.totalBridges} Bridges
+            </span>
+          </div>
+          <ul className="mt-2 divide-y divide-[var(--hairline)]">
+            {transferSummary.recommendedTransfer ? (
+              <li>
+                <Link
+                  href={transferSummary.recommendedTransfer.href}
+                  data-testid="review-transfer-suggestion"
+                  className="group flex min-h-11 items-center justify-between gap-3 py-2 text-sm"
+                >
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="shrink-0 rounded-full border border-[var(--hairline)] bg-[var(--surface-2)] px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--accent-text)]">
+                      Transfer
+                    </span>
+                    <span className="min-w-0 truncate text-[var(--ink)]">
+                      {transferSummary.recommendedTransfer.completed ? "✓ " : ""}
+                      {transferSummary.recommendedTransfer.shortTitle}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-xs font-medium text-[var(--muted)] transition-colors group-hover:text-[var(--accent-text)]">
+                    {transferSummary.recommendedTransfer.completed ? "Revisit →" : "Drill →"}
+                  </span>
+                </Link>
+              </li>
+            ) : null}
+            {transferSummary.recommendedBridge ? (
+              <li>
+                <Link
+                  href={transferSummary.recommendedBridge.href}
+                  data-testid="review-bridge-suggestion"
+                  className="group flex min-h-11 items-center justify-between gap-3 py-2 text-sm"
+                >
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="shrink-0 rounded-full border border-[var(--hairline)] bg-[var(--surface-2)] px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--accent-text)]">
+                      Calc I Bridge
+                    </span>
+                    <span className="min-w-0 truncate text-[var(--ink)]">
+                      {transferSummary.recommendedBridge.completed ? "✓ " : ""}
+                      {transferSummary.recommendedBridge.title}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-xs font-medium text-[var(--muted)] transition-colors group-hover:text-[var(--accent-text)]">
+                    {transferSummary.recommendedBridge.completed ? "Revisit →" : "Try →"}
+                  </span>
+                </Link>
+              </li>
+            ) : null}
+          </ul>
+        </section>
+      ) : null}
 
       {summary.upcomingReviews.length > 0 ? (
         <section

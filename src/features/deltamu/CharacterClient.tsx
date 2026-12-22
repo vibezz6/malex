@@ -75,11 +75,11 @@ export function CharacterClient() {
   const transferSummary = computeTransferBridgeSummary(state);
   const transferPct =
     transferSummary.totalTransferHubs > 0
-      ? Math.round((transferSummary.masteredTransferHubs / transferSummary.totalTransferHubs) * 100)
+      ? Math.round((transferSummary.completedTransferHubs / transferSummary.totalTransferHubs) * 100)
       : 0;
   const bridgePct =
     transferSummary.totalBridges > 0
-      ? Math.round((transferSummary.readyBridges / transferSummary.totalBridges) * 100)
+      ? Math.round((transferSummary.completedBridges / transferSummary.totalBridges) * 100)
       : 0;
   const activeSpineTierId: SpineTier =
     focusedSpineTier ?? masterySpine.activeTier?.tier ?? 1;
@@ -87,7 +87,9 @@ export function CharacterClient() {
     masterySpine.tiers.find((row) => row.tier === activeSpineTierId) ?? masterySpine.tiers[0]!;
   const focusedTierDepth = transferSummary.byTier[focusedSpineRow.tier] ?? {
     transferCount: 0,
+    completedTransferCount: 0,
     bridgeCount: 0,
+    completedBridgeCount: 0,
   };
   const displayedSpineTiers = spineActiveOnly
     ? masterySpine.tiers.filter((row) => row.state !== "locked" || row.tier === activeSpineTierId)
@@ -523,10 +525,10 @@ export function CharacterClient() {
             <p className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--accent-text)]">
               Focused Tier · {focusedSpineRow.title} · {focusedSpineRow.pct}%
               {focusedTierDepth.transferCount > 0
-                ? ` · ${focusedTierDepth.transferCount} Transfer`
+                ? ` · ${focusedTierDepth.completedTransferCount}/${focusedTierDepth.transferCount} Transfer`
                 : ""}
               {focusedTierDepth.bridgeCount > 0
-                ? ` · ${focusedTierDepth.bridgeCount} ${focusedTierDepth.bridgeCount === 1 ? "Bridge" : "Bridges"}`
+                ? ` · ${focusedTierDepth.completedBridgeCount}/${focusedTierDepth.bridgeCount} ${focusedTierDepth.bridgeCount === 1 ? "Bridge" : "Bridges"}`
                 : ""}
             </p>
             <p className="mt-0.5 text-xs text-[var(--muted)]">
@@ -575,13 +577,15 @@ export function CharacterClient() {
           <div className="flex items-baseline justify-between gap-2">
             <h2 className="os-kicker text-[var(--muted)]">Structural Transfer Hubs</h2>
             <span className="tabular font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--accent-text)]">
-              {transferSummary.unlockedTransferHubs} Unlocked
+              {transferSummary.masteredTransferHubs > 0
+                ? `${transferSummary.masteredTransferHubs} Mastered · ${transferSummary.unlockedTransferHubs} Unlocked`
+                : `${transferSummary.unlockedTransferHubs} Unlocked`}
             </span>
           </div>
           <div className="flex items-baseline justify-between gap-2">
             <p className="atelier-serif tabular text-2xl font-normal tracking-tight text-[var(--ink)]">
-              {transferSummary.masteredTransferHubs} / {transferSummary.totalTransferHubs}
-              <span className="ml-1.5 font-mono text-xs text-[var(--muted)]">Hubs</span>
+              {transferSummary.completedTransferHubs} / {transferSummary.totalTransferHubs}
+              <span className="ml-1.5 font-mono text-xs text-[var(--muted)]">Cleared</span>
             </p>
             <span className="tabular font-mono text-xs text-[var(--muted)]">{transferPct}%</span>
           </div>
@@ -591,10 +595,10 @@ export function CharacterClient() {
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={transferPct}
-            aria-label="Structural Transfer Hubs mastered"
+            aria-label="Structural Transfer Hubs cleared"
           >
             <div
-              className="h-full rounded-full bg-[var(--accent)] transition-all duration-300"
+              className={`h-full rounded-full transition-all duration-300 ${transferPct === 100 ? "bg-[var(--ok)]" : "bg-[var(--accent)]"}`}
               style={{ width: `${transferPct}%` }}
             />
           </div>
@@ -611,7 +615,8 @@ export function CharacterClient() {
                 data-testid="character-transfer-cta"
                 className="font-medium text-[var(--accent-text)] underline-offset-4 hover:underline"
               >
-                Drill {transferSummary.recommendedTransfer.shortTitle} →
+                {transferSummary.recommendedTransfer.completed ? "Revisit" : "Drill"}{" "}
+                {transferSummary.recommendedTransfer.shortTitle} →
               </Link>
             ) : null}
           </div>
@@ -631,8 +636,8 @@ export function CharacterClient() {
           <div className="min-w-0">
             <div className="flex items-baseline justify-between gap-2">
               <p className="atelier-serif tabular text-2xl font-normal tracking-tight text-[var(--ink)]">
-                {transferSummary.masteredBridges} / {transferSummary.totalBridges}
-                <span className="ml-1.5 font-mono text-xs text-[var(--muted)]">Prereqs Solid</span>
+                {transferSummary.completedBridges} / {transferSummary.totalBridges}
+                <span className="ml-1.5 font-mono text-xs text-[var(--muted)]">Cleared</span>
               </p>
               <span className="tabular font-mono text-xs text-[var(--muted)]">{bridgePct}%</span>
             </div>
@@ -651,10 +656,10 @@ export function CharacterClient() {
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={bridgePct}
-            aria-label="Calculus 1 Bridges ready"
+            aria-label="Calculus 1 Bridges cleared"
           >
             <div
-              className="h-full rounded-full bg-[var(--accent)] transition-all duration-300"
+              className={`h-full rounded-full transition-all duration-300 ${bridgePct === 100 ? "bg-[var(--ok)]" : "bg-[var(--accent)]"}`}
               style={{ width: `${bridgePct}%` }}
             />
           </div>
@@ -671,7 +676,7 @@ export function CharacterClient() {
                 data-testid="character-bridge-cta"
                 className="font-medium text-[var(--accent-text)] underline-offset-4 hover:underline"
               >
-                Try Bridge →
+                {transferSummary.recommendedBridge.completed ? "Revisit Bridge →" : "Try Bridge →"}
               </Link>
             ) : null}
           </div>

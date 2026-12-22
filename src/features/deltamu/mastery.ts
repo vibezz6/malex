@@ -42,6 +42,8 @@ export function createInitialState(now = Date.now()): DeltaMuState {
     mistakeHistory: [],
     lifetimeXp: 0,
     earnedBadges: {},
+    completedTransfers: {},
+    completedBridges: {},
     updatedAt: now,
   };
 }

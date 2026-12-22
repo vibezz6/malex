@@ -1,3 +1,4 @@
+import { metric } from "@vercel/functions";
 import { NextResponse } from "next/server";
 import { createInitialState } from "@/features/deltamu/mastery";
 import {
@@ -53,6 +54,8 @@ function toIncomingState(body: {
   diagnosticCompletedAt?: number | null;
   dailyGoalXp?: number;
   mistakeHistory?: DeltaMuState["mistakeHistory"];
+  completedTransfers?: DeltaMuState["completedTransfers"];
+  completedBridges?: DeltaMuState["completedBridges"];
 }): DeltaMuState {
   if (body.state) {
     const parsed = parseDeltaMuBackupJson(body.state);
@@ -74,13 +77,24 @@ function toIncomingState(body: {
     mastery: rawMastery,
     events: sanitizeStudyEvents(body.events),
     mistakeHistory: body.mistakeHistory ?? [],
+    completedTransfers: body.completedTransfers ?? {},
+    completedBridges: body.completedBridges ?? {},
     updatedAt: Date.now(),
   });
 
   return sanitized ?? base;
 }
 
+function recordSyncMetric(method: "GET" | "POST", outcome: string, startedAt: number): void {
+  metric("deltamu.sync.requests", 1, { method, outcome });
+  metric("deltamu.sync.duration_ms", Math.round(performance.now() - startedAt), {
+    method,
+    outcome,
+  });
+}
+
 export async function GET() {
+  const startedAt = performance.now();
   if (!isSupabaseConfigured()) {
     return NextResponse.json({ authenticated: false, configured: false });
   }
@@ -185,6 +199,7 @@ export async function GET() {
         : null;
     const state = composeDeltaMuCloudState(parsed, dm);
 
+    recordSyncMetric("GET", "success", startedAt);
     return NextResponse.json({
       authenticated: true,
       configured: true,
@@ -193,6 +208,7 @@ export async function GET() {
       state,
     });
   } catch {
+    recordSyncMetric("GET", "error", startedAt);
     return NextResponse.json({ authenticated: false, configured: true });
   }
 }
@@ -204,12 +220,15 @@ function isSyncBody(value: unknown): value is {
   diagnosticCompletedAt?: number | null;
   dailyGoalXp?: number;
   mistakeHistory?: DeltaMuState["mistakeHistory"];
+  completedTransfers?: DeltaMuState["completedTransfers"];
+  completedBridges?: DeltaMuState["completedBridges"];
   replace?: boolean;
 } {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
 export async function POST(req: Request) {
+  const startedAt = performance.now();
   if (!isSupabaseConfigured()) {
     return NextResponse.json({ authenticated: false, synced: false });
   }
@@ -361,6 +380,7 @@ export async function POST(req: Request) {
         .eq("user_id", user.id);
 
       if (updErr) {
+        recordSyncMetric("POST", "db_error", startedAt);
         return NextResponse.json(
           { authenticated: true, synced: false, error: "Unable to sync study state." },
           { status: 500 },
@@ -377,6 +397,7 @@ export async function POST(req: Request) {
         });
 
       if (insErr) {
+        recordSyncMetric("POST", "db_error", startedAt);
         return NextResponse.json(
           { authenticated: true, synced: false, error: "Unable to sync study state." },
           { status: 500 },
@@ -384,6 +405,7 @@ export async function POST(req: Request) {
       }
     }
 
+    recordSyncMetric("POST", "success", startedAt);
     return NextResponse.json({
       authenticated: true,
       synced: true,
@@ -391,6 +413,7 @@ export async function POST(req: Request) {
       state: merged,
     });
   } catch {
+    recordSyncMetric("POST", "error", startedAt);
     return NextResponse.json(
       { authenticated: false, synced: false, error: "Unable to sync study state." },
       { status: 500 },

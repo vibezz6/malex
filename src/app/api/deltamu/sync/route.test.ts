@@ -526,4 +526,64 @@ describe("POST /api/deltamu/sync", () => {
     expect(body.state.diagnosticCompletedAt).toBeNull();
     expect(body.state.mistakeHistory).toEqual(incoming.mistakeHistory);
   });
+
+  it("merges and preserves completedTransfers and completedBridges across cloud sync", async () => {
+    mocks.isSupabaseConfigured.mockReturnValue(true);
+    const from = vi.fn((table: string) => {
+      if (table === "dm_node_mastery" || table === "dm_study_events") {
+        return queryOf({ data: null, error: { message: "missing" }, status: 404 });
+      }
+      return queryOf({
+        data: {
+          id: "snap-1",
+          result: snapshotState({
+            completedTransfers: {
+              "place-value": { completions: 1, lastCompletedAt: 1400, bestAccuracyPct: 80 },
+            },
+            completedBridges: {
+              "bridge-exponents-to-power-rule": {
+                completions: 1,
+                lastCompletedAt: 1450,
+                bestAccuracyPct: 75,
+              },
+            },
+          }),
+        },
+        error: null,
+        status: 200,
+      });
+    });
+    mocks.createClient.mockResolvedValue({
+      auth: { getUser: async () => ({ data: { user: { id: "user-1" } } }) },
+      from,
+    });
+    const incoming = snapshotState({
+      completedTransfers: {
+        "order-of-ops": { completions: 1, lastCompletedAt: 2000, bestAccuracyPct: 100 },
+      },
+      completedBridges: {
+        "bridge-exponents-to-power-rule": {
+          completions: 2,
+          lastCompletedAt: 2100,
+          bestAccuracyPct: 100,
+        },
+      },
+      updatedAt: 2100,
+    });
+    const { POST } = await loadRoute();
+    const response = await POST(postRequest(JSON.stringify({ state: incoming })));
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.state.completedTransfers).toEqual({
+      "place-value": { completions: 1, lastCompletedAt: 1400, bestAccuracyPct: 80 },
+      "order-of-ops": { completions: 1, lastCompletedAt: 2000, bestAccuracyPct: 100 },
+    });
+    expect(body.state.completedBridges).toEqual({
+      "bridge-exponents-to-power-rule": {
+        completions: 2,
+        lastCompletedAt: 2100,
+        bestAccuracyPct: 100,
+      },
+    });
+  });
 });

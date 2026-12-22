@@ -67,7 +67,13 @@ import {
 } from "./soundEngine";
 import { formatQuizCountdown, quizCountdown, quizQuestionLimitMs } from "./quizClock";
 import { diagnoseMistake, generateFreshTwin } from "./mentor";
-import { decrementMistakeSlip, listSlipRepairTargets, recordMistakeSlip } from "./storage";
+import {
+  decrementMistakeSlip,
+  listSlipRepairTargets,
+  recordBridgeCompletion,
+  recordMistakeSlip,
+  recordTransferCompletion,
+} from "./storage";
 import { AnswerPreview } from "./AnswerPreview";
 import { describeExpectedFormat } from "./answerFormat";
 import { applyInputFieldEdit, deleteBeforeCursor, insertIntoField } from "./fieldEdit";
@@ -245,6 +251,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
   const focusAnswerRef = useRef(false);
   const twinSalt = useRef(0);
   const attemptLock = useRef(false);
+  const depthCompletionRecordedRef = useRef(false);
   const priorScoreRef = useRef(0);
   const submitGestureRef = useRef(false);
   const submitGestureFrameRef = useRef<number | null>(null);
@@ -448,7 +455,8 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
 
   useEffect(() => {
     clearSubmitGesture();
-  }, [clearSubmitGesture, mode, nodeId, tier]);
+    depthCompletionRecordedRef.current = false;
+  }, [bridgeSlug, clearSubmitGesture, mode, nodeId, tier, transfer]);
 
   const currentMastery = node ? state.mastery[node.id] : undefined;
   const masteryPct = currentMastery?.masteryScore ?? 0;
@@ -566,6 +574,27 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
         }
       }
 
+      const reachedDepthGoal = isSingleNodeReview
+        ? nextCorrect >= 3
+        : !isQuiz &&
+          !isSlips &&
+          !isInterleaved &&
+          outcome.updatedNode.masteryScore >= MASTERY_THRESHOLD;
+      if (
+        reachedDepthGoal &&
+        correct &&
+        Boolean(bridgeSlug || transfer) &&
+        !depthCompletionRecordedRef.current
+      ) {
+        depthCompletionRecordedRef.current = true;
+        const sessionAcc = Math.round((nextCorrect / Math.max(1, nextTotal)) * 100);
+        if (bridgeSlug) {
+          persisted = recordBridgeCompletion(persisted, bridgeSlug, sessionAcc);
+        } else if (transfer && activeNodeId) {
+          persisted = recordTransferCompletion(persisted, activeNodeId, sessionAcc);
+        }
+      }
+
       commitState(persisted, eventsToPush);
 
       setSessionXp((x) => x + outcome.xpEarned + crestXpBonus);
@@ -656,7 +685,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
         ...(isQuiz && !correct && wasMastered ? { scheduledForReview: true } : {}),
       });
     },
-    [activeNodeId, commitState, consecutiveUnassistedMisses, copilotAssisted, feedback, flowCombo, guideCursor, isBoss, isInterleaved, isQuiz, isReview, isSlips, mode, pendingReclaim, problem, quizTier, sessionCorrect, sessionTotal, state],
+    [activeNodeId, bridgeSlug, commitState, consecutiveUnassistedMisses, copilotAssisted, feedback, flowCombo, guideCursor, isBoss, isInterleaved, isQuiz, isReview, isSlips, mode, pendingReclaim, problem, quizTier, sessionCorrect, sessionTotal, state, transfer],
   );
 
   useEffect(() => {
