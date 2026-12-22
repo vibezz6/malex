@@ -221,6 +221,13 @@ export interface DiagnosticResult {
   records: DiagnosticAnswerRecord[];
 }
 
+/** Completion telemetry for a Structural Transfer Drill (by nodeId) or Calculus 1 Bridge (by slug). */
+export interface DepthCompletionRecord {
+  completions: number;
+  lastCompletedAt: number;
+  bestAccuracyPct: number;
+}
+
 export interface DeltaMuState {
   version: 1;
   dailyGoalXp: number;
@@ -233,5 +240,9 @@ export interface DeltaMuState {
   lifetimeXp?: number;
   /** Timestamp map of permanently earned badges so earned trophies are never revoked. */
   earnedBadges?: Record<string, number>;
+  /** Completed Structural Transfer drills, keyed by nodeId. Absent on older backups. */
+  completedTransfers?: Record<string, DepthCompletionRecord>;
+  /** Completed Calculus 1 Bridge drills, keyed by bridge slug. Absent on older backups. */
+  completedBridges?: Record<string, DepthCompletionRecord>;
   updatedAt: number;
 }

@@ -1,6 +1,6 @@
 import { KNOWLEDGE_GRAPH, NODE_BY_ID } from "./graph";
 import { createInitialState } from "./mastery";
-import type { DeltaMuState, MistakeSlip, NodeMastery, StudyEvent } from "./types";
+import type { DeltaMuState, DepthCompletionRecord, MistakeSlip, NodeMastery, StudyEvent } from "./types";
 
 const VALID_NODE_IDS = new Set<string>(KNOWLEDGE_GRAPH.map((n) => n.id));
 const VALID_EVENT_KINDS = new Set<StudyEvent["kind"]>([
@@ -19,6 +19,7 @@ const MAX_XP_PER_EVENT = 60;
 const MAX_MISTAKE_SLIPS = 24;
 const MAX_PATTERN_ID_LENGTH = 80;
 const MAX_DIAGNOSIS_LENGTH = 280;
+const BRIDGE_SLUG_RE = /^[a-z0-9-]{1,80}$/;
 
 function clamp(n: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, n));
@@ -76,6 +77,8 @@ export function readLocalDeltaMuState(): DeltaMuState {
           ? Math.max(Math.round(parsed.lifetimeXp), eventsXp)
           : eventsXp,
       earnedBadges: sanitizeEarnedBadges(parsed.earnedBadges),
+      completedTransfers: sanitizeCompletedTransfers(parsed.completedTransfers),
+      completedBridges: sanitizeCompletedBridges(parsed.completedBridges),
       updatedAt: typeof parsed.updatedAt === "number" ? parsed.updatedAt : Date.now(),
     };
   } catch {
@@ -246,6 +249,152 @@ function mergeEarnedBadges(
     out[k] = out[k] ? Math.min(out[k]!, v) : v;
   }
   return out;
+}
+
+function isValidBridgeSlug(slug: string): boolean {
+  return BRIDGE_SLUG_RE.test(slug);
+}
+
+function sanitizeDepthCompletions(
+  raw: unknown,
+  validKey: (key: string) => boolean,
+): Record<string, DepthCompletionRecord> {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const out: Record<string, DepthCompletionRecord> = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (!validKey(k) || !v || typeof v !== "object" || Array.isArray(v)) continue;
+    const rec = v as Record<string, unknown>;
+    if (typeof rec.completions !== "number" || !Number.isFinite(rec.completions) || rec.completions < 1) {
+      continue;
+    }
+    if (
+      typeof rec.lastCompletedAt !== "number" ||
+      !Number.isFinite(rec.lastCompletedAt) ||
+      rec.lastCompletedAt <= 0
+    ) {
+      continue;
+    }
+    const rawAcc =
+      typeof rec.bestAccuracyPct === "number" && Number.isFinite(rec.bestAccuracyPct)
+        ? rec.bestAccuracyPct
+        : 0;
+    out[k] = {
+      completions: clamp(Math.round(rec.completions), 1, 10_000),
+      lastCompletedAt: Math.round(rec.lastCompletedAt),
+      bestAccuracyPct: clamp(Math.round(rawAcc), 0, 100),
+    };
+  }
+  return out;
+}
+
+export function sanitizeCompletedTransfers(raw: unknown): Record<string, DepthCompletionRecord> {
+  return sanitizeDepthCompletions(raw, (key) => VALID_NODE_IDS.has(key));
+}
+
+export function sanitizeCompletedBridges(raw: unknown): Record<string, DepthCompletionRecord> {
+  return sanitizeDepthCompletions(raw, isValidBridgeSlug);
+}
+
+function mergeDepthCompletions(
+  local: Record<string, DepthCompletionRecord> | undefined,
+  remote: Record<string, DepthCompletionRecord> | undefined,
+  validKey: (key: string) => boolean,
+): Record<string, DepthCompletionRecord> {
+  const out: Record<string, DepthCompletionRecord> = {
+    ...sanitizeDepthCompletions(remote, validKey),
+  };
+  for (const [k, v] of Object.entries(sanitizeDepthCompletions(local, validKey))) {
+    const prev = out[k];
+    if (!prev) {
+      out[k] = v;
+    } else {
+      out[k] = {
+        completions: Math.max(prev.completions, v.completions),
+        lastCompletedAt: Math.max(prev.lastCompletedAt, v.lastCompletedAt),
+        bestAccuracyPct: Math.max(prev.bestAccuracyPct, v.bestAccuracyPct),
+      };
+    }
+  }
+  return out;
+}
+
+function depthCompletionsNeedUpload(
+  merged: Record<string, DepthCompletionRecord> | undefined,
+  remote: Record<string, DepthCompletionRecord> | undefined,
+): boolean {
+  const localMap = merged ?? {};
+  const remoteMap = remote ?? {};
+  for (const [k, rec] of Object.entries(localMap)) {
+    const other = remoteMap[k];
+    if (!other) return true;
+    if (
+      rec.completions > other.completions ||
+      rec.lastCompletedAt > other.lastCompletedAt ||
+      rec.bestAccuracyPct > other.bestAccuracyPct
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function recordTransferCompletion(
+  state: DeltaMuState,
+  nodeId: string,
+  accuracyPct: number,
+  nowMs?: number,
+): DeltaMuState {
+  if (!VALID_NODE_IDS.has(nodeId)) return state;
+  const stamp =
+    typeof nowMs === "number" && Number.isFinite(nowMs) && nowMs > 0
+      ? Math.round(nowMs)
+      : Date.now();
+  const acc = Number.isFinite(accuracyPct) ? clamp(Math.round(accuracyPct), 0, 100) : 0;
+  const existing = sanitizeCompletedTransfers(state.completedTransfers);
+  const prev = existing[nodeId];
+  const nextRecord: DepthCompletionRecord = {
+    completions: clamp((prev?.completions ?? 0) + 1, 1, 10_000),
+    lastCompletedAt: Math.max(prev?.lastCompletedAt ?? 0, stamp),
+    bestAccuracyPct: Math.max(prev?.bestAccuracyPct ?? 0, acc),
+  };
+  return {
+    ...state,
+    completedTransfers: {
+      ...existing,
+      [nodeId]: nextRecord,
+    },
+    updatedAt: Math.max(state.updatedAt || 0, stamp),
+  };
+}
+
+export function recordBridgeCompletion(
+  state: DeltaMuState,
+  bridgeSlug: string,
+  accuracyPct: number,
+  nowMs?: number,
+): DeltaMuState {
+  const slug = bridgeSlug.trim();
+  if (!isValidBridgeSlug(slug)) return state;
+  const stamp =
+    typeof nowMs === "number" && Number.isFinite(nowMs) && nowMs > 0
+      ? Math.round(nowMs)
+      : Date.now();
+  const acc = Number.isFinite(accuracyPct) ? clamp(Math.round(accuracyPct), 0, 100) : 0;
+  const existing = sanitizeCompletedBridges(state.completedBridges);
+  const prev = existing[slug];
+  const nextRecord: DepthCompletionRecord = {
+    completions: clamp((prev?.completions ?? 0) + 1, 1, 10_000),
+    lastCompletedAt: Math.max(prev?.lastCompletedAt ?? 0, stamp),
+    bestAccuracyPct: Math.max(prev?.bestAccuracyPct ?? 0, acc),
+  };
+  return {
+    ...state,
+    completedBridges: {
+      ...existing,
+      [slug]: nextRecord,
+    },
+    updatedAt: Math.max(state.updatedAt || 0, stamp),
+  };
 }
 
 function mistakeSlip(fields: {
@@ -514,6 +663,8 @@ export function composeDeltaMuCloudState(
     events,
     lifetimeXp: Math.max(snapshot?.lifetimeXp ?? 0, eventsXp),
     earnedBadges: sanitizeEarnedBadges(snapshot?.earnedBadges),
+    completedTransfers: sanitizeCompletedTransfers(snapshot?.completedTransfers),
+    completedBridges: sanitizeCompletedBridges(snapshot?.completedBridges),
     updatedAt,
   };
 }
@@ -565,6 +716,8 @@ export function parseDeltaMuBackupJson(raw: unknown): DeltaMuState | null {
         ? Math.max(Math.round(candidate.lifetimeXp), eventsXp)
         : eventsXp,
     earnedBadges: sanitizeEarnedBadges(candidate.earnedBadges),
+    completedTransfers: sanitizeCompletedTransfers(candidate.completedTransfers),
+    completedBridges: sanitizeCompletedBridges(candidate.completedBridges),
     updatedAt:
       typeof candidate.updatedAt === "number" &&
       Number.isFinite(candidate.updatedAt) &&
@@ -623,6 +776,16 @@ export function mergeDeltaMuStates(
     mistakeHistory: mergeMistakeHistory(local.mistakeHistory, remote.mistakeHistory),
     lifetimeXp,
     earnedBadges: mergeEarnedBadges(local.earnedBadges, remote.earnedBadges),
+    completedTransfers: mergeDepthCompletions(
+      local.completedTransfers,
+      remote.completedTransfers,
+      (key) => VALID_NODE_IDS.has(key),
+    ),
+    completedBridges: mergeDepthCompletions(
+      local.completedBridges,
+      remote.completedBridges,
+      isValidBridgeSlug,
+    ),
     updatedAt: Math.max(local.updatedAt, remote.updatedAt ?? 0),
   };
 }
@@ -686,7 +849,9 @@ function hasAnyProgress(s: DeltaMuState): boolean {
     Object.keys(s.mastery).length > 0 ||
     s.events.length > 0 ||
     s.diagnosticCompletedAt !== null ||
-    (s.mistakeHistory?.length ?? 0) > 0
+    (s.mistakeHistory?.length ?? 0) > 0 ||
+    Object.keys(s.completedTransfers ?? {}).length > 0 ||
+    Object.keys(s.completedBridges ?? {}).length > 0
   );
 }
 
@@ -723,6 +888,8 @@ function needsCloudUpload(
     return true;
   }
   if (mistakeHistoryNeedsUpload(merged.mistakeHistory, remote.mistakeHistory)) return true;
+  if (depthCompletionsNeedUpload(merged.completedTransfers, remote.completedTransfers)) return true;
+  if (depthCompletionsNeedUpload(merged.completedBridges, remote.completedBridges)) return true;
   if (
     typeof remote.dailyGoalXp === "number" &&
     merged.dailyGoalXp !== remote.dailyGoalXp
@@ -802,6 +969,8 @@ export async function pushDeltaMuToCloud(
         diagnosticCompletedAt: state.diagnosticCompletedAt,
         dailyGoalXp: state.dailyGoalXp,
         mistakeHistory: state.mistakeHistory ?? [],
+        completedTransfers: state.completedTransfers ?? {},
+        completedBridges: state.completedBridges ?? {},
         mastery: Object.values(state.mastery),
         events: newEvents,
         replace: Boolean(options.replace),
