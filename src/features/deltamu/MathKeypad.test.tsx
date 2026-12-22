@@ -114,4 +114,24 @@ describe("MathKeypad", () => {
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(screen.queryByRole("button", { name: "Insert sine" })).toBeNull();
   });
+
+  it("renders a 0–9 touch digit pad when showDigits is enabled for coarse thumb-pad mode", () => {
+    const inserted: string[] = [];
+    render(
+      <MathKeypad
+        mode="arithmetic"
+        showDigits
+        onInsert={(token) => inserted.push(token)}
+        onBackspace={() => undefined}
+      />,
+    );
+
+    const digitGroup = screen.getByTestId("math-keypad-digits");
+    expect(digitGroup.querySelectorAll("button")).toHaveLength(10);
+
+    fireEvent.click(screen.getByRole("button", { name: "Insert 4" }));
+    fireEvent.click(screen.getByRole("button", { name: "Insert 2" }));
+    fireEvent.click(screen.getByRole("button", { name: "Insert 0" }));
+    expect(inserted).toEqual(["4", "2", "0"]);
+  });
 });

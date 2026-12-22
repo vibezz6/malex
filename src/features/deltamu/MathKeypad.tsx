@@ -13,6 +13,8 @@ interface MathKeypadProps {
   /** Manual override. `null` follows the tier default. */
   pinned?: boolean | null;
   onPinnedChange?: (pinned: boolean | null) => void;
+  /** When true (coarse touch Thumb Pad with OS keyboard suppressed), render 0–9 digit keys. */
+  showDigits?: boolean;
 }
 
 interface KeySpec {
@@ -24,6 +26,19 @@ interface KeySpec {
 
 const KEY_CLASS =
   "tabular inline-flex min-h-11 min-w-10 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 font-mono text-sm text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--surface-2)] active:bg-[var(--accent-soft)] focus-visible:shadow-[var(--focus-ring)] sm:min-w-11";
+
+const DIGIT_KEYS: readonly KeySpec[] = [
+  { label: "1", token: "1", ariaLabel: "Insert 1" },
+  { label: "2", token: "2", ariaLabel: "Insert 2" },
+  { label: "3", token: "3", ariaLabel: "Insert 3" },
+  { label: "4", token: "4", ariaLabel: "Insert 4" },
+  { label: "5", token: "5", ariaLabel: "Insert 5" },
+  { label: "6", token: "6", ariaLabel: "Insert 6" },
+  { label: "7", token: "7", ariaLabel: "Insert 7" },
+  { label: "8", token: "8", ariaLabel: "Insert 8" },
+  { label: "9", token: "9", ariaLabel: "Insert 9" },
+  { label: "0", token: "0", ariaLabel: "Insert 0" },
+];
 
 const ARITHMETIC_KEYS: readonly KeySpec[] = [
   { label: "+", token: " + ", ariaLabel: "Insert plus sign" },
@@ -82,6 +97,7 @@ export function MathKeypad({
   mode,
   pinned: pinnedProp,
   onPinnedChange,
+  showDigits = false,
 }: MathKeypadProps) {
   const [pinnedState, setPinnedState] = useState<boolean | null>(null);
   const controlled = pinnedProp !== undefined;
@@ -106,6 +122,27 @@ export function MathKeypad({
           : "flex max-w-full flex-wrap items-center gap-1.5"
       }
     >
+      {showDigits ? (
+        <div
+          role="group"
+          aria-label="Number keys"
+          data-testid="math-keypad-digits"
+          className="grid w-full grid-cols-5 gap-1.5"
+        >
+          {DIGIT_KEYS.map((key) => (
+            <button
+              key={key.ariaLabel}
+              type="button"
+              onMouseDown={preventFocusLoss}
+              onClick={() => insertKey(onInsert, key)}
+              aria-label={key.ariaLabel}
+              className={KEY_CLASS}
+            >
+              {key.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
       {keys.map((key) => (
         <button
           key={key.ariaLabel}
