@@ -155,10 +155,16 @@ describe("Sprint 8C (Swarm Architecture Pass 2) — Motion, Orbit Pulse, FireHor
     const input = await screen.findByLabelText("Answer input");
     expect(input.getAttribute("inputmode")).toBe("none");
 
+    const digits = screen.getByTestId("math-keypad-digits");
+    expect(digits.querySelectorAll("button")).toHaveLength(10);
+    fireEvent.click(screen.getByRole("button", { name: "Insert 7" }));
+    expect((input as HTMLInputElement).value).toBe("7");
+
     const toggle = screen.getByTestId("session-inputmode-toggle");
     expect(toggle.getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(toggle);
     expect(input.getAttribute("inputmode")).toBe("text");
     expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    expect(screen.queryByTestId("math-keypad-digits")).toBeNull();
   });
 });

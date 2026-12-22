@@ -1,7 +1,7 @@
 # Malex — Continuity & Architecture Audit Handoff
 
 > **Purpose:** Drop-in state snapshot & execution handoff so any new agent session or usage pool can resume Malex development immediately with zero lost context.
-> **Last Updated:** 2026-12-21 (Sprint 9B — Wave 12 Ingestion complete: 100% Tiers I–IX Spine)
+> **Last Updated:** 2026-12-21 (Sprint 9C Transfer/Bridge Persistence + Sprint 9D Live Production Audit & Polish complete)
 
 ---
 
@@ -24,7 +24,7 @@
 
 ---
 
-## 2. Current Curriculum & Architecture Inventory (Post–Sprint 9B)
+## 2. Current Curriculum & Architecture Inventory (Post–Sprint 9D)
 
 | Pillar | Status | Coverage / Details | Key Files |
 |---|---|---|---|
@@ -33,14 +33,15 @@
 | **Tier Sentinel Bosses** | 100% I–IX | **9 Tier Sentinels** (Tiers I–IX closed-book synthesis exams) | `src/features/deltamu/sentinels.ts`, `sentinelExam.ts`, `wave7Sentinels/` |
 | **Reverse-Transfer Mastery Hubs** | **100% I–IX Spine** | **82 / 82 Tiers I–IX Spine nodes (100%!)** across Waves 8A (14) + 9 (20) + 10 (17) + 11 (20) + 12 (11) | `transferRegistry.ts`, `transferExam.ts`, `wave8Transfer/`, `wave9Transfer/`, `wave10Transfer/`, `wave11Transfer/`, `wave12Transfer/` |
 | **Foundations → Calc 1 Bridges** | **100% Core Calc 1** | **15 Cross-Tier Bridges** covering **12/12 Core Calculus 1 nodes** across Waves 8B (6) + 10B (3) + 12B (6) | `wave8Bridges/`, `wave10Bridges/`, `wave12Bridges/` |
-| **Transfer & Bridge Visibility** | Shipped (Sprint 9A) | `/character` 2-col mastery cards + focused-tier depth; `/map` `has-transfer` & `has-bridge` filters + multi-bridge folio; `/today` single-row depth chip | `CharacterClient.tsx`, `KnowledgeMapClient.tsx`, `SkillTreeCanvas.tsx`, `TodayFeedClient.tsx` |
+| **Transfer & Bridge Persistence + Loop** | **Shipped (Sprint 9A + 9C)** | Persisted `completedTransfers` & `completedBridges` across `localStorage` + `/api/deltamu/sync` (with Vercel Custom Metrics); calm `Transfer Cleared`/`Bridge Cleared` session callout; real `Cleared / 82` & `Cleared / 15` on `/character`, folio checkmarks on `/map`, `Deepen mastery` suggestions on `/review`, uncompleted-first depth chip on `/today` | `types.ts`, `storage.ts`, `transferRegistry.ts`, `SessionPlayer.tsx`, `SessionCompletionCascade.tsx`, `CharacterClient.tsx`, `KnowledgeMapClient.tsx`, `ReviewQueueClient.tsx`, `TodayFeedClient.tsx` |
 | **AI Co-Pilot & Mentor API** | Shipped (P2.1) | AI SDK v7 structured tools (`copilotTools.ts`), `/api/mentor` + `/api/mentor/stream`, rate limiting, Vercel Custom Metrics | `src/app/api/mentor/`, `copilotTools.ts`, `CopilotPad.tsx` |
-| **SessionPlayer & UX Polish** | Shipped (Swarm) | Decomposed (`SessionChrome`, `SessionLearnStage`, `SessionCompletionCascade`), SSR hydration fixed, 6 micro-choreographies, 14d Orbit Pulse, FireHorizon ghost curve, mobile thumb-pad guard | `src/features/deltamu/SessionPlayer.tsx`, `session/` |
+| **SessionPlayer & Live Audit Polish** | **Shipped (Swarm + 9D)** | Decomposed (`SessionChrome`, `SessionLearnStage`, `SessionCompletionCascade`), SSR hydration fixed, 6 micro-choreographies, 14d Orbit Pulse, FireHorizon ghost curve, mobile `0–9` Thumb Pad digits, WCAG AA Sakura Light contrast (`4.90:1`), landing landmarks/skip link, radar focus rings, 32px mobile Atlas star touch targets | `SessionPlayer.tsx`, `MathKeypad.tsx`, `globals.css`, `LandingWarmupCard.tsx`, `UniverseAtlas.tsx` |
 
-### Verification Baseline (Post–Sprint 9B)
-- **Vitest:** `118 / 118` test files (`1,077` tests — including 5,100-problem Wave 12 stress suite)
-- **Playwright E2E (offline-safe):** `57 / 57` green
-- **Bundle Isolation (`next build`):** `/map` ~348 kB, `/today` ~339 kB, `/character` ~258 kB, `/review` ~334 kB (all 0 kB generator bloat; `/session/[nodeId]` carries live generators)
+### Verification Baseline (Post–Sprint 9D)
+- **Vitest:** `120 / 120` test files (`1,086` tests — including 5,100-problem Wave 12 stress suite, Sprint 9C persistence suite, and Sprint 9D audit polish suite)
+- **Playwright E2E (offline-safe):** `58 / 58` green
+- **Live Production Audit (`https://malex-app.vercel.app`):** 10 routes × desktop (`1280×800`) & mobile (`375×812`) — LCP `332ms–1,192ms`, TTFB `18ms–113ms`, `0` console/page/runtime errors, `0` 4xx/5xx, `0` `.katex-error`, `0px` mobile overflow, WCAG AA contrast pass in light & dark mode
+- **Bundle Isolation (`next build`):** `/map` ~350 kB, `/today` ~341 kB, `/character` ~260 kB, `/review` ~340 kB (all 0 kB generator bloat; `/session/[nodeId]` carries live generators)
 
 ### Google Drive Colab Factory State
 - **Folder:** `My Drive/malex-colab/` (ID: `1KPM4zj9O4WNUZT1Cq0pKVoFXJctUeyAp`)
@@ -52,25 +53,13 @@
 
 ## 3. Recommended Next Sprints (Prioritized, Strictly Tiers I–IX)
 
-All 82 Tiers I–IX Spine nodes now have Core Generators, Worked Examples, Concept Labs + 30s Missions, Tier Sentinels, Reverse-Transfer Mastery Hubs, AND 15 Calculus 1 Cross-Tier Bridges. The highest-leverage next work is **closing the adaptive mastery loop and auditing live polish**:
+All 82 Tiers I–IX Spine nodes now have Core Generators, Worked Examples, Concept Labs + 30s Missions, Tier Sentinels, Reverse-Transfer Mastery Hubs, 15 Calculus 1 Cross-Tier Bridges, persistent Transfer/Bridge completion tracking (Sprint 9C), and verified WCAG AA + mobile live production polish (Sprint 9D):
 
-### Priority 1 — Sprint 9C: Transfer & Bridge Completion Persistence + Review Integration
-- **Gap:** Currently `computeTransferBridgeSummary(state)` counts *mastered nodes that have a Transfer Hub* and *bridges whose prereqs are solid*, rather than tracking which **Structural Transfer Drills** and **Calculus 1 Bridges** the learner has actually *completed*.
-- **Implementation Plan:**
-  1. Add optional backward-compatible fields to `DeltaMuState` (`src/features/deltamu/types.ts` + `storage.ts` normalization + `/api/deltamu/sync` pass-through):
-     - `completedTransfers?: Record<string, { completions: number; lastCompletedAt: number; bestAccuracyPct: number }>`
-     - `completedBridges?: Record<string, { completions: number; lastCompletedAt: number; bestAccuracyPct: number }>`
-  2. Record completion idempotently in `SessionPlayer.tsx` / `SessionCompletionCascade.tsx` when finishing a `?transfer=1` or `?bridge=<slug>` session (and show a calm `"Transfer Cleared"` / `"Bridge Cleared"` callout on session completion).
-  3. Update `computeTransferBridgeSummary(state)` in `transferRegistry.ts` to expose `completedTransferHubs` and `completedBridges`, prioritizing *uncompleted* Transfer Hubs on mastered nodes and *uncompleted* ready Bridges in `recommendedTransfer` / `recommendedBridge`.
-  4. Surface real `Completed / 82` and `Completed / 15` progress on `/character`, checkmarks on `/map` Node Inspector Folio Transfer/Bridge buttons, and natural depth suggestions on `/review` and `/today`.
-  5. Add unit tests (`transferCompletion.test.tsx`) + E2E flow verifying completing a Transfer/Bridge session persists across reload and updates `/character`.
+### Completed Recently
+- **Sprint 9C (PR #334):** Transfer & Bridge Completion Persistence + Review Integration (`completedTransfers` / `completedBridges` in localStorage & `/api/deltamu/sync`, idempotent session completion + `Transfer Cleared`/`Bridge Cleared` callouts, uncompleted-first recommendations across `/character`, `/map`, `/review`, `/today`).
+- **Sprint 9D (Issue #335):** Live Production Audit & Polish on `https://malex-app.vercel.app` (mobile `0–9` Thumb Pad digits inside `MathKeypad`, WCAG AA Sakura Light contrast `#c43f6f` at `4.90:1`, landing skip link/landmarks + warm-up focus ring, `/character` radar SVG focus rings, and 32px mobile `UniverseAtlas` tap targets).
 
-### Priority 2 — Sprint 9D: Live Production Audit (`https://malex-app.vercel.app`)
-- Use Chrome DevTools MCP (`chrome-devtools`, `debug-optimize-lcp`, `a11y-debugging` skills) on `https://malex-app.vercel.app`:
-  - Check LCP, console errors, network 4xx/5xx, `.katex-error === 0`, mobile 375px overflow/thumb-pad ergonomics, and keyboard focus across `/today`, `/map`, `/character`, `/labs`, `/mentor`, `/review`, and `/session/order-of-ops?mode=review&transfer=1`.
-  - Ship a focused fix PR for any real friction found.
-
-### Priority 3 — Sprint 9E / Wave 13 Colab (Optional Curriculum Polish)
+### Priority 1 — Sprint 9E / Wave 13 Colab (Optional Curriculum Polish)
 - If more Colab generation is desired (strictly Foundations → Calculus 1):
   - **Idea 1 (Misconception Clinic Packs):** 15–20 dedicated "Spot the Algebraic Flaw That Breaks Calculus 1" clinics targeting top recurring errors (e.g., `(a+b)^2`, canceling across sums, negative distribution, log-of-sum, sign-flip on inequalities, quotient/chain rule omissions).
   - **Idea 2 (Worked-Example SVG Diagrams):** Enrich remaining text-only Tiers IV–IX worked examples with crisp `TeachVisualSpec` SVG figures.
@@ -82,5 +71,5 @@ All 82 Tiers I–IX Spine nodes now have Core Generators, Worked Examples, Conce
 ```text
 Continue autonomously on Malex (/Users/clawbot/projects/malex).
 First read `AGENTS.md` and `docs/CONTINUITY_HANDOFF.md` for full current state, invariants, and roadmap.
-Verify `git status`, `git log -n 5`, and `gh issue list --state open`, then execute Sprint 9C (Transfer & Bridge Completion Persistence + Review Integration) followed by Sprint 9D (Live Production Audit & Polish), strictly enforcing all AGENTS.md invariants and full verification gates on every PR.
+Verify `git status`, `git log -n 5`, and `gh issue list --state open`, then execute the next highest-leverage Foundations → Calculus 1 polish sprint (Sprint 9E: Misconception Clinic Packs or Worked-Example SVG Diagrams), strictly enforcing all AGENTS.md invariants and full verification gates on every PR.
 ```

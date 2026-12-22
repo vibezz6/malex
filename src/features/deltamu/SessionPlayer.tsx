@@ -1688,6 +1688,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
                 mode={keypadMode}
                 pinned={functionsPinned}
                 onPinnedChange={setFunctionsPinned}
+                showDigits={useThumbPad}
               />
 
               <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
@@ -1716,7 +1717,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
                     data-testid="session-inputmode-toggle"
                     aria-pressed={useThumbPad}
                     onClick={() => setUseThumbPad((prev) => !prev)}
-                    className="inline-flex min-h-10 items-center gap-1 px-1 font-mono text-[11px] text-[var(--muted)] transition-colors hover:text-[var(--ink)] sm:hidden"
+                    className={`inline-flex min-h-10 items-center gap-1 px-1 font-mono text-[11px] text-[var(--muted)] transition-colors hover:text-[var(--ink)] ${useThumbPad ? "" : "sm:hidden"}`}
                   >
                     <span>{useThumbPad ? "Thumb Pad" : "OS Keys"}</span>
                   </button>

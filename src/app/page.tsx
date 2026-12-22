@@ -31,7 +31,13 @@ const ATLAS = CALCULUS_TRACK_TIERS.map((tier) => ({
 
 export default function LandingPage() {
   return (
-    <main className="atelier-canvas min-h-dvh min-w-0 flex-1 px-4 py-5 sm:px-6 sm:py-8">
+    <div className="atelier-canvas min-h-dvh min-w-0 flex-1 px-4 py-5 sm:px-6 sm:py-8">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-[var(--radius)] focus:bg-[var(--surface)] focus:px-4 focus:py-2 focus:text-sm focus:text-[var(--ink)] focus:shadow-[var(--focus-ring)]"
+      >
+        Skip to content
+      </a>
       <div className="mx-auto w-full min-w-0 max-w-5xl">
         {/* Minimal single-row top bar (no brand logo) */}
         <header className="flex min-w-0 items-center justify-end gap-3 border-b border-[var(--hairline)] pb-4">
@@ -52,6 +58,7 @@ export default function LandingPage() {
           </nav>
         </header>
 
+        <main id="main">
         {/* Sunlit 2-column hero */}
         <div className="mt-10 grid min-w-0 items-center gap-10 sm:mt-14 lg:grid-cols-[1.08fr_0.92fr] lg:gap-12">
           <section className="min-w-0">
@@ -136,7 +143,8 @@ export default function LandingPage() {
             ))}
           </ol>
         </section>
+        </main>
       </div>
-    </main>
+    </div>
   );
 }

@@ -24,7 +24,7 @@ export const PALETTE_OPTIONS: readonly {
     id: "sakura",
     label: "Sakura Pink",
     description: "Clean rose-pink buttons on soft blush archival paper.",
-    swatch: "#cf527f",
+    swatch: "#c43f6f",
     wash: "#fce8f0",
   },
   {

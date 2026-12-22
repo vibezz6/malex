@@ -824,7 +824,8 @@ function AttributeRadar({
             tabIndex={0}
             aria-pressed={selected}
             aria-label={`${RADAR_LABELS[index]} — ${attribute.label}`}
-            style={{ cursor: "pointer", outline: "none" }}
+            style={{ cursor: "pointer" }}
+            className="focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
             onClick={() => onSelect(attribute.id)}
             onFocus={() => setFocusedId(attribute.id)}
             onBlur={() => setFocusedId(null)}
@@ -836,6 +837,18 @@ function AttributeRadar({
             }}
           >
             <circle cx={hx} cy={hy} r="18" fill="transparent" />
+            {focused ? (
+              <circle
+                cx={x}
+                cy={y}
+                r="12"
+                fill="none"
+                stroke="var(--accent)"
+                strokeWidth="1.75"
+                strokeDasharray="3 2"
+                data-testid="radar-axis-focus-ring"
+              />
+            ) : null}
             {selected || focused ? (
               <circle
                 cx={x}
