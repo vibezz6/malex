@@ -199,6 +199,17 @@ const DEFAULT_TRANSFER_CATALOG: readonly TransferCatalogItem[] = [
   { nodeId: "mean-value-theorem-curve-sketching", slug: "mvt-curve-sketching-transfer", title: "Mean Value Theorem & Curve Sketching Reverse-Transfer" },
   { nodeId: "linear-approximation-differentials", slug: "linear-approx-transfer", title: "Linear Approximation & Differentials Reverse-Transfer" },
   { nodeId: "area-between-curves-volumes", slug: "area-between-curves-transfer", title: "Area Between Curves & Disk/Washer Volumes Reverse-Transfer" },
+  { nodeId: "parametric-polar-curves", slug: "parametric-polar-transfer", title: "Parametric Curves & Polar Coordinates Reverse-Transfer" },
+  { nodeId: "expected-value-variance", slug: "expected-value-variance-transfer", title: "Expected Value & Variance Scaling Reverse-Transfer" },
+  { nodeId: "logic-sets-proofs", slug: "logic-sets-proofs-transfer", title: "Sets, Inclusion-Exclusion & Induction Reverse-Transfer" },
+  { nodeId: "modular-arithmetic-number-theory", slug: "modular-arithmetic-transfer", title: "Divisibility, GCD/LCM & Modular Arithmetic Transfer" },
+  { nodeId: "integration-by-parts", slug: "integration-by-parts-transfer", title: "Integration by Parts & Tabular Method Transfer" },
+  { nodeId: "partial-fractions-integration", slug: "partial-fractions-transfer", title: "Partial Fractions Decomposition Reverse-Transfer" },
+  { nodeId: "trig-integrals-substitution", slug: "trig-integrals-sub-transfer", title: "Trigonometric Integrals & Trig Substitution Transfer" },
+  { nodeId: "improper-integrals", slug: "improper-integrals-transfer", title: "Improper Integrals & Tail Convergence Transfer" },
+  { nodeId: "infinite-series-convergence", slug: "infinite-series-transfer", title: "Geometric & Telescoping Series Reverse-Transfer" },
+  { nodeId: "taylor-maclaurin-series", slug: "taylor-maclaurin-transfer", title: "Taylor/Maclaurin Coefficients & Radius Reverse-Transfer" },
+  { nodeId: "separable-first-order-odes", slug: "separable-odes-transfer", title: "Separable Differential Equations & IVP Reverse-Transfer" },
 ] as const;
 
 const TRANSFER_CATALOG = new Map<string, TransferCatalogItem>(
@@ -258,6 +269,42 @@ const DEFAULT_BRIDGE_CATALOG: readonly CalculusBridgeCatalogItem[] = [
     title: "Geometry Area & Sums → Definite Integrals",
     prereqNodeIds: ["perimeter-area", "signed-arithmetic", "sequences-series"],
     calcNodeId: "definite-integrals",
+  },
+  {
+    slug: "bridge-rationals-exp-to-lhopital",
+    title: "Rationals & Exponentials → L'Hôpital's Rule",
+    prereqNodeIds: ["rational-radical-expressions", "exponentials-logarithms", "derivatives-power-chain"],
+    calcNodeId: "lhopital-indeterminate-limits",
+  },
+  {
+    slug: "bridge-quadratics-slope-to-mvt",
+    title: "Slope & Quadratics → MVT & Curve Sketching",
+    prereqNodeIds: ["slope-intercept", "completing-the-square", "quadratic-formula"],
+    calcNodeId: "mean-value-theorem-curve-sketching",
+  },
+  {
+    slug: "bridge-proportions-linear-to-differentials",
+    title: "Proportions & Roots → Differentials & Linearization",
+    prereqNodeIds: ["proportions", "slope-intercept", "exponents-roots"],
+    calcNodeId: "linear-approximation-differentials",
+  },
+  {
+    slug: "bridge-geometry-quadratics-to-area-volumes",
+    title: "Geometry & Quadratics → Area Between Curves & Volumes",
+    prereqNodeIds: ["perimeter-area", "circles", "surface-area-volume", "factoring-quadratics"],
+    calcNodeId: "area-between-curves-volumes",
+  },
+  {
+    slug: "bridge-inequalities-absval-to-sign-charts",
+    title: "Inequalities & Factoring → Derivative Sign Charts",
+    prereqNodeIds: ["linear-inequalities", "absolute-value-equations", "factoring-quadratics"],
+    calcNodeId: "derivative-applications",
+  },
+  {
+    slug: "bridge-domain-asymptotes-to-limits",
+    title: "Domain & Asymptotes → Limits & Continuity",
+    prereqNodeIds: ["domain-range-asymptotes", "fractions-decimals-conv", "polynomial-operations"],
+    calcNodeId: "limits-continuity",
   },
 ] as const;
 
