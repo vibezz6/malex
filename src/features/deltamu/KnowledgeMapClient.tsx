@@ -46,8 +46,10 @@ import {
 } from "./sentinels";
 import { getDueReviewNodes } from "./taskFeed";
 import {
+  getBridgeCompletion,
   getCalculusBridgesForNode,
   getTransferCatalogForNode,
+  getTransferCompletion,
   hasCalculusBridgeForNode,
   hasTransferCatalogForNode,
   listCalculusBridgeCatalog,
@@ -366,6 +368,8 @@ export function KnowledgeMapClient() {
   const selectedTierSentinel = sentinelProgressByTier.get(selected.tier) ?? null;
   const selectedLabProgress = ready ? getNodeLabMissionProgress(selected.id, state) : null;
   const selectedTransfer = ready ? getTransferCatalogForNode(selected.id) : null;
+  const selectedTransferCompletion =
+    ready && selectedTransfer ? getTransferCompletion(state, selected.id) : null;
   const selectedBridges = ready ? getCalculusBridgesForNode(selected.id) : [];
   const selectedLabHref = selectedLabProgress
     ? `/labs?lab=${encodeURIComponent(selected.id)}${peekFullSyllabus ? "&peek=1" : ""}`
@@ -602,31 +606,66 @@ export function KnowledgeMapClient() {
           <Link
             href={`/session/${encodeURIComponent(selected.id)}?mode=review&transfer=1`}
             data-testid="map-folio-transfer-link"
+            data-completed={selectedTransferCompletion ? "true" : "false"}
             title={selectedTransfer.title}
-            className="flex min-h-11 w-full items-center justify-between gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
+            className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-[var(--radius)] border px-4 py-2.5 text-sm font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] ${
+              selectedTransferCompletion
+                ? "border-[color-mix(in_srgb,var(--ok)_35%,var(--hairline))] bg-[color-mix(in_srgb,var(--ok)_5%,var(--surface-2))]"
+                : "border-[var(--hairline)] bg-[var(--surface-2)]"
+            }`}
           >
-            <span className="min-w-0 truncate">Structural Transfer Drill →</span>
-            <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--accent-text)]">
-              Depth
+            <span className="flex min-w-0 items-center gap-1.5">
+              {selectedTransferCompletion ? (
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[var(--ok)]" aria-hidden />
+              ) : null}
+              <span className="min-w-0 truncate">Structural Transfer Drill →</span>
+            </span>
+            <span
+              className={`tabular shrink-0 font-mono text-[10px] uppercase tracking-[0.1em] ${
+                selectedTransferCompletion ? "text-[var(--ok)]" : "text-[var(--accent-text)]"
+              }`}
+            >
+              {selectedTransferCompletion
+                ? `Cleared · ${selectedTransferCompletion.bestAccuracyPct}%`
+                : "Depth"}
             </span>
           </Link>
         ) : null}
 
         {selectedStatus !== "locked"
-          ? selectedBridges.map((bridge, idx) => (
-              <Link
-                key={bridge.slug}
-                href={`/session/${encodeURIComponent(bridge.calcNodeId)}?mode=review&bridge=${encodeURIComponent(bridge.slug)}`}
-                data-testid={idx === 0 ? "map-folio-bridge-link" : `map-folio-bridge-link-${idx}`}
-                title={bridge.title}
-                className="flex min-h-11 w-full items-center justify-between gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
-              >
-                <span className="min-w-0 truncate">{bridge.title} →</span>
-                <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--accent-text)]">
-                  Calc I
-                </span>
-              </Link>
-            ))
+          ? selectedBridges.map((bridge, idx) => {
+              const bridgeCompletion = ready ? getBridgeCompletion(state, bridge.slug) : null;
+              return (
+                <Link
+                  key={bridge.slug}
+                  href={`/session/${encodeURIComponent(bridge.calcNodeId)}?mode=review&bridge=${encodeURIComponent(bridge.slug)}`}
+                  data-testid={idx === 0 ? "map-folio-bridge-link" : `map-folio-bridge-link-${idx}`}
+                  data-completed={bridgeCompletion ? "true" : "false"}
+                  title={bridge.title}
+                  className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-[var(--radius)] border px-4 py-2.5 text-sm font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] ${
+                    bridgeCompletion
+                      ? "border-[color-mix(in_srgb,var(--ok)_35%,var(--hairline))] bg-[color-mix(in_srgb,var(--ok)_5%,var(--surface-2))]"
+                      : "border-[var(--hairline)] bg-[var(--surface-2)]"
+                  }`}
+                >
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    {bridgeCompletion ? (
+                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[var(--ok)]" aria-hidden />
+                    ) : null}
+                    <span className="min-w-0 truncate">{bridge.title} →</span>
+                  </span>
+                  <span
+                    className={`tabular shrink-0 font-mono text-[10px] uppercase tracking-[0.1em] ${
+                      bridgeCompletion ? "text-[var(--ok)]" : "text-[var(--accent-text)]"
+                    }`}
+                  >
+                    {bridgeCompletion
+                      ? `Cleared · ${bridgeCompletion.bestAccuracyPct}%`
+                      : "Calc I"}
+                  </span>
+                </Link>
+              );
+            })
           : null}
 
         <Link
