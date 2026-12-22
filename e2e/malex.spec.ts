@@ -738,7 +738,7 @@ test.describe("Malex core UI", () => {
       };
     });
 
-    await page.goto("/session/order-of-ops?mode=review&transfer=1");
+    await page.goto("/session/place-value?mode=review&transfer=1");
     await expect(page.getByTestId("session-transfer-tag")).toBeVisible({ timeout: 15_000 });
 
     // Switch to Choices mode and solve until 3 correct complete the Transfer sitting
@@ -768,7 +768,7 @@ test.describe("Malex core UI", () => {
       const parsed = JSON.parse(raw) as {
         completedTransfers?: Record<string, { completions: number; bestAccuracyPct: number }>;
       };
-      return parsed.completedTransfers?.["order-of-ops"] ?? null;
+      return parsed.completedTransfers?.["place-value"] ?? null;
     });
     expect(persistedTransfer?.completions).toBe(1);
     expect(persistedTransfer?.bestAccuracyPct).toBeGreaterThan(0);
@@ -781,9 +781,9 @@ test.describe("Malex core UI", () => {
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
     await page.goto("/map?view=tree&filter=has-transfer");
-    const oopNode = page.getByRole("button", { name: /Order of Ops|Order of Operations/i }).first();
-    await expect(oopNode).toBeVisible({ timeout: 15_000 });
-    await oopNode.click();
+    const pvNode = page.getByRole("button", { name: /Place Value/i }).first();
+    await expect(pvNode).toBeVisible({ timeout: 15_000 });
+    await pvNode.click();
     const folioTransfer = page.getByTestId("map-folio-transfer-link").first();
     await expect(folioTransfer).toBeVisible({ timeout: 10_000 });
     await expect(folioTransfer).toHaveAttribute("data-completed", "true");
