@@ -704,7 +704,7 @@ test.describe("Malex core UI", () => {
     await page.goto("/today");
     const depthChip = page.getByTestId("today-transfer-bridge-chip");
     await expect(depthChip).toBeVisible({ timeout: 15_000 });
-    await expect(depthChip).toContainText("82 Hubs · 15 Bridges");
+    await expect(depthChip).toContainText("0/82 Hubs · 0/15 Bridges");
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
     // Wave 12: Tier VIII Transfer Hub + Wave 12B Calculus 1 Bridge render cleanly
@@ -718,6 +718,88 @@ test.describe("Malex core UI", () => {
     const w12BridgeTag = page.getByTestId("session-transfer-tag");
     await expect(w12BridgeTag).toBeVisible({ timeout: 15_000 });
     await expect(w12BridgeTag).toHaveAttribute("data-transfer-source", "bridge");
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test("Sprint 9C: completing a Transfer session persists across reload and updates /character, /map, /review, and /today", async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    const pageErrors: string[] = [];
+    page.on("pageerror", (err) => pageErrors.push(err.message));
+
+    // Seed Math.random deterministically for fast reproducible choice solving
+    await page.addInitScript(() => {
+      let seed = 424242;
+      Math.random = () => {
+        seed = (seed * 16807) % 2147483647;
+        return (seed - 1) / 2147483646;
+      };
+    });
+
+    await page.goto("/session/order-of-ops?mode=review&transfer=1");
+    await expect(page.getByTestId("session-transfer-tag")).toBeVisible({ timeout: 15_000 });
+
+    // Switch to Choices mode and solve until 3 correct complete the Transfer sitting
+    await page.getByRole("button", { name: /^Choices$/i }).click();
+    const depthCleared = page.getByTestId("completion-depth-cleared");
+    for (let attempt = 0; attempt < 36; attempt += 1) {
+      if (await depthCleared.isVisible().catch(() => false)) break;
+      const optionBtns = page.getByRole("button", { name: /^Option \d+:/ });
+      await expect(optionBtns.first()).toBeVisible({ timeout: 10_000 });
+      const count = await optionBtns.count();
+      await optionBtns.nth(attempt % Math.max(1, count)).click();
+      const nextBtn = page.getByRole("button", { name: /Next Problem|Finish Session/i });
+      await expect(nextBtn).toBeVisible({ timeout: 10_000 });
+      await nextBtn.click();
+    }
+
+    await expect(depthCleared).toBeVisible({ timeout: 15_000 });
+    await expect(depthCleared).toContainText("Transfer Cleared");
+    await expect(depthCleared).toContainText("1 / 82 Structural Transfer Hubs cleared");
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    // Reload and verify completion persists in localStorage and across /character, /map, /review, /today
+    await page.reload();
+    const persistedTransfer = await page.evaluate(() => {
+      const raw = window.localStorage.getItem("deltamu_state_v1");
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as {
+        completedTransfers?: Record<string, { completions: number; bestAccuracyPct: number }>;
+      };
+      return parsed.completedTransfers?.["order-of-ops"] ?? null;
+    });
+    expect(persistedTransfer?.completions).toBe(1);
+    expect(persistedTransfer?.bestAccuracyPct).toBeGreaterThan(0);
+
+    await page.goto("/character");
+    const transferCard = page.getByTestId("character-transfer-hubs");
+    await expect(transferCard).toBeVisible({ timeout: 15_000 });
+    await expect(transferCard).toContainText("1 / 82");
+    await expect(transferCard).toContainText("Cleared");
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    await page.goto("/map?view=tree&filter=has-transfer");
+    const oopNode = page.getByRole("button", { name: /Order of Ops|Order of Operations/i }).first();
+    await expect(oopNode).toBeVisible({ timeout: 15_000 });
+    await oopNode.click();
+    const folioTransfer = page.getByTestId("map-folio-transfer-link").first();
+    await expect(folioTransfer).toBeVisible({ timeout: 10_000 });
+    await expect(folioTransfer).toHaveAttribute("data-completed", "true");
+    await expect(folioTransfer).toContainText(/Cleared · \d+%/);
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    await page.goto("/review");
+    const reviewDepth = page.getByTestId("review-depth-suggestions");
+    await expect(reviewDepth).toBeVisible({ timeout: 15_000 });
+    await expect(reviewDepth).toContainText("1/82 Transfers · 0/15 Bridges");
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    await page.goto("/today");
+    const todayChip = page.getByTestId("today-transfer-bridge-chip");
+    await expect(todayChip).toBeVisible({ timeout: 15_000 });
+    await expect(todayChip).toContainText("1/82 Hubs · 0/15 Bridges");
     await expect(page.locator(".katex-error")).toHaveCount(0);
     expect(pageErrors).toEqual([]);
   });
