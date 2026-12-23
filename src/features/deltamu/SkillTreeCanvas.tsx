@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Award, CheckCircle2, ChevronDown, ChevronRight, Lock, RefreshCw, Sparkles } from "lucide-react";
 import { SECTOR_NAME } from "./UniverseAtlas";
 import { hasConceptLab } from "./conceptLabMath";
+import { hasMultistepCatalogForNode } from "./multistepRegistry";
 import { hasCalculusBridgeForNode, hasTransferCatalogForNode } from "./transferRegistry";
 import { getAncestors, getDependents, getNode, TIER_LABELS } from "./graph";
 import { vaultQueryMatches } from "./vaultFocus";
@@ -137,7 +138,7 @@ export function SkillTreeCanvas({
   selectedId: string;
   hoveredId: string | null;
   query: string;
-  filter: "all" | "ready" | "mastered" | "due" | "has-lab" | "has-transfer" | "has-bridge";
+  filter: "all" | "ready" | "mastered" | "due" | "has-lab" | "has-transfer" | "has-multistep" | "has-bridge";
   tierFilter: "all" | MathTier;
   pathOn: boolean;
   onTogglePath: () => void;
@@ -292,6 +293,7 @@ export function SkillTreeCanvas({
     if (filter === "due") return !dueSet.has(node.id) && !slipSet.has(node.id);
     if (filter === "has-lab") return !hasConceptLab(node.id);
     if (filter === "has-transfer") return !hasTransferCatalogForNode(node.id);
+    if (filter === "has-multistep") return !hasMultistepCatalogForNode(node.id);
     if (filter === "has-bridge") return !hasCalculusBridgeForNode(node.id);
     return false;
   };

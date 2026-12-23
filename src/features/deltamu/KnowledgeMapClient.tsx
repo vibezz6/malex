@@ -44,6 +44,14 @@ import {
 } from "./sentinels";
 import { getDueReviewNodes } from "./taskFeed";
 import {
+  getMissingMultistepPrereqs,
+  getMultistepCompletion,
+  getMultistepsForNode,
+  hasMultistepCatalogForNode,
+  isMultistepUnlocked,
+  listMultistepCatalog,
+} from "./multistepRegistry";
+import {
   getBridgeCompletion,
   getCalculusBridgesForNode,
   getTransferCatalogForNode,
@@ -69,7 +77,7 @@ import { useDeltaMuState } from "./useDeltaMuState";
 import { computeFogSummary, getTierUnlockSummary, getUnlockHint } from "./unlocks";
 import { freshnessLabel, pickVaultNext, vaultQueryMatches } from "./vaultFocus";
 
-type FilterMode = "all" | "ready" | "mastered" | "due" | "has-lab" | "has-transfer" | "has-bridge";
+type FilterMode = "all" | "ready" | "mastered" | "due" | "has-lab" | "has-transfer" | "has-multistep" | "has-bridge";
 type SkyFilter = "all" | "frontier" | "calculus" | "repair";
 
 const REGION_ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"] as const;
@@ -170,6 +178,7 @@ export function KnowledgeMapClient() {
     rawFilterParam === "due" ||
     rawFilterParam === "has-lab" ||
     rawFilterParam === "has-transfer" ||
+    rawFilterParam === "has-multistep" ||
     rawFilterParam === "has-bridge"
       ? rawFilterParam
       : "all";
@@ -265,6 +274,7 @@ export function KnowledgeMapClient() {
     if (filter === "due") return dueSet.has(node.id);
     if (filter === "has-lab") return hasConceptLab(node.id);
     if (filter === "has-transfer") return hasTransferCatalogForNode(node.id);
+    if (filter === "has-multistep") return hasMultistepCatalogForNode(node.id);
     if (filter === "has-bridge") return hasCalculusBridgeForNode(node.id);
     return true;
   };
@@ -327,6 +337,7 @@ export function KnowledgeMapClient() {
     [],
   );
   const transferBackedCount = useMemo(() => listTransferCatalog().length, []);
+  const multistepCatalogCount = useMemo(() => listMultistepCatalog().length, []);
   const bridgeCatalogCount = useMemo(() => listCalculusBridgeCatalog().length, []);
 
   const selectNode = (id: string, openInspector = true) => {
@@ -371,6 +382,7 @@ export function KnowledgeMapClient() {
   const selectedTransfer = ready ? getTransferCatalogForNode(selected.id) : null;
   const selectedTransferCompletion =
     ready && selectedTransfer ? getTransferCompletion(state, selected.id) : null;
+  const selectedMultisteps = ready ? getMultistepsForNode(selected.id) : [];
   const selectedBridges = ready ? getCalculusBridgesForNode(selected.id) : [];
   const selectedLabHref = selectedLabProgress
     ? `/labs?lab=${encodeURIComponent(selected.id)}${peekFullSyllabus ? "&peek=1" : ""}`
@@ -386,6 +398,57 @@ export function KnowledgeMapClient() {
     masteryScore: selectedRec?.masteryScore ?? 0,
     reps: selectedRec?.reps ?? 0,
   });
+
+  const renderSelectedMultistepLinks = (paddingY: "py-2" | "py-2.5") =>
+    selectedStatus !== "locked"
+      ? selectedMultisteps.map((ms, idx) => {
+          const msCompletion = ready ? getMultistepCompletion(state, ms.slug) : null;
+          const msUnlocked = ready ? isMultistepUnlocked(ms, state) : false;
+          const msMissing = ready
+            ? getMissingMultistepPrereqs(ms, state).length
+            : ms.requiredNodeIds.length;
+          const msReadyCount = ms.requiredNodeIds.length - msMissing;
+          return (
+            <Link
+              key={ms.slug}
+              href={`/session/multistep/${encodeURIComponent(ms.slug)}`}
+              data-testid={idx === 0 ? "map-folio-multistep-link" : `map-folio-multistep-link-${idx}`}
+              data-completed={msCompletion ? "true" : "false"}
+              data-unlocked={msUnlocked ? "true" : "false"}
+              title={ms.title}
+              className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-[var(--radius)] border px-4 ${paddingY} text-sm font-medium text-[var(--ink)] outline-none transition-colors hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${
+                msCompletion
+                  ? "border-[color-mix(in_srgb,var(--ok)_35%,var(--hairline))] bg-[color-mix(in_srgb,var(--ok)_5%,var(--surface-2))]"
+                  : "border-[var(--hairline)] bg-[var(--surface-2)]"
+              }`}
+            >
+              <span className="flex min-w-0 items-center gap-1.5">
+                {msCompletion ? (
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[var(--ok)]" aria-hidden />
+                ) : !msUnlocked ? (
+                  <Lock className="h-3.5 w-3.5 shrink-0 text-[var(--muted)]" aria-hidden />
+                ) : null}
+                <span className="min-w-0 truncate">{ms.title} →</span>
+              </span>
+              <span
+                className={`tabular shrink-0 font-mono text-[10px] uppercase tracking-[0.1em] ${
+                  msCompletion
+                    ? "text-[var(--ok)]"
+                    : msUnlocked
+                      ? "text-[var(--accent-text)]"
+                      : "text-[var(--muted)]"
+                }`}
+              >
+                {msCompletion
+                  ? `Cleared · ${msCompletion.bestAccuracyPct}%`
+                  : msUnlocked
+                    ? "Multistep"
+                    : `${msReadyCount}/${ms.requiredNodeIds.length} Prereqs`}
+              </span>
+            </Link>
+          );
+        })
+      : null;
 
   const renderInspectorBody = (showCloseButton: boolean, mode: "float" | "tree" | "sheet" = "sheet") => {
     const tight = mode === "float";
@@ -631,6 +694,8 @@ export function KnowledgeMapClient() {
             </span>
           </Link>
         ) : null}
+
+        {renderSelectedMultistepLinks("py-2.5")}
 
         {selectedStatus !== "locked"
           ? selectedBridges.map((bridge, idx) => {
@@ -883,7 +948,7 @@ export function KnowledgeMapClient() {
         </div>
         <h2 className="atelier-serif mt-3 text-2xl leading-tight text-[var(--ink)] sm:text-3xl">{selected.title}</h2>
         {selected.formula ? (
-          <div className="my-5 min-w-0 max-w-full overflow-x-auto border-y border-[var(--hairline)] py-4 text-center">
+          <div className="my-5 min-w-0 max-w-full shrink-0 overflow-x-auto border-y border-[var(--hairline)] py-4 text-center">
             <MathText text={`$${selected.formula}$`} clip={false} />
           </div>
         ) : null}
@@ -1025,6 +1090,7 @@ export function KnowledgeMapClient() {
               </span>
             </Link>
           ) : null}
+          {renderSelectedMultistepLinks("py-2")}
           {selectedStatus !== "locked"
             ? selectedBridges.map((bridge, idx) => {
                 const bridgeCompletion = ready ? getBridgeCompletion(state, bridge.slug) : null;
@@ -1173,6 +1239,7 @@ export function KnowledgeMapClient() {
             <option value="due">Due ({dueSet.size})</option>
             <option value="has-lab">Has Lab ({labBackedCount})</option>
             <option value="has-transfer">Transfer Hubs ({transferBackedCount})</option>
+            <option value="has-multistep">Multistep ({multistepCatalogCount})</option>
             <option value="has-bridge">Calc I Bridges ({bridgeCatalogCount})</option>
           </select>
         </div>
@@ -1286,6 +1353,7 @@ export function KnowledgeMapClient() {
             if (filter === "due") return !dueSet.has(node.id);
             if (filter === "has-lab") return !hasConceptLab(node.id);
             if (filter === "has-transfer") return !hasTransferCatalogForNode(node.id);
+            if (filter === "has-multistep") return !hasMultistepCatalogForNode(node.id);
             if (filter === "has-bridge") return !hasCalculusBridgeForNode(node.id);
             return false;
           }}
@@ -1465,7 +1533,7 @@ export function KnowledgeMapClient() {
             aria-label="Selected topic details"
             className="z-40 hidden min-h-0 w-[360px] max-w-[calc(100%-2rem)] flex-col overflow-y-auto border-l border-[var(--hairline)] bg-[var(--surface)] p-5 sm:p-6 lg:absolute lg:inset-y-0 lg:right-0 lg:flex"
           >
-            {renderTreeFolio()}
+            <div className="flex min-h-full shrink-0 flex-col">{renderTreeFolio()}</div>
           </aside>
         ) : null}
       </div>

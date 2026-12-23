@@ -802,6 +802,7 @@ test.describe("Malex core UI", () => {
     page.on("pageerror", (err) => pageErrors.push(err.message));
 
     await page.addInitScript(() => {
+      if (window.localStorage.getItem("deltamu_state_v1")) return;
       const now = Date.now();
       const dayMs = 86_400_000;
       const staleMastered = (nodeId: string) => ({
@@ -826,6 +827,14 @@ test.describe("Malex core UI", () => {
           mastery: {
             "place-value": staleMastered("place-value"),
             "order-of-ops": staleMastered("order-of-ops"),
+            "integers-negatives": staleMastered("integers-negatives"),
+            "fractions-decimals-conv": staleMastered("fractions-decimals-conv"),
+            "fractions-ops": staleMastered("fractions-ops"),
+            "decimals-percents": staleMastered("decimals-percents"),
+            "ratios-rates": staleMastered("ratios-rates"),
+            "proportions": staleMastered("proportions"),
+            "signed-arithmetic": staleMastered("signed-arithmetic"),
+            "algebra-expressions": staleMastered("algebra-expressions"),
             "one-step-equations": staleMastered("one-step-equations"),
             "two-step-equations": staleMastered("two-step-equations"),
             "slope-intercept": staleMastered("slope-intercept"),
@@ -929,6 +938,38 @@ test.describe("Malex core UI", () => {
     });
     expect(persistedMultistep?.completions).toBe(1);
     expect(persistedMultistep?.bestAccuracyPct).toBe(100);
+
+    // Step 4: verify Multistep visibility across /character, /map?filter=has-multistep, and /review
+    await page.goto("/character");
+    const msDepthRow = page.getByTestId("character-multistep-synthesis");
+    await expect(msDepthRow).toBeVisible({ timeout: 15_000 });
+    await expect(msDepthRow).toContainText("1 / 34 Cleared");
+    await page.getByTestId("character-spine-tier-5").click();
+    await expect(page.getByTestId("character-spine-focus-detail")).toContainText("1/6 Multistep");
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    await page.goto("/map?view=tree&filter=has-multistep");
+    await expect(page.getByLabel("Status filter")).toHaveValue("has-multistep");
+    const slopeNode = page.getByRole("button", { name: /Slope & Lines|Coordinate Plane, Slope/i }).first();
+    await expect(slopeNode).toBeVisible({ timeout: 15_000 });
+    await slopeNode.click();
+    const folioMs = page.getByTestId("map-folio-multistep-link").first();
+    await expect(folioMs).toBeVisible({ timeout: 10_000 });
+    await expect(folioMs).toHaveAttribute("data-completed", "true");
+    await expect(folioMs).toContainText("Cleared · 100%");
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    await page.goto("/review");
+    const reviewDepth = page.getByTestId("review-depth-suggestions");
+    await expect(reviewDepth).toBeVisible({ timeout: 15_000 });
+    await expect(reviewDepth).toContainText("1/34 Multistep");
+    const reviewMs = page.getByTestId("review-multistep-suggestion");
+    await expect(reviewMs).toBeVisible();
+    await expect(reviewMs).toHaveAttribute(
+      "href",
+      "/session/multistep/multistep-t5-linear-model-intersection",
+    );
+    await expect(page.locator(".katex-error")).toHaveCount(0);
     expect(pageErrors).toEqual([]);
   });
 });

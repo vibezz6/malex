@@ -15,6 +15,7 @@ import {
   getDueReviewNodes,
   summarizeDailyQueue,
 } from "./taskFeed";
+import { computeMultistepSummary } from "./multistepRegistry";
 import { computeTransferBridgeSummary } from "./transferRegistry";
 import type { MistakeSlip } from "./types";
 import { useDeltaMuState } from "./useDeltaMuState";
@@ -44,6 +45,7 @@ export function ReviewQueueClient() {
   const summary = summarizeDailyQueue(state, now);
   const profile = computeOperativeProfile(state, now);
   const transferSummary = computeTransferBridgeSummary(state);
+  const multistepSummary = computeMultistepSummary(state);
   const slips = activeMistakeSlips(state);
   const resolvedSlips = (state.mistakeHistory ?? []).filter(
     (slip) => slip.count > 0 && (slip.repaired ?? 0) >= slip.count,
@@ -260,7 +262,7 @@ export function ReviewQueueClient() {
 
           <Link
             href="/today"
-            className="text-xs font-medium text-[var(--muted)] underline-offset-4 transition-colors hover:text-[var(--ink)] hover:underline"
+            className="inline-flex min-h-9 items-center text-xs font-medium text-[var(--muted)] underline-offset-4 outline-none transition-colors hover:text-[var(--ink)] hover:underline focus-visible:shadow-[var(--focus-ring)]"
           >
             Back to Today
           </Link>
@@ -359,20 +361,20 @@ export function ReviewQueueClient() {
                 <div className="mt-4 flex flex-wrap items-center justify-center gap-4 text-xs font-medium">
                   <Link
                     href="/today"
-                    className="text-[var(--accent-text)] underline-offset-4 hover:underline"
+                    className="inline-flex min-h-9 items-center text-[var(--accent-text)] underline-offset-4 outline-none hover:underline focus-visible:shadow-[var(--focus-ring)]"
                   >
                     Go to Today →
                   </Link>
                   <Link
                     href="/session/quiz"
-                    className="text-[var(--muted)] underline-offset-4 hover:text-[var(--ink)] hover:underline"
+                    className="inline-flex min-h-9 items-center text-[var(--muted)] underline-offset-4 outline-none hover:text-[var(--ink)] hover:underline focus-visible:shadow-[var(--focus-ring)]"
                   >
                     Mixed Check
                   </Link>
                   {transferSummary.recommendedTransfer ? (
                     <Link
                       href={transferSummary.recommendedTransfer.href}
-                      className="text-[var(--muted)] underline-offset-4 hover:text-[var(--ink)] hover:underline"
+                      className="inline-flex min-h-9 items-center text-[var(--muted)] underline-offset-4 outline-none hover:text-[var(--ink)] hover:underline focus-visible:shadow-[var(--focus-ring)]"
                     >
                       Transfer: {transferSummary.recommendedTransfer.shortTitle}
                     </Link>
@@ -460,7 +462,7 @@ export function ReviewQueueClient() {
                 </p>
                 <Link
                   href="/session/quiz"
-                  className="mt-4 inline-flex text-xs font-medium text-[var(--accent-text)] underline-offset-4 hover:underline"
+                  className="mt-4 inline-flex min-h-9 items-center text-xs font-medium text-[var(--accent-text)] underline-offset-4 outline-none hover:underline focus-visible:shadow-[var(--focus-ring)]"
                 >
                   Mixed Check →
                 </Link>
@@ -480,7 +482,7 @@ export function ReviewQueueClient() {
         )}
       </section>
 
-      {transferSummary.recommendedTransfer || transferSummary.recommendedBridge ? (
+      {transferSummary.recommendedTransfer || multistepSummary.recommendedMultistep || transferSummary.recommendedBridge ? (
         <section
           aria-label="Deepen mastery"
           data-testid="review-depth-suggestions"
@@ -491,6 +493,9 @@ export function ReviewQueueClient() {
             <span className="tabular font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
               {transferSummary.completedTransferHubs}/{transferSummary.totalTransferHubs} Transfers ·{" "}
               {transferSummary.completedBridges}/{transferSummary.totalBridges} Bridges
+              {multistepSummary.unlockedMultisteps > 0 || multistepSummary.completedMultisteps > 0
+                ? ` · ${multistepSummary.completedMultisteps}/${multistepSummary.totalMultisteps} Multistep`
+                : ""}
             </span>
           </div>
           <ul className="mt-2 divide-y divide-[var(--hairline)]">
@@ -512,6 +517,28 @@ export function ReviewQueueClient() {
                   </span>
                   <span className="shrink-0 text-xs font-medium text-[var(--muted)] transition-colors group-hover:text-[var(--accent-text)]">
                     {transferSummary.recommendedTransfer.completed ? "Revisit →" : "Drill →"}
+                  </span>
+                </Link>
+              </li>
+            ) : null}
+            {multistepSummary.recommendedMultistep ? (
+              <li>
+                <Link
+                  href={multistepSummary.recommendedMultistep.href}
+                  data-testid="review-multistep-suggestion"
+                  className="group flex min-h-11 items-center justify-between gap-3 py-2 text-sm outline-none focus-visible:shadow-[var(--focus-ring)]"
+                >
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="shrink-0 rounded-full border border-[var(--hairline)] bg-[var(--surface-2)] px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--accent-text)]">
+                      Multistep
+                    </span>
+                    <span className="min-w-0 truncate text-[var(--ink)]">
+                      {multistepSummary.recommendedMultistep.completed ? "✓ " : ""}
+                      {multistepSummary.recommendedMultistep.title}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-xs font-medium text-[var(--muted)] transition-colors group-hover:text-[var(--accent-text)]">
+                    {multistepSummary.recommendedMultistep.completed ? "Revisit →" : "Synthesize →"}
                   </span>
                 </Link>
               </li>

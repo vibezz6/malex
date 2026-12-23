@@ -9,7 +9,7 @@ import type {
   RegisteredMultistepTask,
 } from "./multistepTypes";
 import type { CalcExpansionTools } from "./calcExpansionGenerators";
-import type { DeltaMuState, DepthCompletionRecord } from "./types";
+import type { DeltaMuState, DepthCompletionRecord, MathTier } from "./types";
 import { WAVE13_MULTISTEP_CATALOG } from "./wave13Multistep/catalog";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -195,6 +195,114 @@ export function isMultistepUnlocked(
 /** Lists all currently unlocked Multistep synthesis tasks in ascending tier order. */
 export function listUnlockedMultistepTasks(state: DeltaMuState): MultistepCatalogItem[] {
   return listMultistepCatalog().filter((task) => isMultistepUnlocked(task, state));
+}
+
+/** Returns Multistep synthesis tasks anchored to a primary nodeId (1–2 per anchored node). */
+export function getMultistepsForNode(nodeId: string): MultistepCatalogItem[] {
+  return listMultistepCatalog().filter((task) => task.primaryNodeId === nodeId);
+}
+
+/** True iff the node anchors at least one Multistep synthesis task. */
+export function hasMultistepCatalogForNode(nodeId: string): boolean {
+  return listMultistepCatalog().some((task) => task.primaryNodeId === nodeId);
+}
+
+export interface MultistepTierDepth {
+  total: number;
+  unlocked: number;
+  completed: number;
+}
+
+export interface MultistepRecommendation {
+  slug: string;
+  title: string;
+  subtitle: string;
+  tier: MathTier;
+  primaryNodeId: string;
+  href: string;
+  unlocked: boolean;
+  completed: boolean;
+  bestAccuracyPct: number | null;
+}
+
+export interface MultistepSummary {
+  totalMultisteps: number;
+  unlockedMultisteps: number;
+  completedMultisteps: number;
+  byTier: Record<number, MultistepTierDepth>;
+  recommendedMultistep: MultistepRecommendation | null;
+}
+
+/**
+ * Pure metadata summary of Multistep synthesis depth for /character, /map, and /review.
+ * Strictly unlocked-only recommendation so Units I–III learners never see locked noise.
+ */
+export function computeMultistepSummary(state: DeltaMuState): MultistepSummary {
+  const catalog = listMultistepCatalog();
+  const byTier: Record<number, MultistepTierDepth> = {};
+  let unlockedMultisteps = 0;
+  let completedMultisteps = 0;
+  let bestUncompleted: MultistepRecommendation | null = null;
+  let bestCompleted: MultistepRecommendation | null = null;
+
+  for (const task of catalog) {
+    const bucket = (byTier[task.tier] ??= { total: 0, unlocked: 0, completed: 0 });
+    bucket.total += 1;
+
+    const unlocked = isMultistepUnlocked(task, state);
+    const completion = getMultistepCompletion(state, task.slug);
+    const completed = (completion?.completions ?? 0) >= 1;
+
+    if (unlocked) {
+      unlockedMultisteps += 1;
+      bucket.unlocked += 1;
+    }
+    if (completed) {
+      completedMultisteps += 1;
+      bucket.completed += 1;
+    }
+
+    if (!unlocked) continue;
+
+    const rec: MultistepRecommendation = {
+      slug: task.slug,
+      title: task.title,
+      subtitle: task.subtitle,
+      tier: task.tier,
+      primaryNodeId: task.primaryNodeId,
+      href: `/session/multistep/${encodeURIComponent(task.slug)}`,
+      unlocked: true,
+      completed,
+      bestAccuracyPct: completion ? completion.bestAccuracyPct : null,
+    };
+
+    if (!completed) {
+      if (
+        !bestUncompleted ||
+        rec.tier > bestUncompleted.tier ||
+        (rec.tier === bestUncompleted.tier && rec.slug < bestUncompleted.slug)
+      ) {
+        bestUncompleted = rec;
+      }
+    } else if (
+      !bestCompleted ||
+      rec.tier > bestCompleted.tier ||
+      (rec.tier === bestCompleted.tier &&
+        ((rec.bestAccuracyPct ?? 100) < (bestCompleted.bestAccuracyPct ?? 100) ||
+          ((rec.bestAccuracyPct ?? 100) === (bestCompleted.bestAccuracyPct ?? 100) &&
+            rec.slug < bestCompleted.slug)))
+    ) {
+      bestCompleted = rec;
+    }
+  }
+
+  return {
+    totalMultisteps: catalog.length,
+    unlockedMultisteps,
+    completedMultisteps,
+    byTier,
+    recommendedMultistep: bestUncompleted ?? bestCompleted,
+  };
 }
 
 export interface ScheduledMultistepRecommendation {
