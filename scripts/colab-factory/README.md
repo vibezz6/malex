@@ -17,6 +17,9 @@ Runs **Meta's `Muse-Glimmer-1.5-30B`** (QAD INT4 + **DFlash-2** speculative draf
 - **Wave 6 (`export-wave6-jobs.mjs` / `verify-wave6-results.mjs`):**
   **Track 6A — Wave 4 Forensic Generator Audit** across all 27 new generator files (`wave4Generators/*.ts`) + **Track 6B — 8 Next-Tier Pure Deterministic `*LabMath.ts` Engines** (Complex Plane, Parametric/Polar Curves, Law of Sines & Cosines, Binomial Distribution, Area/Volume Integrals, Separable ODE Slope Fields, Infinite Series Partial Sums, Orthogonality & Projections). Paired with Notebook V4.1 balanced-span inline KaTeX static precheck (zero closing-`$` false positives).
 
+- **Wave 13 (`export-wave13-jobs.mjs` / `verify-wave13-results.mjs`):**
+  **28 Sequential Multistep (Part a → b → c) Synthesis Tasks across Tiers IV–IX** (4 Tier IV, 5 Tier V, 5 Tier VI, 5 Tier VII, 4 Tier VIII, 5 Tier IX) using the Wave 12 `"..." + tex("...") + "..."` string-concatenation prompt pattern. Auto-extracts verified modules plus pure metadata `wave13Multistep/catalog.ts` and isolated registration `wave13Multistep/index.ts`.
+
 ## Quick Run Guide (AUTO Wave Detection)
 
 1. Export the desired wave locally (e.g. `node scripts/colab-factory/export-wave5-jobs.mjs`) and upload `scripts/colab-factory/out/wave5_jobs.jsonl` into **`My Drive/malex-colab/`**.
