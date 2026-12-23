@@ -69,3 +69,42 @@ export function generateTransferOrBridgeProblem({
     fallbackGenerate: generateProblem,
   });
 }
+
+/**
+ * Generates a fresh Reverse-Transfer or Calculus 1 Bridge variation with a different prompt
+ * when a learner misses a transfer/bridge problem and clicks "Try a Fresh Variation".
+ */
+export function generateFreshTransferTwin({
+  currentPrompt,
+  nodeId,
+  seed,
+  difficulty,
+  transfer,
+  bridgeSlug,
+}: {
+  currentPrompt: string;
+  nodeId: string;
+  seed: number;
+  difficulty?: DifficultyLevel;
+  transfer?: boolean;
+  bridgeSlug?: string;
+}): TransferProblemResult {
+  const base = seed >>> 0;
+  for (let i = 1; i <= 40; i += 1) {
+    const candidate = generateTransferOrBridgeProblem({
+      nodeId,
+      seed: (base + i * 7919) >>> 0,
+      difficulty,
+      transfer,
+      bridgeSlug,
+    });
+    if (candidate.problem.prompt !== currentPrompt) return candidate;
+  }
+  return generateTransferOrBridgeProblem({
+    nodeId,
+    seed: (base + 104729) >>> 0,
+    difficulty,
+    transfer,
+    bridgeSlug,
+  });
+}
