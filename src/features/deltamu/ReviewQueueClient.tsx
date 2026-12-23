@@ -10,6 +10,7 @@ import { computeFireLeverage, retrievability } from "./mastery";
 import { computeOperativeProfile } from "./operative";
 import { activeMistakeSlips } from "./storage";
 import {
+  buildCompressedReviewPlan,
   formatQueueMinutes,
   getDueReviewNodes,
   summarizeDailyQueue,
@@ -39,6 +40,7 @@ export function ReviewQueueClient() {
   }
 
   const due = getDueReviewNodes(state, now);
+  const compressedPlan = buildCompressedReviewPlan(state, now);
   const summary = summarizeDailyQueue(state, now);
   const profile = computeOperativeProfile(state, now);
   const transferSummary = computeTransferBridgeSummary(state);
@@ -144,7 +146,7 @@ export function ReviewQueueClient() {
           ? { href: "/session/slips", label: "Practice Mistakes →" }
           : { href: "/session/quiz", label: "Start Mixed Check →" };
 
-  const reviewMinutes = Math.max(3, summary.sittingMinutes || due.length * 3);
+  const reviewMinutes = compressedPlan ? compressedPlan.estMinutes : Math.max(3, summary.sittingMinutes || due.length * 3);
   const slipMinutes = Math.max(3, slips.length * 3);
 
   const summaryHeading =
@@ -158,7 +160,9 @@ export function ReviewQueueClient() {
       : "";
   const summarySubtitle =
     due.length > 0
-      ? `${formatQueueMinutes(reviewMinutes)} · Keep your mastered topics sharp${fireSubtitleNote}`
+      ? compressedPlan && compressedPlan.compressedCount > 0
+        ? `${formatQueueMinutes(reviewMinutes)} · ${compressedPlan.nodeIds.length} high-leverage ${compressedPlan.nodeIds.length === 1 ? "review refreshes" : "reviews refresh"} ${compressedPlan.totalSkillsRefreshed} due topics${fireSubtitleNote}`
+        : `${formatQueueMinutes(reviewMinutes)} · Keep your mastered topics sharp${fireSubtitleNote}`
       : slips.length > 0
         ? `${formatQueueMinutes(slipMinutes)} · ${slips.length} open ${slips.length === 1 ? "mistake" : "mistakes"} ready to repair`
         : "No mastered topics are due right now · Take a quick mixed check anytime";
