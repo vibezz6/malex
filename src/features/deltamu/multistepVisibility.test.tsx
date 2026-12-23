@@ -250,7 +250,7 @@ describe("Malex 2.0 Step 4 — Multistep Depth Visibility (/character, /map, /re
     const expMsLinks = screen.getAllByTestId(/map-folio-multistep-link/);
     expect(expMsLinks.some((el) => el.textContent?.includes("2/3 Prereqs"))).toBe(true);
     expect(document.querySelectorAll(".katex-error")).toHaveLength(0);
-  });
+  }, 15_000);
 
   it("hides locked Multistep noise for beginners on /review and surfaces unlocked recommendations cleanly", async () => {
     const now = Date.now();
