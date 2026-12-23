@@ -115,7 +115,7 @@ export const TIER_SENTINEL_CLUSTERS: readonly TierSentinelCluster[] = [
     tier: 1,
     roman: "I",
     sentinelName: "Foundations Capstone · Arithmetic Fluency",
-    shortTitle: "Arithmetic Sentinel",
+    shortTitle: "Arithmetic Mastery Exam",
     bossNodeIds: ["order-of-ops", "factors-multiples", "integers-negatives"],
     fallbackNodeIds: ["multi-digit-ops", "place-value"],
     synthesisChallengeFocus:
@@ -125,7 +125,7 @@ export const TIER_SENTINEL_CLUSTERS: readonly TierSentinelCluster[] = [
     tier: 2,
     roman: "II",
     sentinelName: "Rational Number Synthesis Capstone",
-    shortTitle: "Rational Sentinel",
+    shortTitle: "Rational Numbers Exam",
     bossNodeIds: ["fractions-decimals-conv", "signed-arithmetic", "decimal-place-ops"],
     fallbackNodeIds: ["fraction-add-sub", "fraction-mul-div"],
     synthesisChallengeFocus:
@@ -135,7 +135,7 @@ export const TIER_SENTINEL_CLUSTERS: readonly TierSentinelCluster[] = [
     tier: 3,
     roman: "III",
     sentinelName: "Rates, Percents & Modeling Capstone",
-    shortTitle: "Proportional Sentinel",
+    shortTitle: "Proportional Reasoning Exam",
     bossNodeIds: ["proportions", "percent-change", "word-problem-modeling"],
     fallbackNodeIds: ["ratios-rates", "percent-basics"],
     synthesisChallengeFocus:
@@ -145,7 +145,7 @@ export const TIER_SENTINEL_CLUSTERS: readonly TierSentinelCluster[] = [
     tier: 4,
     roman: "IV",
     sentinelName: "Pre-Algebra Expressions Capstone",
-    shortTitle: "Expressions Sentinel",
+    shortTitle: "Pre-Algebra Exam",
     bossNodeIds: ["integer-exponents", "like-terms-distributive", "scientific-notation"],
     fallbackNodeIds: ["exponents-roots", "algebra-expressions"],
     synthesisChallengeFocus:
@@ -155,7 +155,7 @@ export const TIER_SENTINEL_CLUSTERS: readonly TierSentinelCluster[] = [
     tier: 5,
     roman: "V",
     sentinelName: "Linear Systems & Graphing Capstone",
-    shortTitle: "Linear Systems Sentinel",
+    shortTitle: "Linear Systems Exam",
     bossNodeIds: ["linear-systems", "graphing-systems", "factoring-quadratics"],
     fallbackNodeIds: ["slope-intercept", "multi-step-equations"],
     synthesisChallengeFocus:
@@ -165,7 +165,7 @@ export const TIER_SENTINEL_CLUSTERS: readonly TierSentinelCluster[] = [
     tier: 6,
     roman: "VI",
     sentinelName: "Geometry, Data & Trigonometry Capstone",
-    shortTitle: "Geometry & Trig Sentinel",
+    shortTitle: "Geometry & Trig Exam",
     bossNodeIds: ["pythagorean-theorem", "right-triangle-trig", "stats-probability"],
     fallbackNodeIds: ["similar-triangles", "surface-area-volume"],
     synthesisChallengeFocus:
@@ -175,7 +175,7 @@ export const TIER_SENTINEL_CLUSTERS: readonly TierSentinelCluster[] = [
     tier: 7,
     roman: "VII",
     sentinelName: "Algebra II Functions Capstone",
-    shortTitle: "Functions Sentinel",
+    shortTitle: "Algebra II Exam",
     bossNodeIds: ["quadratic-formula", "exponentials-logarithms", "polynomial-operations"],
     fallbackNodeIds: ["complex-numbers", "rational-radical-expressions"],
     synthesisChallengeFocus:
@@ -185,7 +185,7 @@ export const TIER_SENTINEL_CLUSTERS: readonly TierSentinelCluster[] = [
     tier: 8,
     roman: "VIII",
     sentinelName: "Precalculus Analysis Capstone",
-    shortTitle: "Precalculus Sentinel",
+    shortTitle: "Precalculus Exam",
     bossNodeIds: ["trig-identities-equations", "domain-range-asymptotes", "vectors-polar-intro"],
     fallbackNodeIds: ["unit-circle-radians", "function-composition-inverses"],
     synthesisChallengeFocus:
@@ -195,7 +195,7 @@ export const TIER_SENTINEL_CLUSTERS: readonly TierSentinelCluster[] = [
     tier: 9,
     roman: "IX",
     sentinelName: "Calculus Core Capstone",
-    shortTitle: "Calculus Sentinel",
+    shortTitle: "Calculus I Mastery Exam",
     bossNodeIds: ["derivatives-power-chain", "definite-integrals", "taylor-maclaurin-series"],
     fallbackNodeIds: ["u-substitution-integrals", "derivative-applications", "limits-continuity"],
     synthesisChallengeFocus:
@@ -205,7 +205,7 @@ export const TIER_SENTINEL_CLUSTERS: readonly TierSentinelCluster[] = [
     tier: 10,
     roman: "X",
     sentinelName: "Linear Algebra & Eigenstructure Capstone",
-    shortTitle: "Eigenstructure Sentinel",
+    shortTitle: "Linear Algebra Exam",
     bossNodeIds: [
       "eigenvalues-transformations",
       "orthogonality-projections",
@@ -338,9 +338,9 @@ export interface SentinelBossSlot {
 }
 
 const PHASE_META: Record<SentinelPhaseNumber, string> = {
-  1: "Phase I · Structural Shield",
-  2: "Phase II · Synthesis Core",
-  3: "Phase III · Sentinel Finale",
+  1: "Part I · Core Foundations",
+  2: "Part II · Synthesis",
+  3: "Part III · Mastery",
 };
 
 /**

@@ -435,7 +435,7 @@ export function DiagnosticClient() {
                   href={`/session/${firstLesson.id}`}
                   className="inline-flex min-h-12 items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-6 py-2.5 text-sm font-semibold text-[var(--accent-fg)] shadow-[var(--sheet-shadow)] transition-colors hover:bg-[var(--accent-hover)]"
                 >
-                  <span>Ignite First Frontier Run</span>
+                  <span>Start First Lesson</span>
                   <ArrowRight className="h-4 w-4" aria-hidden />
                 </Link>
               ) : (

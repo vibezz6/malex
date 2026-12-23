@@ -6,16 +6,16 @@ export const APP_NAV_LINKS = [
   { code: "01", href: "/today", label: "Today", shortLabel: "Today" },
   { code: "02", href: "/map?view=tree", label: "Map", shortLabel: "Map" },
   { code: "04", href: "/review", label: "Review", shortLabel: "Review" },
+  { code: "05", href: "/character", label: "Progress", shortLabel: "Progress" },
   { code: "08", href: "/labs", label: "Labs", shortLabel: "Labs" },
   { code: "06", href: "/mentor", label: "AI Mentor", shortLabel: "Mentor" },
-  { code: "07", href: "/notebook", label: "Codex", shortLabel: "Codex" },
-  { code: "05", href: "/character", label: "Profile", shortLabel: "Profile" },
+  { code: "07", href: "/notebook", label: "Study Notes", shortLabel: "Study Notes" },
 ] as const;
 
 export type OsNavLink = (typeof APP_NAV_LINKS)[number];
 
-export const PRIMARY_NAV_CODES = ["01", "02", "04"] as const;
-export const SECONDARY_NAV_CODES = ["08", "06", "07", "05"] as const;
+export const PRIMARY_NAV_CODES = ["01", "02", "04", "05"] as const;
+export const SECONDARY_NAV_CODES = ["08", "06", "07"] as const;
 export const MOBILE_TAB_CODES = ["01", "02", "04", "05"] as const;
 
 export function isDeskPath(pathname: string): boolean {

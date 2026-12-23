@@ -8,7 +8,6 @@ import { pinNote, saveNote } from "@/features/prep/study";
 import {
   buildCopilotInlineActions,
   buildProposedCodexPin,
-  CODEX_PIN_XP,
   COPILOT_PERSONAS,
   extractCopilotDirectives,
   sanitizeStreamingMath,
@@ -382,7 +381,7 @@ export function CopilotPad({
                     className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-2.5 py-1.5 text-[11px] text-[var(--muted)]"
                   >
                     <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--accent-text)]">
-                      Suggested Codex Pin ·{" "}
+                      Suggested Study Note ·{" "}
                     </span>
                     <MathText text={sanitizeStreamingMath(codexProposal.note)} />
                   </p>
@@ -403,12 +402,12 @@ export function CopilotPad({
                       {isPinned ? (
                         <>
                           <BookmarkCheck className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                          <span>Pinned to Codex</span>
+                          <span>Saved to Notes</span>
                         </>
                       ) : (
                         <>
                           <BookmarkPlus className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                          <span>Pin Aha! to Codex (+{CODEX_PIN_XP} XP)</span>
+                          <span>Save to Notes</span>
                         </>
                       )}
                     </button>

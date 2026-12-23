@@ -25,12 +25,12 @@ const GEOMETRY_DOMAINS: readonly MathDomain[] = ["geometry-data", "trig-precalc"
  * 7 → Precalculus, 8–9 → Calculus.
  */
 export type RankTitle =
-  | "Foundations Initiate"
-  | "Pre-Algebra Scout"
-  | "Linear Navigator"
-  | "Algebraic Architect"
-  | "Precalculus Strategist"
-  | "Calculus Vanguard";
+  | "Foundations"
+  | "Fractions & Ratios"
+  | "Linear Equations & Geometry"
+  | "Algebra II"
+  | "Trigonometry & Precalculus"
+  | "Calculus I";
 
 export interface OperativeAttribute {
   id: string;
@@ -174,12 +174,12 @@ function pulseIntensity(xp: number, events: number): 0 | 1 | 2 | 3 {
 }
 
 function rankForClearedTier(clearedTier: number): RankTitle {
-  if (clearedTier >= 8) return "Calculus Vanguard";
-  if (clearedTier >= 7) return "Precalculus Strategist";
-  if (clearedTier >= 5) return "Algebraic Architect";
-  if (clearedTier >= 4) return "Linear Navigator";
-  if (clearedTier >= 1) return "Pre-Algebra Scout";
-  return "Foundations Initiate";
+  if (clearedTier >= 8) return "Calculus I";
+  if (clearedTier >= 7) return "Trigonometry & Precalculus";
+  if (clearedTier >= 5) return "Algebra II";
+  if (clearedTier >= 4) return "Linear Equations & Geometry";
+  if (clearedTier >= 1) return "Fractions & Ratios";
+  return "Foundations";
 }
 
 function buildTierProgress(state: DeltaMuState): TierProgress[] {
@@ -318,7 +318,7 @@ export function computeOperativeProfile(
     },
     {
       id: "streak-orbit",
-      label: "Streak Orbit",
+      label: "7-Day Consistency",
       detail: `${stats.streakDays} active day${stats.streakDays === 1 ? "" : "s"} in the current streak.`,
       earned: streakEarned,
       progressLabel: `${Math.min(stats.streakDays, 7)} / 7d streak`,
@@ -326,7 +326,7 @@ export function computeOperativeProfile(
     },
     {
       id: "fire-steward",
-      label: "FIRe Steward",
+      label: "Spaced Retention",
       detail: fireBadgeEarned
         ? "A mastered topic has been reinforced past its first stability."
         : "Review a mastered topic to raise its stability past 3 days.",
@@ -347,7 +347,7 @@ export function computeOperativeProfile(
     },
     {
       id: "calculus-singularity",
-      label: "Calculus Singularity",
+      label: "Calculus I Track Complete",
       detail: `${track.mastered} / ${track.total} calculus-track topics mastered.`,
       earned: calculusBadgeEarned,
       progressLabel: `${track.mastered} / ${track.total} calc track`,

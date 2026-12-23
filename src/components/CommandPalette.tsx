@@ -325,7 +325,7 @@ export function CommandPalette({
           >
             <span className="min-w-0 flex-1">
               <span className="block break-words text-sm text-[var(--muted)]">
-                Sealed topic · Tier {TIER_ROMAN[node.tier]}
+                Locked topic · Tier {TIER_ROMAN[node.tier]}
               </span>
               <span className="block break-words text-xs text-[var(--muted)]">
                 {getUnlockHint(node.id, state.mastery)}
@@ -376,7 +376,7 @@ export function CommandPalette({
           href={`/notebook?node=${node.id}`}
           className={linkClass}
         >
-          Codex
+          Notes
         </Link>
         <Link
           href={`/mentor?node=${node.id}&topic=${node.id}`}
