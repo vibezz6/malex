@@ -220,6 +220,7 @@ describe("Multistep Unlocking, Scheduling, FIRe Credit, Persistence & Bundle Iso
     const isolatedFiles = [
       "src/features/deltamu/TodayFeedClient.tsx",
       "src/features/deltamu/KnowledgeMapClient.tsx",
+      "src/features/deltamu/SkillTreeCanvas.tsx",
       "src/features/deltamu/ReviewQueueClient.tsx",
       "src/features/deltamu/CharacterClient.tsx",
       "src/features/deltamu/taskFeed.ts",
