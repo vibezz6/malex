@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { KNOWLEDGE_GRAPH } from "./graph";
+import { getNodeStatus, KNOWLEDGE_GRAPH } from "./graph";
 import { createInitialState } from "./mastery";
 import {
   computeOperativeProfile,
   getAttributeRecommendation,
+  getNextProgressRecommendation,
   levelFromTotalXp,
 } from "./operative";
 import type { DeltaMuState, NodeMastery, StudyEvent } from "./types";
@@ -278,21 +279,57 @@ describe("getAttributeRecommendation", () => {
     expect(getAttributeRecommendation(state, "not-an-attribute", NOW)).toBeNull();
   });
 
-  it("points domain attributes at their first frontier topic on a fresh state", () => {
+  it("never recommends a locked Tier IV+ topic to a 0/90 beginner for any attribute", () => {
     const state = createInitialState(NOW);
+    for (const id of ATTRIBUTE_IDS) {
+      const rec = getAttributeRecommendation(state, id, NOW);
+      expect(rec, id).not.toBeNull();
+      expect(getNodeStatus(rec!.nodeId, state.mastery), `${id} -> ${rec!.nodeId}`).not.toBe("locked");
+      expect(rec!.tier, id).toBe(1);
+    }
     const algebra = getAttributeRecommendation(state, "algebraic-fluency", NOW);
-    expect(algebra?.reason).toMatch(/Next frontier · Tier/);
-    expect(["pre-algebra", "linear-algebra", "algebra-2"]).toContain(
-      KNOWLEDGE_GRAPH.find((node) => node.id === algebra?.nodeId)?.domain,
-    );
-    const geometry = getAttributeRecommendation(state, "geometric-trig-insight", NOW);
-    expect(geometry?.reason).toMatch(/Next frontier · Tier/);
-    expect(["geometry-data", "trig-precalc"]).toContain(
-      KNOWLEDGE_GRAPH.find((node) => node.id === geometry?.nodeId)?.domain,
-    );
+    expect(algebra?.nodeId).toBe("place-value");
+    expect(algebra?.reason).toMatch(/Prerequisite path · Tier I/);
+
     const retention = getAttributeRecommendation(state, "retention-stability", NOW);
     expect(retention?.nodeId).toBe("place-value");
     expect(retention?.href).toBe("/session/place-value");
+
+    // Once Tier 3 is mastered and Tier 4 unlocks, algebraic-fluency recommends an unlocked Tier 4 topic.
+    const tier3Done = withTiersThrough(3);
+    const unlockedAlgebra = getAttributeRecommendation(tier3Done, "algebraic-fluency", NOW);
+    expect(unlockedAlgebra).not.toBeNull();
+    expect(getNodeStatus(unlockedAlgebra!.nodeId, tier3Done.mastery)).not.toBe("locked");
+    expect(unlockedAlgebra!.tier).toBe(4);
+  });
+
+  it("getNextProgressRecommendation always points a 0/90 beginner at Place Value and elevates repairs/reviews", () => {
+    const fresh = createInitialState(NOW);
+    const first = getNextProgressRecommendation(fresh, NOW);
+    expect(first.kind).toBe("lesson");
+    expect(first.nodeId).toBe("place-value");
+    expect(first.href).toBe("/session/place-value");
+    expect(getNodeStatus(first.nodeId!, fresh.mastery)).not.toBe("locked");
+
+    const dueState = withTiersThrough(1);
+    dueState.mastery["place-value"]!.lastReviewedAt = NOW - 40 * DAY;
+    dueState.mastery["place-value"]!.dueAt = NOW - DAY;
+    const dueRec = getNextProgressRecommendation(dueState, NOW);
+    expect(dueRec.kind).toBe("review");
+    expect(dueRec.href).toBe("/session/place-value?mode=review");
+
+    dueState.mistakeHistory = [
+      {
+        patternId: "col",
+        nodeId: "place-value",
+        diagnosis: "Check place value column.",
+        count: 1,
+        lastSeenAt: NOW,
+      },
+    ];
+    const slipRec = getNextProgressRecommendation(dueState, NOW);
+    expect(slipRec.kind).toBe("repair");
+    expect(slipRec.href).toBe("/session/slips");
   });
 
   it("routes retention to the lowest-retrievability due topic and speed to the slowest practiced topic", () => {

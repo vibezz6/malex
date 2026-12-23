@@ -1,6 +1,9 @@
 import {
   CALCULUS_TRACK_TIERS,
+  getAncestors,
+  getFrontierNodes,
   getNode,
+  getNodeStatus,
   KNOWLEDGE_GRAPH,
   TIER_LABELS,
 } from "./graph";
@@ -610,6 +613,105 @@ export function getAttributeRecommendation(
     const r = record ? Math.round(retrievability(record, now) * 100) : 0;
     return toRecommendation(id, weakest, `Lowest retention · ${r}%`, "review");
   }
-  const fallback = pool[0] ?? anyFrontier;
-  return toRecommendation(id, fallback, `Next frontier · Tier ${TIER_ROMAN[fallback.tier]}`, "study");
+  // Never recommend a locked topic: trace back to the earliest unlocked frontier prerequisite on the path to this domain.
+  const ancestorIds = new Set<string>();
+  for (const node of pool) {
+    for (const anc of getAncestors(node.id)) ancestorIds.add(anc.nodeId);
+  }
+  const prereqFrontier =
+    byTierThenGraph.find(
+      (node) =>
+        ancestorIds.has(node.id) &&
+        (fog.byNode[node.id] === "frontier" ||
+          getNodeStatus(node.id, state.mastery) === "available" ||
+          getNodeStatus(node.id, state.mastery) === "learning"),
+    ) ?? anyFrontier;
+  return toRecommendation(
+    id,
+    prereqFrontier,
+    `Prerequisite path · Tier ${TIER_ROMAN[prereqFrontier.tier]}`,
+    "study",
+  );
+}
+
+export interface ProgressRecommendation {
+  kind: "repair" | "review" | "lesson" | "quiz";
+  nodeId: string | null;
+  title: string;
+  unitLabel: string;
+  reason: string;
+  href: string;
+  ctaLabel: string;
+}
+
+/**
+ * Calm, unlocked-only next study recommendation for the Progress page.
+ * Guarantees a beginner with 0/90 mastered is always guided to an unlocked
+ * Unit I foundation (e.g. Place Value) and never into a locked upper tier.
+ */
+export function getNextProgressRecommendation(
+  state: DeltaMuState,
+  now = Date.now(),
+): ProgressRecommendation {
+  const openSlips = activeMistakeSlips(state);
+  if (openSlips.length > 0) {
+    const slip = openSlips[0]!;
+    const node = getNode(slip.nodeId);
+    const countLabel =
+      openSlips.length === 1 ? "1 recurring mistake" : `${openSlips.length} recurring mistakes`;
+    return {
+      kind: "repair",
+      nodeId: node?.id ?? null,
+      title: node ? node.title : "Mistake Repair",
+      unitLabel: node ? `Unit ${TIER_ROMAN[node.tier]} · ${TIER_LABELS[node.tier].title.split("·")[1]?.trim() ?? ""}` : "Review",
+      reason: `Clear ${countLabel} unassisted`,
+      href: "/session/slips",
+      ctaLabel: "Practice Mistakes →",
+    };
+  }
+
+  const due = getDueReviewNodes(state, now);
+  if (due.length > 0) {
+    const firstDue = due[0]!;
+    const pct = Math.round(firstDue.retrievability * 100);
+    const unitName = TIER_LABELS[firstDue.node.tier].title.split("·")[1]?.trim() ?? "";
+    return {
+      kind: "review",
+      nodeId: firstDue.node.id,
+      title: firstDue.node.title,
+      unitLabel: `Unit ${TIER_ROMAN[firstDue.node.tier]} · ${unitName}`,
+      reason: due.length >= 2
+        ? `${due.length} topics due · lowest retention ${pct}%`
+        : `Due for spaced review · ${pct}% retention`,
+      href: due.length >= 2 ? "/session/review" : `/session/${firstDue.node.id}?mode=review`,
+      ctaLabel: "Start Review →",
+    };
+  }
+
+  const frontier = getFrontierNodes(state.mastery);
+  const nextLesson = frontier[0];
+  if (nextLesson) {
+    const rec = state.mastery[nextLesson.id];
+    const progress = rec?.status === "learning" ? rec.masteryScore : 0;
+    const unitName = TIER_LABELS[nextLesson.tier].title.split("·")[1]?.trim() ?? "";
+    return {
+      kind: "lesson",
+      nodeId: nextLesson.id,
+      title: nextLesson.title,
+      unitLabel: `Unit ${TIER_ROMAN[nextLesson.tier]} · ${unitName}`,
+      reason: progress > 0 ? `In progress · ${progress}% mastered` : "Next unlocked lesson",
+      href: `/session/${nextLesson.id}`,
+      ctaLabel: progress > 0 ? "Continue Lesson →" : "Start Lesson →",
+    };
+  }
+
+  return {
+    kind: "quiz",
+    nodeId: null,
+    title: "Cumulative Quiz",
+    unitLabel: "All Units",
+    reason: "All curriculum topics mastered · keep recall sharp",
+    href: "/session/quiz",
+    ctaLabel: "Start Quiz →",
+  };
 }
