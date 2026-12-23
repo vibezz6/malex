@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { describeExpectedFormat } from "./answerFormat";
+import { describeExpectedFormat, formatAnswerGuidance } from "./answerFormat";
 
 const CUES = [
   "Format: simplified fraction",
@@ -187,5 +187,53 @@ describe("describeExpectedFormat", () => {
     expect(source).not.toMatch(/acceptableAnswers/);
     expect(source).not.toMatch(/\bprompt\b/);
     expect(source).not.toMatch(/\bhint\b/);
+  });
+});
+
+describe("formatAnswerGuidance", () => {
+  it("replaces compiler jargon with calm human guidance containing zero digits", () => {
+    expect(formatAnswerGuidance({ answer: "800", formatConstraint: "evaluated-integer" })).toBe(
+      "Enter a single number",
+    );
+    expect(formatAnswerGuidance({ answer: "0.75", formatConstraint: "evaluated-decimal" })).toBe(
+      "Enter a decimal or whole number",
+    );
+    expect(formatAnswerGuidance({ answer: "3/4", formatConstraint: "simplified-fraction" })).toBe(
+      "Enter a simplified fraction",
+    );
+    expect(formatAnswerGuidance({ answer: "500 + 80 + 2", formatConstraint: "place-sum" })).toBe(
+      "Write as an expanded sum",
+    );
+    expect(formatAnswerGuidance({ answer: "(x+2)(x+3)", formatConstraint: "factored-product" })).toBe(
+      "Write in factored form",
+    );
+    expect(formatAnswerGuidance({ answer: "2x + h", formatConstraint: "canceled-quotient" })).toBe(
+      "Simplify completely without a fraction bar",
+    );
+    expect(formatAnswerGuidance({ answer: "(2, 3)" })).toBe("Enter an ordered pair (x, y)");
+    expect(formatAnswerGuidance({ answer: "42" })).toBeNull();
+
+    const constraints = [
+      "simplified-fraction",
+      "decimal",
+      "place-sum",
+      "canceled-quotient",
+      "factored-product",
+      "expanded-polynomial",
+      "standard-complex",
+      "simplified-radical",
+      "exact-trig",
+      "exact-radian",
+      "evaluated-exponent",
+      "evaluated-integer",
+      "evaluated-decimal",
+    ] as const;
+    for (const formatConstraint of constraints) {
+      const label = formatAnswerGuidance({ answer: "1", formatConstraint });
+      expect(label, formatConstraint).toBeTruthy();
+      expect(label!, formatConstraint).not.toMatch(/^Format:/i);
+      expect(label!, formatConstraint).not.toMatch(/evaluated/i);
+      expect(label!, formatConstraint).not.toMatch(/\d/);
+    }
   });
 });
