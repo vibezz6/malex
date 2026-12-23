@@ -376,7 +376,7 @@ test.describe("Malex core UI", () => {
       page.getByRole("region", { name: /prerequisite rescue side-quest/i }),
     ).toHaveCount(0);
 
-    await page.getByRole("button", { name: /try a fresh twin to reclaim/i }).click();
+    await page.getByRole("button", { name: /try a fresh variation/i }).click();
 
     // Miss #2 (unassisted): inline 60s Prereq Rescue Side-Quest triggers automatically
     await expect(answerInput).toBeVisible({ timeout: 10_000 });
