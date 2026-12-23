@@ -293,8 +293,12 @@ export function CommonTrapCallout({ trap }: { trap?: CommonTrapNote }) {
   if (!trap) return null;
   return (
     <div className="mt-4 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--ochre)_35%,var(--hairline))] bg-[var(--surface-2)]/70 p-3.5">
-      <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--ochre)]">
-        Common Trap · {trap.title}
+      <p className="text-[11px] font-medium tracking-[0.02em] text-[var(--ochre)]">
+        <span className="uppercase tracking-[0.12em]">Common Trap</span>
+        {" · "}
+        <span className="normal-case font-semibold">
+          <MathText text={trap.title} />
+        </span>
       </p>
       <p className="mt-1.5 text-xs leading-relaxed text-[var(--ink)]">
         <span className="font-semibold">Watch out: </span>

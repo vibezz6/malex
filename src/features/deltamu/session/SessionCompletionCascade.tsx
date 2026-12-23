@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Award, CheckCircle2, Sparkles, Swords } from "lucide-react";
+import { ArrowRight, Award, CheckCircle2 } from "lucide-react";
 import { TierSingularity } from "../CommandVisuals";
 import { getDependents } from "../graph";
 import { computeOperativeProfile } from "../operative";
@@ -192,7 +192,7 @@ export function SessionCompletionView({
     !isQuiz && sentinelReadyFork
       ? {
           href: sentinelReadyFork.href,
-          label: `Challenge Tier ${sentinelReadyFork.sentinel.roman} Sentinel (+${SENTINEL_CREST_XP} XP)`,
+          label: `Take Unit ${sentinelReadyFork.sentinel.roman} Mastery Exam (+${SENTINEL_CREST_XP} XP)`,
         }
       : !isQuiz && nextSkill
         ? openSlipCount > 0
@@ -217,10 +217,10 @@ export function SessionCompletionView({
           <span>
             {isBoss
               ? bossDefeated
-                ? `Tier ${activeSentinel?.roman ?? quizTier} Sentinel Defeated`
-                : `Tier ${activeSentinel?.roman ?? quizTier} Sentinel Held`
+                ? `Unit ${activeSentinel?.roman ?? quizTier} Mastery Exam Passed`
+                : `Unit ${activeSentinel?.roman ?? quizTier} Mastery Exam · Review Needed`
               : isQuiz
-                ? "Mastery Quiz Complete"
+                ? "Cumulative Quiz Complete"
                 : isInterleaved
                   ? "Interleaved Review Complete"
                   : bridgeSlug
@@ -236,10 +236,10 @@ export function SessionCompletionView({
         <h1 className="atelier-serif mt-3 text-3xl font-normal tracking-tight text-[var(--ink)] sm:text-[2.125rem]">
           {isBoss
             ? bossDefeated
-              ? activeSentinel?.shortTitle ?? "Tier Sentinel Cleared"
-              : `${activeSentinel?.shortTitle ?? "Tier Sentinel"} · Regroup`
+              ? activeSentinel?.shortTitle ?? "Unit Mastery Exam Passed"
+              : `${activeSentinel?.shortTitle ?? "Unit Mastery Exam"} · Review`
             : isQuiz
-              ? "Mixed Check Done"
+              ? "Cumulative Quiz Complete"
               : isInterleaved
                 ? "Review queue updated"
                 : activeBridge?.title ?? node?.title}
@@ -247,8 +247,8 @@ export function SessionCompletionView({
         <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
           {isBoss
             ? bossDefeated
-              ? `You shattered ${sessionCorrect}/${SENTINEL_BOSS_SEGMENTS} shield segments unassisted across all 3 synthesis phases.${bossCrestAwardedXp > 0 ? ` +${bossCrestAwardedXp} XP Tier Crest sealed to your Codex.` : " Tier Crest already sealed on record."}`
-              : `You shattered ${sessionCorrect}/${SENTINEL_BOSS_SEGMENTS} segments (need ${SENTINEL_PASS_THRESHOLD}/${SENTINEL_BOSS_SEGMENTS} to claim the Tier Crest). Repair the missed synthesis topics below and challenge again.`
+              ? `You solved ${sessionCorrect}/${SENTINEL_BOSS_SEGMENTS} synthesis problems unassisted across all 3 exam sections.${bossCrestAwardedXp > 0 ? ` +${bossCrestAwardedXp} XP Unit Mastery recorded.` : " Unit Mastery already recorded."}`
+              : `You solved ${sessionCorrect}/${SENTINEL_BOSS_SEGMENTS} problems (need ${SENTINEL_PASS_THRESHOLD}/${SENTINEL_BOSS_SEGMENTS} to pass). Review the missed topics below and retake when ready.`
             : isQuiz
               ? "Your FSRS retention intervals have been updated across the tested topics."
               : isInterleaved
@@ -294,7 +294,7 @@ export function SessionCompletionView({
 
         {isBoss && operativeProfile ? (
           <div
-            aria-label="Tier Sentinel Crest status"
+            aria-label="Unit mastery exam result"
             className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface-2)]/80 px-4 py-3.5"
           >
             <div className="flex min-w-0 items-center gap-3">
@@ -304,10 +304,10 @@ export function SessionCompletionView({
               />
               <div className="min-w-0">
                 <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--ink)]">
-                  {bossDefeated ? `Tier ${activeSentinel?.roman} Crest Sealed` : `Tier ${activeSentinel?.roman} Crest · ${sessionCorrect}/${SENTINEL_PASS_THRESHOLD} needed`}
+                  {bossDefeated ? `Unit ${activeSentinel?.roman} Exam Passed` : `Unit ${activeSentinel?.roman} Exam · ${sessionCorrect}/${SENTINEL_PASS_THRESHOLD} needed`}
                 </p>
                 <p className="mt-0.5 text-xs text-[var(--muted)]">
-                  Operative Rank · {operativeProfile.rankTitle}
+                  Current stage · {operativeProfile.rankTitle}
                 </p>
               </div>
             </div>
@@ -389,7 +389,7 @@ export function SessionCompletionView({
                   href={`/session/${d.id}`}
                   className="inline-flex items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--surface-2)] px-3 py-1.5 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-text)]"
                 >
-                  <Sparkles className="h-3 w-3 text-[var(--accent)]" aria-hidden />
+                  <CheckCircle2 className="h-3 w-3 text-[var(--accent)]" aria-hidden />
                   <span>{d.shortTitle}</span>
                 </Link>
               ))}
@@ -446,7 +446,7 @@ export function SessionCompletionView({
               href="/today"
               className="inline-flex min-h-11 items-center px-3 py-2 text-sm font-medium text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
             >
-              <span>Bank Progress &amp; Today</span>
+              <span>Back to Today</span>
             </Link>
           ) : null}
 
@@ -456,8 +456,8 @@ export function SessionCompletionView({
               onClick={onRetryBoss}
               className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--accent)_40%,var(--hairline))] bg-[var(--accent-soft)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-text)] transition-colors hover:border-[var(--accent)]"
             >
-              <Swords className="h-4 w-4" aria-hidden />
-              <span>Retry Sentinel</span>
+              <Award className="h-4 w-4" aria-hidden />
+              <span>Retake Exam</span>
             </Link>
           ) : null}
 
