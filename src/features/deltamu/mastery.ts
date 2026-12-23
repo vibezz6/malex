@@ -44,6 +44,7 @@ export function createInitialState(now = Date.now()): DeltaMuState {
     earnedBadges: {},
     completedTransfers: {},
     completedBridges: {},
+    completedMultisteps: {},
     updatedAt: now,
   };
 }
@@ -469,3 +470,164 @@ export function recordAttempt(
     ...(reclaimed ? { reclaimed: true } : {}),
   };
 }
+
+export interface MultistepSynthesisOutcome {
+  state: DeltaMuState;
+  xpEarned: number;
+  fluency: FluencyBand;
+  fireCreditedNodeIds: string[];
+  fireDetails: FireCreditDetail[];
+  event: StudyEvent;
+}
+
+function mergeFireDetailLists(
+  existing: FireCreditDetail[],
+  incoming: FireCreditDetail[],
+): FireCreditDetail[] {
+  const map = new Map<string, FireCreditDetail>();
+  for (const item of existing) {
+    map.set(item.nodeId, item);
+  }
+  for (const item of incoming) {
+    const prev = map.get(item.nodeId);
+    if (!prev) {
+      map.set(item.nodeId, item);
+    } else {
+      map.set(item.nodeId, {
+        ...item,
+        weight: Math.max(prev.weight, item.weight),
+        stabilityBefore: prev.stabilityBefore,
+        deltaDays: Number((item.stabilityAfter - prev.stabilityBefore).toFixed(1)),
+        wasDueBefore: prev.wasDueBefore || item.wasDueBefore,
+        clearedFromDue: prev.clearedFromDue || item.clearedFromDue,
+        savedReviewMinutes: Number(
+          Math.max(prev.savedReviewMinutes, item.savedReviewMinutes).toFixed(1),
+        ),
+      });
+    }
+  }
+  return Array.from(map.values());
+}
+
+/**
+ * Records a completed 3-part (a -> b -> c) Multistep synthesis task:
+ * - Reinforces the primary anchor node via a review attempt (compatible with dm_study_events).
+ * - When solved unassisted, cascades weighted FIRe memory reinforcement across EVERY mastered
+ *   synthesized node and all of their transitive encompassing prerequisites.
+ * - Awards calibrated synthesis XP (capped <= 60 per event to match storage/sync bounds).
+ */
+export function recordMultistepSynthesis(
+  state: DeltaMuState,
+  params: {
+    primaryNodeId: string;
+    synthesizedNodeIds: readonly string[];
+    xpReward: number;
+    totalResponseMs: number;
+    assisted?: boolean;
+    now?: number;
+  },
+): MultistepSynthesisOutcome {
+  const now = params.now ?? Date.now();
+  const assisted = params.assisted === true;
+  const perPartMs = Math.max(400, Math.round(params.totalResponseMs / 3));
+
+  const baseOutcome = recordAttempt(state, params.primaryNodeId, {
+    correct: true,
+    responseMs: perPartMs,
+    kind: "review",
+    assisted,
+    reviewWeight: 1,
+    now,
+  });
+
+  const targetXp = assisted
+    ? Math.min(20, Math.max(6, Math.round(params.xpReward * 0.4)))
+    : Math.min(60, Math.max(baseOutcome.xpEarned, Math.round(params.xpReward)));
+  const xpDelta = Math.max(0, targetXp - baseOutcome.xpEarned);
+
+  let nextMastery = { ...baseOutcome.state.mastery };
+  let fireDetails: FireCreditDetail[] = [...baseOutcome.fireDetails];
+  const creditedSet = new Set<string>(baseOutcome.fireCreditedNodeIds);
+
+  if (!assisted) {
+    const distinctNodes = Array.from(new Set(params.synthesizedNodeIds));
+    for (const nodeId of distinctNodes) {
+      if (nodeId === params.primaryNodeId) continue;
+      const rec = nextMastery[nodeId];
+      if (!rec || rec.status !== "mastered") continue;
+
+      const rBefore = retrievability(rec, now);
+      const wasDueBefore =
+        (rec.dueAt !== null && rec.dueAt <= now) ||
+        rBefore < REVIEW_RETRIEVABILITY_FLOOR ||
+        Boolean(rec.needsRepair);
+      const stabilityBefore = Math.max(1, rec.stabilityDays);
+      const newStability = Number(Math.min(180, stabilityBefore * 1.45).toFixed(2));
+      const computedDue = dueAtFromStability(now, newStability);
+      const nextDue = Math.max(rec.dueAt ?? now, computedDue);
+
+      const updatedRec: NodeMastery = {
+        ...rec,
+        stabilityDays: newStability,
+        lastReviewedAt: now,
+        dueAt: nextDue,
+        reps: rec.reps + 1,
+        updatedAt: now,
+        ...(rec.needsRepair ? { needsRepair: false } : {}),
+      };
+      // Remove false needsRepair key cleanly to match recordAttempt shape
+      delete updatedRec.needsRepair;
+      nextMastery[nodeId] = updatedRec;
+
+      const rAfter = retrievability(updatedRec, now);
+      const clearedFromDue =
+        wasDueBefore && nextDue > now && rAfter >= REVIEW_RETRIEVABILITY_FLOOR;
+
+      creditedSet.add(nodeId);
+      fireDetails = mergeFireDetailLists(fireDetails, [
+        {
+          nodeId,
+          title: getNode(nodeId)?.shortTitle ?? nodeId,
+          weight: 1,
+          stabilityBefore: Number(stabilityBefore.toFixed(1)),
+          stabilityAfter: Number(newStability.toFixed(1)),
+          deltaDays: Number((newStability - stabilityBefore).toFixed(1)),
+          wasDueBefore,
+          clearedFromDue,
+          savedReviewMinutes: clearedFromDue ? REVIEW_MINUTES_PER_NODE : 2.5,
+        },
+      ]);
+
+      const cascade = applyFireCredit(nextMastery, nodeId, now, 0.7);
+      nextMastery = cascade.mastery;
+      for (const id of cascade.creditedNodeIds) creditedSet.add(id);
+      fireDetails = mergeFireDetailLists(fireDetails, cascade.fireDetails);
+    }
+  }
+
+  const baseEvent = baseOutcome.state.events[0]!;
+  const adjustedEvent: StudyEvent = {
+    ...baseEvent,
+    xpEarned: targetXp,
+  };
+  const nextEvents = [adjustedEvent, ...baseOutcome.state.events.slice(1)];
+  const nextLifetimeXp = (baseOutcome.state.lifetimeXp ?? 0) + xpDelta;
+
+  const nextState: DeltaMuState = {
+    ...baseOutcome.state,
+    mastery: nextMastery,
+    events: nextEvents,
+    lifetimeXp: nextLifetimeXp,
+    updatedAt: now,
+  };
+
+  return {
+    state: nextState,
+    xpEarned: targetXp,
+    fluency: baseOutcome.fluency,
+    fireCreditedNodeIds: Array.from(creditedSet),
+    fireDetails,
+    event: adjustedEvent,
+  };
+}
+
