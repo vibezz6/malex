@@ -595,10 +595,11 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
               <span>Try Another Variation</span>
             </button>
             <Link
-              href="/map?view=tree"
+              href="/map?view=tree&filter=has-multistep"
+              data-testid="multistep-browse-map-link"
               className="inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2.5 text-sm font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)]"
             >
-              Knowledge Map
+              Browse Multisteps
             </Link>
           </div>
         </section>
