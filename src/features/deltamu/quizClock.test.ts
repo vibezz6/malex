@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatQuizCountdown, quizCountdown, quizQuestionLimitMs } from "./quizClock";
+import { formatQuizCountdown, quizCountdown, quizQuestionLimitMs, quizSessionLimitMs, wholeQuizCountdown } from "./quizClock";
 
 describe("quizQuestionLimitMs", () => {
   it("doubles the target and keeps both floors", () => {
@@ -75,5 +75,40 @@ describe("formatQuizCountdown", () => {
     expect(formatQuizCountdown(1_001)).toBe("0:02");
     expect(formatQuizCountdown(59_001)).toBe("1:00");
     expect(formatQuizCountdown(-500)).toBe("0:00");
+  });
+});
+
+describe("whole-quiz calm timer (quizSessionLimitMs & wholeQuizCountdown)", () => {
+  it("computes generous whole-quiz budgets for cumulative quizzes and unit exams", () => {
+    const standard5 = quizSessionLimitMs([18, 20, 22, 24, 26]);
+    expect(standard5).toBeGreaterThanOrEqual(300_000);
+    expect(standard5).toBeLessThanOrEqual(900_000);
+
+    const exam6 = quizSessionLimitMs([20, 25, 30, 35, 40, 45], { isUnitExam: true });
+    expect(exam6).toBeGreaterThanOrEqual(480_000);
+    expect(exam6).toBeLessThanOrEqual(1_200_000);
+  });
+
+  it("marks only the final 60s urgent and transitions to overtime without breaking", () => {
+    const startedAt = 10_000_000;
+    const limitMs = 360_000;
+    expect(wholeQuizCountdown({ startedAt, limitMs, now: startedAt })).toEqual({
+      remainingMs: 360_000,
+      elapsedMs: 0,
+      overtime: false,
+      urgent: false,
+    });
+    expect(wholeQuizCountdown({ startedAt, limitMs, now: startedAt + 300_000 })).toEqual({
+      remainingMs: 60_000,
+      elapsedMs: 300_000,
+      overtime: false,
+      urgent: true,
+    });
+    expect(wholeQuizCountdown({ startedAt, limitMs, now: startedAt + 370_000 })).toEqual({
+      remainingMs: 0,
+      elapsedMs: 370_000,
+      overtime: true,
+      urgent: false,
+    });
   });
 });
