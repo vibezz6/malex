@@ -76,3 +76,36 @@ export function describeExpectedFormat(problem: {
   if (answer.replace(/>=|<=|≥|≤/g, "").includes("=")) return EQUATION;
   return null;
 }
+
+const HUMAN_GUIDANCE: Record<string, string> = {
+  [SIMPLIFIED_FRACTION]: "Enter a simplified fraction",
+  [DECIMAL]: "Enter a decimal",
+  [PLACE_SUM]: "Write as an expanded sum",
+  [CANCELED_QUOTIENT]: "Simplify completely without a fraction bar",
+  [FACTORED_PRODUCT]: "Write in factored form",
+  [EXPANDED_POLYNOMIAL]: "Write in expanded form",
+  [STANDARD_COMPLEX]: "Write in standard form",
+  [SIMPLIFIED_RADICAL]: "Write as a simplified radical",
+  [EXACT_VALUE]: "Enter an exact value",
+  [EXACT_RADIAN]: "Enter an exact angle in radians",
+  [EVALUATED_EXPONENT]: "Enter a single simplified number or power",
+  [EVALUATED_INTEGER]: "Enter a single number",
+  [EVALUATED_DECIMAL]: "Enter a decimal or whole number",
+  [ORDERED_PAIR]: "Enter an ordered pair (x, y)",
+  [VECTOR]: "Enter a vector ⟨a, b⟩",
+  [INEQUALITY]: "Enter an inequality",
+  [EQUATION]: "Enter an equation",
+};
+
+/**
+ * Calm, plain-English input guidance for UI surfaces (never exposes compiler jargon
+ * like "Format: evaluated number" and never contains digits).
+ */
+export function formatAnswerGuidance(problem: {
+  answer: string;
+  formatConstraint?: FormatConstraint;
+}): string | null {
+  const cue = describeExpectedFormat(problem);
+  if (!cue) return null;
+  return HUMAN_GUIDANCE[cue] ?? null;
+}

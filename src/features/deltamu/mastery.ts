@@ -232,6 +232,8 @@ export function recordAttempt(
     flowBonusXp?: number;
     /** True when repeated unassisted misses confirm a real gap (not a single isolated typo). */
     confirmedWeakness?: boolean;
+    /** Optional adaptive per-KP target mastery score (0..100) for learning lessons. */
+    nextMasteryScoreOverride?: number;
   },
 ): AttemptOutcome {
   const now = params.now ?? Date.now();
@@ -269,12 +271,19 @@ export function recordAttempt(
     !params.correct &&
     wasMastered;
 
+  const hasOverride =
+    !wasMastered &&
+    typeof params.nextMasteryScoreOverride === "number" &&
+    Number.isFinite(params.nextMasteryScoreOverride);
+
   if (params.correct) {
     reps += 1;
     if (assisted) {
-      // Guided practice: +10, hard cap 99. Stability is untouched, mastered or not.
+      // Guided practice: never reaches mastery (hard cap 99). Stability is untouched.
       if (!wasMastered) {
-        masteryScore = Math.min(MASTERY_THRESHOLD - 1, masteryScore + 10);
+        masteryScore = hasOverride
+          ? Math.max(0, Math.min(MASTERY_THRESHOLD - 1, Math.round(params.nextMasteryScoreOverride!)))
+          : Math.min(MASTERY_THRESHOLD - 1, masteryScore + 10);
       }
     } else if (wasMastered) {
       // Spacing-aware review reinforcement: prevent 13.8x explosion across multi-Q single-node reviews
@@ -289,9 +298,11 @@ export function recordAttempt(
       masteryScore = MASTERY_THRESHOLD;
       needsRepair = false;
     } else {
-      // Learning drill: fast = +25 (4 to master), steady = +20 (5 to master), slow = +15
+      // Adaptive KP-gated lessons pass an exact target score; legacy callers use fluency delta
       const delta = fluency === "fast" ? 25 : fluency === "steady" ? 20 : 15;
-      masteryScore = Math.min(MASTERY_THRESHOLD, masteryScore + delta);
+      masteryScore = hasOverride
+        ? Math.max(0, Math.min(MASTERY_THRESHOLD, Math.round(params.nextMasteryScoreOverride!)))
+        : Math.min(MASTERY_THRESHOLD, masteryScore + delta);
       if (masteryScore >= MASTERY_THRESHOLD) {
         stabilityDays = fluency === "fast" ? 3 : fluency === "steady" ? 2 : 1.5;
         needsRepair = false;
@@ -307,6 +318,8 @@ export function recordAttempt(
     if (wasMastered) {
       stabilityDays = 1;
       masteryScore = 80;
+    } else if (hasOverride) {
+      masteryScore = Math.max(0, Math.min(MASTERY_THRESHOLD - 1, Math.round(params.nextMasteryScoreOverride!)));
     } else {
       const floor = params.softFloor && !assisted ? softFloorForScore(masteryScore) : 0;
       masteryScore = Math.max(floor, masteryScore - 15);
