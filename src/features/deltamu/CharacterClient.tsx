@@ -12,6 +12,7 @@ import {
 } from "./operative";
 import { ScoreboardCard } from "./ScoreboardCard";
 import { computeCourseProgressAndEta } from "./taskFeed";
+import { computeMultistepSummary } from "./multistepRegistry";
 import { computeTransferBridgeSummary } from "./transferRegistry";
 import { useOptionalDeltaMuContext } from "./DeltaMuContext";
 import { useDeltaMuState } from "./useDeltaMuState";
@@ -66,6 +67,11 @@ export function CharacterClient() {
     transferSummary.totalBridges > 0
       ? Math.round((transferSummary.completedBridges / transferSummary.totalBridges) * 100)
       : 0;
+  const multistepSummary = computeMultistepSummary(state);
+  const multistepPct =
+    multistepSummary.totalMultisteps > 0
+      ? Math.round((multistepSummary.completedMultisteps / multistepSummary.totalMultisteps) * 100)
+      : 0;
 
   const activeSpineTierId: SpineTier =
     focusedSpineTier ?? masterySpine.activeTier?.tier ?? 1;
@@ -76,6 +82,11 @@ export function CharacterClient() {
     completedTransferCount: 0,
     bridgeCount: 0,
     completedBridgeCount: 0,
+  };
+  const focusedTierMultistep = multistepSummary.byTier[focusedSpineRow.tier] ?? {
+    total: 0,
+    unlocked: 0,
+    completed: 0,
   };
   const focusedNextUnlocked =
     focusedSpineRow.nextNodeId !== null &&
@@ -285,8 +296,8 @@ export function CharacterClient() {
               onClick={() => setSpineActiveOnly((prev) => !prev)}
               className={
                 spineActiveOnly
-                  ? "inline-flex min-h-7 items-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent-soft)] px-2.5 font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-[var(--accent-text)] outline-none focus-visible:shadow-[var(--focus-ring)]"
-                  : "inline-flex min-h-7 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-2.5 font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--muted)] outline-none hover:border-[var(--accent)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
+                  ? "inline-flex min-h-9 items-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent-soft)] px-3 font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-[var(--accent-text)] outline-none focus-visible:shadow-[var(--focus-ring)]"
+                  : "inline-flex min-h-9 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--muted)] outline-none hover:border-[var(--accent)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
               }
             >
               {spineActiveOnly ? "Active Units" : "All Units I–IX"}
@@ -358,6 +369,9 @@ export function CharacterClient() {
               {focusedSpineRow.sentinelCleared ? " · Exam Passed ✓" : ""}
               {focusedTierDepth.transferCount > 0
                 ? ` · ${focusedTierDepth.completedTransferCount}/${focusedTierDepth.transferCount} Transfer`
+                : ""}
+              {focusedTierMultistep.total > 0
+                ? ` · ${focusedTierMultistep.completed}/${focusedTierMultistep.total} Multistep`
                 : ""}
               {focusedTierDepth.bridgeCount > 0
                 ? ` · ${focusedTierDepth.completedBridgeCount}/${focusedTierDepth.bridgeCount} ${focusedTierDepth.bridgeCount === 1 ? "Bridge" : "Bridges"}`
@@ -455,14 +469,14 @@ export function CharacterClient() {
             getNodeStatus(prereqHealth.weakestPrereq.nodeId, state.mastery) !== "locked" ? (
               <Link
                 href={prereqHealth.weakestPrereq.href}
-                className="font-medium text-[var(--accent-text)] underline-offset-4 hover:underline"
+                className="inline-flex min-h-9 items-center font-medium text-[var(--accent-text)] underline-offset-4 outline-none hover:underline focus-visible:shadow-[var(--focus-ring)]"
               >
                 Review {prereqHealth.weakestPrereq.title} →
               </Link>
             ) : (
               <Link
                 href="/map?view=tree"
-                className="font-medium text-[var(--accent-text)] underline-offset-4 hover:underline"
+                className="inline-flex min-h-9 items-center font-medium text-[var(--accent-text)] underline-offset-4 outline-none hover:underline focus-visible:shadow-[var(--focus-ring)]"
               >
                 View Map →
               </Link>
@@ -475,10 +489,10 @@ export function CharacterClient() {
           data-testid="character-transfer-bridges"
           className="flex min-w-0 flex-col justify-between gap-3 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-4 shadow-[var(--sheet-shadow)]"
         >
-          <div className="flex items-baseline justify-between gap-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="os-kicker text-[var(--muted)]">Mastery Depth</h2>
             <span className="tabular font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
-              Transfers · Bridges · Labs
+              Transfers · Multistep · Bridges · Labs
             </span>
           </div>
 
@@ -494,6 +508,21 @@ export function CharacterClient() {
                 <div
                   className="h-full rounded-full bg-[var(--accent)]"
                   style={{ width: `${transferPct}%` }}
+                />
+              </div>
+            </div>
+
+            <div data-testid="character-multistep-synthesis">
+              <div className="flex items-baseline justify-between gap-2">
+                <dt className="font-medium text-[var(--ink)]">Multistep Synthesis</dt>
+                <dd className="tabular font-mono text-[11px] text-[var(--muted)]">
+                  {multistepSummary.completedMultisteps} / {multistepSummary.totalMultisteps} Cleared
+                </dd>
+              </div>
+              <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-[var(--sunken)]">
+                <div
+                  className="h-full rounded-full bg-[var(--accent)]"
+                  style={{ width: `${multistepPct}%` }}
                 />
               </div>
             </div>
@@ -530,15 +559,24 @@ export function CharacterClient() {
           </dl>
 
           <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-xs">
-            <Link
-              href="/map?view=tree&filter=has-transfer"
-              className="text-[var(--muted)] underline-offset-4 hover:text-[var(--ink)] hover:underline"
-            >
-              Browse Depth on Map
-            </Link>
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                href="/map?view=tree&filter=has-transfer"
+                className="inline-flex min-h-9 items-center text-[var(--muted)] underline-offset-4 outline-none hover:text-[var(--ink)] hover:underline focus-visible:shadow-[var(--focus-ring)]"
+              >
+                Browse Depth on Map
+              </Link>
+              <Link
+                href="/map?view=tree&filter=has-multistep"
+                data-testid="character-browse-multistep-link"
+                className="inline-flex min-h-9 items-center text-[var(--muted)] underline-offset-4 outline-none hover:text-[var(--ink)] hover:underline focus-visible:shadow-[var(--focus-ring)]"
+              >
+                Multisteps on Map
+              </Link>
+            </div>
             <Link
               href="/labs"
-              className="font-medium text-[var(--accent-text)] underline-offset-4 hover:underline"
+              className="inline-flex min-h-9 items-center font-medium text-[var(--accent-text)] underline-offset-4 outline-none hover:underline focus-visible:shadow-[var(--focus-ring)]"
             >
               Open Labs →
             </Link>
