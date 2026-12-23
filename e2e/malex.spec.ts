@@ -142,7 +142,6 @@ test.describe("Malex core UI", () => {
     page.on("pageerror", (err) => pageErrors.push(err.message));
 
     await page.addInitScript(() => {
-      if (window.localStorage.getItem("deltamu_state_v1")) return;
       const now = Date.now();
       const mastered = (nodeId: string) => ({
         nodeId,
@@ -803,6 +802,7 @@ test.describe("Malex core UI", () => {
     page.on("pageerror", (err) => pageErrors.push(err.message));
 
     await page.addInitScript(() => {
+      if (window.localStorage.getItem("deltamu_state_v1")) return;
       const now = Date.now();
       const dayMs = 86_400_000;
       const staleMastered = (nodeId: string) => ({
