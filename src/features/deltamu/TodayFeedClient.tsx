@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { MathText } from "@/features/stem/desk/StemMath";
 import { getFrontierNodes, getNode } from "./graph";
+import { pickScheduledMultistepTask } from "./multistepRegistry";
 import { getNextReadySentinel, SENTINEL_BOSS_SEGMENTS, SENTINEL_CREST_XP } from "./sentinels";
 import { activeMistakeSlips } from "./storage";
 import {
@@ -55,6 +56,7 @@ export function TodayFeedClient() {
   const openSlips = activeMistakeSlips(state);
   const firstSlipNode = openSlips[0] ? getNode(openSlips[0].nodeId) : undefined;
   const readySentinel = getNextReadySentinel(state);
+  const scheduledMultistep = pickScheduledMultistepTask(state, now);
 
   const deck: StudyDeckCard[] = [];
   const usedNodeIds = new Set<string>();
@@ -100,8 +102,9 @@ export function TodayFeedClient() {
     });
   }
 
-  // 3. Always-On FIRe-Compressed Spaced Review (when due or mastered topics exist)
-  if (compressedReview && dueNodes.length > 0) {
+  // 3. Always-On FIRe-Compressed Spaced Review (when due topics exist)
+  const hasDueReview = Boolean(compressedReview && dueNodes.length > 0);
+  if (hasDueReview && compressedReview) {
     const isCompressed = compressedReview.compressedCount > 0;
     const singleDue = dueNodes.length === 1 ? dueNodes[0] : null;
     const count = compressedReview.nodeIds.length;
@@ -125,24 +128,9 @@ export function TodayFeedClient() {
       featured: deck.length === 0,
       testId: "today-task-review",
     });
-  } else if (stats.masteredCount > 0) {
-    const nextUpcoming = summary.upcomingReviews[0];
-    deck.push({
-      id: "deck-review-clear",
-      category: "Spaced Review · Up to date",
-      tone: "ok",
-      title: "Memory Queue Clear",
-      subtitle: nextUpcoming
-        ? `All mastered topics are holding steady · next due: ${nextUpcoming.title}.`
-        : "All mastered topics are holding steady · inspect retention curve anytime.",
-      meta: `${stats.masteredCount} tracked`,
-      href: "/review",
-      ctaLabel: "View Review →",
-      testId: "today-task-review",
-    });
   }
 
-  // 4. Unit Mastery Exam (when ready) OR Auto-Scheduled Cumulative Quiz
+  // 4. Unit Mastery Exam (when ready) OR Due Cumulative Quiz
   if (readySentinel) {
     deck.push({
       id: `deck-unit-exam-${readySentinel.tier}`,
@@ -156,20 +144,70 @@ export function TodayFeedClient() {
       featured: deck.length === 0,
       testId: "today-task-quiz",
     });
-  } else if (quizStatus.eligible) {
+  } else if (quizStatus.eligible && quizStatus.due) {
     deck.push({
       id: "deck-cumulative-quiz",
-      category: quizStatus.due ? "Cumulative Quiz · Scheduled" : "Cumulative Quiz",
-      tone: quizStatus.due ? "accent" : "muted",
+      category: "Cumulative Quiz · Scheduled",
+      tone: "accent",
       title: "Cumulative Quiz (5 Problems)",
-      subtitle: quizStatus.due
-        ? `Scheduled recall check across your ${stats.masteredCount} mastered topics · calm whole-quiz timer.`
-        : `Mixed recall check across ${stats.masteredCount} mastered topics · next scheduled in ${quizStatus.xpUntilNextQuiz} XP.`,
-      meta: `~6 min · +${quizStatus.due ? 30 : 25} XP`,
+      subtitle: `Scheduled recall check across your ${stats.masteredCount} mastered topics · calm whole-quiz timer.`,
+      meta: "~6 min · +30 XP",
       href: "/session/quiz",
       ctaLabel: "Start Quiz →",
-      featured: deck.length === 0 || (quizStatus.due && openSlips.length === 0 && dueNodes.length === 0),
+      featured: deck.length === 0 || (openSlips.length === 0 && dueNodes.length === 0),
       testId: "today-task-quiz",
+    });
+  }
+
+  // 4b. Unlocked Multistep Synthesis (Part a -> b -> c) across Tiers IV–IX
+  if (scheduledMultistep) {
+    deck.push({
+      id: `deck-multistep-${scheduledMultistep.task.slug}`,
+      category:
+        scheduledMultistep.reason === "refresh"
+          ? `Multistep Refresh · Unit ${ROMAN[scheduledMultistep.task.tier]}`
+          : `Multistep · Unit ${ROMAN[scheduledMultistep.task.tier]}`,
+      tone: "accent",
+      title: scheduledMultistep.task.title,
+      subtitle: `${scheduledMultistep.task.subtitle} Connects ${scheduledMultistep.prereqLabels.join(", ")}.`,
+      meta: `Parts a→b→c · ~${scheduledMultistep.task.estMinutes} min · +${scheduledMultistep.task.xpReward} XP`,
+      href: scheduledMultistep.href,
+      ctaLabel: "Start Multistep →",
+      featured: deck.length === 0,
+      testId: "today-task-multistep",
+    });
+  }
+
+  // 4c. Optional Cumulative Quiz (when eligible but not yet due) & Clear Review Status
+  if (!readySentinel && quizStatus.eligible && !quizStatus.due) {
+    deck.push({
+      id: "deck-cumulative-quiz",
+      category: "Cumulative Quiz",
+      tone: "muted",
+      title: "Cumulative Quiz (5 Problems)",
+      subtitle: `Mixed recall check across ${stats.masteredCount} mastered topics · next scheduled in ${quizStatus.xpUntilNextQuiz} XP.`,
+      meta: "~6 min · +25 XP",
+      href: "/session/quiz",
+      ctaLabel: "Start Quiz →",
+      featured: deck.length === 0,
+      testId: "today-task-quiz",
+    });
+  }
+
+  if (!hasDueReview && stats.masteredCount > 0) {
+    const nextUpcoming = summary.upcomingReviews[0];
+    deck.push({
+      id: "deck-review-clear",
+      category: "Spaced Review · Up to date",
+      tone: "ok",
+      title: "Memory Queue Clear",
+      subtitle: nextUpcoming
+        ? `All mastered topics are holding steady · next due: ${nextUpcoming.title}.`
+        : "All mastered topics are holding steady · inspect retention curve anytime.",
+      meta: `${stats.masteredCount} tracked`,
+      href: "/review",
+      ctaLabel: "View Review →",
+      testId: "today-task-review",
     });
   }
 

@@ -196,7 +196,7 @@ export interface MistakeSlip {
 
 export interface TaskItem {
   id: string;
-  kind: "diagnostic" | "review" | "lesson" | "quiz";
+  kind: "diagnostic" | "review" | "lesson" | "quiz" | "multistep";
   title: string;
   subtitle: string;
   href: string;
@@ -244,5 +244,7 @@ export interface DeltaMuState {
   completedTransfers?: Record<string, DepthCompletionRecord>;
   /** Completed Calculus 1 Bridge drills, keyed by bridge slug. Absent on older backups. */
   completedBridges?: Record<string, DepthCompletionRecord>;
+  /** Completed Multistep (Part a -> b -> c) synthesis tasks, keyed by task slug. Absent on older backups. */
+  completedMultisteps?: Record<string, DepthCompletionRecord>;
   updatedAt: number;
 }

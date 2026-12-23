@@ -13,6 +13,7 @@ import {
   REVIEW_RETRIEVABILITY_FLOOR,
   retrievability,
 } from "./mastery";
+import { pickScheduledMultistepTask } from "./multistepRegistry";
 import { activeMistakeSlips } from "./storage";
 import type {
   DeltaMuState,
@@ -539,6 +540,23 @@ export function buildTaskFeed(
       xpReward: node.xpValue + 16,
       priorityScore: progress > 0 ? 88 : 80 - node.tier,
       badge: progress > 0 ? `${progress}% In Progress` : `Tier ${node.tier} Ready`,
+    });
+  }
+
+  // 3b. Unlocked Multistep (Part a -> b -> c) synthesis task (Tiers IV–IX)
+  const scheduledMultistep = pickScheduledMultistepTask(state, now);
+  if (scheduledMultistep) {
+    tasks.push({
+      id: `task-multistep-${scheduledMultistep.task.slug}`,
+      kind: "multistep",
+      title: scheduledMultistep.task.title,
+      subtitle: `${scheduledMultistep.task.subtitle} · ${scheduledMultistep.prereqLabels.join(" · ")}`,
+      href: scheduledMultistep.href,
+      nodeId: scheduledMultistep.task.primaryNodeId,
+      estMinutes: scheduledMultistep.task.estMinutes,
+      xpReward: scheduledMultistep.task.xpReward,
+      priorityScore: scheduledMultistep.reason === "new" ? 86 : 78,
+      badge: scheduledMultistep.reason === "new" ? "Multistep · a→b→c" : "Multistep Refresh",
     });
   }
 

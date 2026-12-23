@@ -793,4 +793,144 @@ test.describe("Malex core UI", () => {
     await expect(page.locator(".katex-error")).toHaveCount(0);
     expect(pageErrors).toEqual([]);
   });
+
+  test("Malex 2.0 Step 3: unlocked Multistep schedules on /today and runs Part a -> b -> c with single-CTA recovery & FIRe credit", async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    const pageErrors: string[] = [];
+    page.on("pageerror", (err) => pageErrors.push(err.message));
+
+    await page.addInitScript(() => {
+      const now = Date.now();
+      const dayMs = 86_400_000;
+      const staleMastered = (nodeId: string) => ({
+        nodeId,
+        status: "mastered",
+        masteryScore: 100,
+        stabilityDays: 3,
+        reps: 4,
+        lapses: 0,
+        lastReviewedAt: now - 5 * dayMs,
+        dueAt: now - dayMs,
+        avgResponseMs: 6500,
+        updatedAt: now - 5 * dayMs,
+        everMastered: true,
+      });
+      window.localStorage.setItem(
+        "deltamu_state_v1",
+        JSON.stringify({
+          version: 1,
+          dailyGoalXp: 50,
+          diagnosticCompletedAt: now - dayMs,
+          mastery: {
+            "place-value": staleMastered("place-value"),
+            "order-of-ops": staleMastered("order-of-ops"),
+            "one-step-equations": staleMastered("one-step-equations"),
+            "two-step-equations": staleMastered("two-step-equations"),
+            "slope-intercept": staleMastered("slope-intercept"),
+            "graphing-lines": staleMastered("graphing-lines"),
+          },
+          events: [],
+          mistakeHistory: [],
+          lifetimeXp: 120,
+          earnedBadges: {},
+          completedTransfers: {},
+          completedBridges: {},
+          completedMultisteps: {},
+          updatedAt: now,
+        }),
+      );
+    });
+
+    await page.goto("/today");
+    const msCard = page.getByTestId("today-task-multistep");
+    await expect(msCard).toBeVisible({ timeout: 15_000 });
+    await expect(msCard).toContainText("Two-Point Line to Axis Intercepts");
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    await msCard.getByRole("link", { name: /Start Multistep/i }).click();
+    await expect(page).toHaveURL(/\/session\/multistep\/multistep-t5-linear-model-intersection/, {
+      timeout: 15_000,
+    });
+
+    await expect(page.getByTestId("multistep-active-part")).toHaveAttribute("data-part", "a");
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    // Trigger wrong answer on Part (a) -> verify Mentor diagnosis & clean single-CTA recovery
+    await page.getByLabel("Answer input for Part (a)").fill("999");
+    await page.getByTestId("multistep-check-btn").click();
+    const missFeedback = page.getByTestId("multistep-feedback");
+    await expect(missFeedback).toHaveAttribute("data-correct", "false");
+    await expect(missFeedback).toContainText("What likely happened.");
+    await expect(page.locator('[data-primary-cta="true"]')).toHaveCount(1);
+
+    const freshBtn = page.getByTestId("multistep-fresh-variation-btn");
+    await expect(freshBtn).toHaveAttribute("data-primary-cta", "true");
+    await freshBtn.click();
+
+    // Parse live points (x1, y1) and (x2, y2) from the KaTeX-rendered setup text
+    const setupText = (await page.getByTestId("multistep-setup").innerText()) ?? "";
+    const pts = [...setupText.matchAll(/\(\s*(-?\d+)\s*,\s*(-?\d+)\s*\)/g)].map((m) => [
+      Number(m[1]),
+      Number(m[2]),
+    ]);
+    // KaTeX exposes both MathML & HTML visually so deduplicate consecutive pairs cleanly
+    const uniquePts: Array<[number, number]> = [];
+    for (const pt of pts) {
+      const pair: [number, number] = [pt[0]!, pt[1]!];
+      if (!uniquePts.some((p) => p[0] === pair[0] && p[1] === pair[1])) {
+        uniquePts.push(pair);
+      }
+    }
+    expect(uniquePts.length).toBeGreaterThanOrEqual(2);
+    const [x1, y1] = uniquePts[0]!;
+    const [x2, y2] = uniquePts[1]!;
+    const m = Math.round((y2 - y1) / (x2 - x1));
+    const b = y1 - m * x1;
+    const xInt = Math.round(-b / m);
+
+    // Solve Part (a)
+    await page.getByLabel("Answer input for Part (a)").fill(String(m));
+    await page.getByTestId("multistep-check-btn").click();
+    await expect(page.getByTestId("multistep-feedback")).toHaveAttribute("data-correct", "true");
+    await page.getByTestId("multistep-next-part-btn").click();
+
+    // Solve Part (b) with Part (a) carried forward
+    await expect(page.getByTestId("multistep-active-part")).toHaveAttribute("data-part", "b");
+    await expect(page.getByTestId("multistep-carry-forward")).toContainText("Part (a)");
+    await page.getByLabel("Answer input for Part (b)").fill(String(b));
+    await page.getByTestId("multistep-check-btn").click();
+    await expect(page.getByTestId("multistep-feedback")).toHaveAttribute("data-correct", "true");
+    await page.getByTestId("multistep-next-part-btn").click();
+
+    // Solve Part (c) with Parts (a) and (b) carried forward
+    await expect(page.getByTestId("multistep-active-part")).toHaveAttribute("data-part", "c");
+    await expect(page.getByTestId("multistep-carry-forward")).toContainText("Part (a)");
+    await expect(page.getByTestId("multistep-carry-forward")).toContainText("Part (b)");
+    await page.getByLabel("Answer input for Part (c)").fill(String(xInt));
+    await page.getByTestId("multistep-check-btn").click();
+    await expect(page.getByTestId("multistep-feedback")).toHaveAttribute("data-correct", "true");
+    await page.getByTestId("multistep-next-part-btn").click();
+
+    // Completion screen with FIRe Cascade and persisted completion
+    const completeView = page.getByTestId("multistep-complete");
+    await expect(completeView).toBeVisible({ timeout: 15_000 });
+    await expect(completeView).toContainText("Multistep Synthesis Complete");
+    await expect(completeView).toContainText("100%");
+    await expect(completeView).toContainText("FIRe Chain-Reaction Cascade");
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    const persistedMultistep = await page.evaluate(() => {
+      const raw = window.localStorage.getItem("deltamu_state_v1");
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as {
+        completedMultisteps?: Record<string, { completions: number; bestAccuracyPct: number }>;
+      };
+      return parsed.completedMultisteps?.["multistep-t5-linear-model-intersection"] ?? null;
+    });
+    expect(persistedMultistep?.completions).toBe(1);
+    expect(persistedMultistep?.bestAccuracyPct).toBe(100);
+    expect(pageErrors).toEqual([]);
+  });
 });
