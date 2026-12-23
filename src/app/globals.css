@@ -520,3 +520,18 @@ html[data-palette="minimal"][data-theme="dark"] {
   outline: none;
   outline-offset: 0;
 }
+
+@keyframes malex-caret-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+.malex-math-caret {
+  animation: malex-caret-blink 1.05s steps(1, end) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .malex-math-caret {
+    animation: none;
+  }
+}

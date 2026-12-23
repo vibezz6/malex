@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 export type MathKeypadMode = "arithmetic" | "algebra" | "full";
 
@@ -19,6 +19,7 @@ interface MathKeypadProps {
 
 interface KeySpec {
   label: string;
+  visual?: ReactNode;
   token: string;
   ariaLabel: string;
   cursorOffset?: number;
@@ -43,7 +44,18 @@ const DIGIT_KEYS: readonly KeySpec[] = [
 const ARITHMETIC_KEYS: readonly KeySpec[] = [
   { label: "+", token: " + ", ariaLabel: "Insert plus sign" },
   { label: "−", token: "-", ariaLabel: "Insert minus sign" },
-  { label: "/", token: "/", ariaLabel: "Insert fraction slash" },
+  {
+    label: "/",
+    visual: (
+      <span className="inline-flex flex-col items-center leading-none" aria-hidden="true">
+        <span className="text-[9px]">a</span>
+        <span className="my-[1px] h-[1px] w-2.5 bg-current" />
+        <span className="text-[9px]">b</span>
+      </span>
+    ),
+    token: "/",
+    ariaLabel: "Insert fraction slash",
+  },
   { label: ".", token: ".", ariaLabel: "Insert decimal point" },
   { label: "(", token: "()", ariaLabel: "Insert parentheses", cursorOffset: 1 },
   { label: ")", token: ")", ariaLabel: "Insert closing parenthesis" },
@@ -52,8 +64,29 @@ const ARITHMETIC_KEYS: readonly KeySpec[] = [
 const BASE_KEYS: readonly KeySpec[] = [
   ...ARITHMETIC_KEYS,
   { label: "x", token: "x", ariaLabel: "Insert variable x" },
-  { label: "^", token: "^", ariaLabel: "Insert exponent" },
-  { label: "√", token: "√()", ariaLabel: "Insert square root", cursorOffset: 2 },
+  {
+    label: "^",
+    visual: (
+      <span className="inline-flex items-baseline leading-none" aria-hidden="true">
+        <span className="italic">x</span>
+        <span className="ml-[1px] -translate-y-1 text-[9px]">n</span>
+      </span>
+    ),
+    token: "^",
+    ariaLabel: "Insert exponent",
+  },
+  {
+    label: "√",
+    visual: (
+      <span className="inline-flex items-center leading-none" aria-hidden="true">
+        <span>√</span>
+        <span className="ml-[1px] inline-block h-2.5 w-2.5 rounded-[2px] border border-dashed border-current opacity-75" />
+      </span>
+    ),
+    token: "√()",
+    ariaLabel: "Insert square root",
+    cursorOffset: 2,
+  },
   { label: "π", token: "π", ariaLabel: "Insert pi" },
   { label: ">", token: " > ", ariaLabel: "Insert greater than" },
   { label: "<", token: " < ", ariaLabel: "Insert less than" },
@@ -138,7 +171,7 @@ export function MathKeypad({
               aria-label={key.ariaLabel}
               className={KEY_CLASS}
             >
-              {key.label}
+              {key.visual ?? key.label}
             </button>
           ))}
         </div>
@@ -152,7 +185,7 @@ export function MathKeypad({
           aria-label={key.ariaLabel}
           className={KEY_CLASS}
         >
-          {key.label}
+          {key.visual ?? key.label}
         </button>
       ))}
       <button
@@ -190,7 +223,7 @@ export function MathKeypad({
               aria-label={key.ariaLabel}
               className={KEY_CLASS}
             >
-              {key.label}
+              {key.visual ?? key.label}
             </button>
           ))}
         </div>
