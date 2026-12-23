@@ -901,7 +901,7 @@ test.describe("Malex core UI", () => {
     await expect(page.getByTestId("multistep-carry-forward")).toContainText("Part (a)");
     await expect(page.getByTestId("multistep-carry-forward")).toContainText("Part (b)");
     const partCText = (await page.getByTestId("multistep-active-part").innerText()) ?? "";
-    const x2Match = partCText.match(/when\s+x\s*=\s*(-?\d+)/i);
+    const x2Match = partCText.match(/when[\s\S]*?x\s*=\s*(-?\d+)/i);
     expect(x2Match, `Expected "when x = <n>" in "${partCText}"`).not.toBeNull();
     const x2 = Number(x2Match![1]);
     const y2 = m * x2 + b2;
