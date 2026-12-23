@@ -53,7 +53,7 @@ describe("computeOperativeProfile", () => {
   it("starts a new learner at level 1, Foundations Initiate, with a 14-day orbit", () => {
     const profile = computeOperativeProfile(createInitialState(NOW), NOW);
     expect(profile.level).toBe(1);
-    expect(profile.rankTitle).toBe("Foundations Initiate");
+    expect(profile.rankTitle).toBe("Foundations");
     expect(profile.totalXp).toBe(0);
     expect(profile.xpIntoLevel).toBe(0);
     expect(profile.xpForNextLevel).toBe(50);
@@ -109,7 +109,7 @@ describe("computeOperativeProfile", () => {
     if (reinforced) reinforced.stabilityDays = 4.2;
 
     const profile = computeOperativeProfile(state, NOW);
-    expect(profile.rankTitle).toBe("Pre-Algebra Scout");
+    expect(profile.rankTitle).toBe("Fractions & Ratios");
     expect(profile.totalXp).toBe(140);
     expect(levelFromTotalXp(140)).toMatchObject({
       level: 2,
@@ -145,14 +145,14 @@ describe("computeOperativeProfile", () => {
   });
 
   it("promotes rank as higher tiers clear and counts an open slip", () => {
-    expect(computeOperativeProfile(withTiersThrough(4), NOW).rankTitle).toBe("Linear Navigator");
-    expect(computeOperativeProfile(withTiersThrough(5), NOW).rankTitle).toBe("Algebraic Architect");
+    expect(computeOperativeProfile(withTiersThrough(4), NOW).rankTitle).toBe("Linear Equations & Geometry");
+    expect(computeOperativeProfile(withTiersThrough(5), NOW).rankTitle).toBe("Algebra II");
     expect(computeOperativeProfile(withTiersThrough(7), NOW).rankTitle).toBe(
-      "Precalculus Strategist",
+      "Trigonometry & Precalculus",
     );
     const calculus = withTiersThrough(9, 2);
     const done = computeOperativeProfile(calculus, NOW);
-    expect(done.rankTitle).toBe("Calculus Vanguard");
+    expect(done.rankTitle).toBe("Calculus I");
     expect(done.calculusTrackMastered).toBe(done.calculusTrackTotal);
     expect(done.badges.find((badge) => badge.id === "calculus-singularity")?.earned).toBe(true);
     expect(done.attributes.find((item) => item.label === "Calculus Readiness")?.value).toBe(100);
@@ -202,7 +202,7 @@ describe("computeOperativeProfile", () => {
     expect(profile.tierProgress.find((row) => row.tier === 1)?.state).toBe("active");
     expect(profile.tierProgress.find((row) => row.tier === 2)?.state).toBe("locked");
     expect(profile.tierProgress.find((row) => row.tier === 5)?.state).toBe("complete");
-    expect(profile.rankTitle).toBe("Algebraic Architect");
+    expect(profile.rankTitle).toBe("Algebra II");
   });
 
   it("reports live badge progress labels and percentages for a fresh learner", () => {

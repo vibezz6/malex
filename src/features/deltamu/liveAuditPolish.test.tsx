@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
@@ -115,17 +115,14 @@ describe("Sprint 9D — Live Production Audit & Polish", () => {
     expect(pageSrc.indexOf("</header>")).toBeLessThan(pageSrc.indexOf('<main id="main">'));
   });
 
-  it("renders a distinct outer focus ring when keyboard-focusing CharacterClient radar axes", async () => {
+  it("renders serious Progress page at /character without RPG radar or locked Tier IV recommendations", async () => {
     writeLocalDeltaMuState(createInitialState(Date.now()));
     render(<CharacterClient />);
 
-    const fluencyAxis = await screen.findByRole("button", { name: /Fluency — Algebraic Fluency/i });
-    expect((fluencyAxis as HTMLElement).style.outline).not.toBe("none");
-
-    fireEvent.focus(fluencyAxis);
-    expect(screen.getByTestId("radar-axis-focus-ring")).toBeTruthy();
-
-    fireEvent.blur(fluencyAxis);
-    expect(screen.queryByTestId("radar-axis-focus-ring")).toBeNull();
+    const nextStep = await screen.findByTestId("progress-next-step");
+    expect(nextStep.textContent).toContain("Place Value");
+    expect(nextStep.textContent).not.toContain("Exponents & Square Roots");
+    expect(screen.queryByText(/Competency Radar/i)).toBeNull();
+    expect(screen.queryByText(/OPERATIVE/i)).toBeNull();
   });
 });

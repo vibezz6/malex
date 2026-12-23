@@ -3,6 +3,7 @@ import { useState } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  ConceptLabCompactProvider,
   ConceptLabShell,
   LabMetricRow,
   type LabMission,
@@ -243,20 +244,22 @@ describe("ConceptLabShell 30s Playable Mission bar", () => {
 
     render(<MissionHost onMissionComplete={onComplete} />);
 
-    expect(screen.getByRole("region", { name: /playable lab mission/i })).toBeTruthy();
+    expect(screen.getByRole("region", { name: /guided visual checks/i })).toBeTruthy();
     expect(screen.getByText(/Level the line/i)).toBeTruthy();
-    expect(screen.queryByRole("status", { name: /mission insight bridge/i })).toBeNull();
+    expect(screen.queryByRole("status", { name: /visual check takeaway/i })).toBeNull();
+    expect(screen.queryByText(/30s Mission/i)).toBeNull();
+    expect(screen.queryByText(/Intuition XP/i)).toBeNull();
 
     // Hint toggle works cleanly
     fireEvent.click(screen.getByRole("button", { name: /^Hint$/i }));
     expect(screen.getByText(/zero rise/i)).toBeTruthy();
 
-    // Solving M1 fires chime, persists +15 Intuition XP, and reveals insightBridge
+    // Solving Check 1 fires chime, persists completion idempotently, and reveals takeaway
     fireEvent.click(screen.getByRole("button", { name: "Solve M1" }));
     expect(arpeggioSpy).toHaveBeenCalledTimes(1);
     expect(onComplete).toHaveBeenCalledWith(DEMO_MISSIONS[0], 15);
-    expect(screen.getByText(/\+15 Intuition XP banked/i)).toBeTruthy();
-    expect(screen.getByRole("status", { name: /mission insight bridge/i })).toBeTruthy();
+    expect(screen.getByText(/^Completed$/i)).toBeTruthy();
+    expect(screen.getByRole("status", { name: /visual check takeaway/i })).toBeTruthy();
     expect(document.querySelectorAll(".katex-error")).toHaveLength(0);
 
     // Persisted in both local lab mission store and DeltaMuState lifetimeXp
@@ -266,10 +269,20 @@ describe("ConceptLabShell 30s Playable Mission bar", () => {
     expect(readLocalDeltaMuState().lifetimeXp).toBe(15);
     expect(window.localStorage.getItem(DELTAMU_STORAGE_KEY)).toContain("ev-lab-mission-demo-slope-m1");
 
-    // Next Mission advances to M2 and applies M2's initialParams (m=1, b=2)
-    fireEvent.click(screen.getByRole("button", { name: /next mission/i }));
+    // Next check advances to Check 2 and applies its initialParams (m=1, b=2)
+    fireEvent.click(screen.getByRole("button", { name: /next check/i }));
     expect(screen.getByText(/Flip to falling/i)).toBeTruthy();
     expect(screen.getByText("m=1, b=2")).toBeTruthy();
+  });
+
+  it("hides guided checks bar when embedded inside ConceptLabCompactProvider on Learn cards", () => {
+    render(
+      <ConceptLabCompactProvider value={true}>
+        <MissionHost />
+      </ConceptLabCompactProvider>,
+    );
+    expect(screen.queryByRole("region", { name: /guided visual checks/i })).toBeNull();
+    expect(screen.getByText(/Visual Explorer/i)).toBeTruthy();
   });
 });
 

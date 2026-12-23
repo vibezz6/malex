@@ -261,7 +261,7 @@ export function FireHorizon({
                 : "inline-flex min-h-7 items-center rounded-[6px] px-2.5 font-mono text-[11px] text-[var(--muted)] outline-none transition-colors hover:text-[var(--ink)]"
             }
           >
-            After 1 Flight
+            After 1 Review
           </button>
         </div>
 
@@ -273,7 +273,7 @@ export function FireHorizon({
           {forecastDays > 0 ? <span> · at +{forecastDays}d</span> : null}
           {previewAfterFlight ? (
             <span className="ml-1.5 font-medium text-[var(--ok)]">
-              → {boostedAvgHeldPct}% after 1 flight
+              → {boostedAvgHeldPct}% after 1 review
             </span>
           ) : null}
         </p>

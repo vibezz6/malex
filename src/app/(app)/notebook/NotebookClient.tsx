@@ -225,7 +225,7 @@ export function NotebookClient() {
     return (
       <div className="w-full min-w-0" aria-busy="true">
         <h1 className="atelier-serif text-2xl font-medium tracking-tight text-[var(--ink)] sm:text-3xl">
-          Mathematical Codex
+          Study Notes
         </h1>
       </div>
     );
@@ -235,10 +235,10 @@ export function NotebookClient() {
     <div className="flex min-h-0 w-full min-w-0 flex-col lg:h-[calc(100dvh-6rem)] lg:max-h-[calc(100dvh-6rem)] lg:overflow-hidden">
       <header className="mb-4 flex shrink-0 flex-wrap items-baseline justify-between gap-2">
         <h1 className="atelier-serif text-2xl font-medium tracking-tight text-[var(--ink)] sm:text-3xl">
-          Mathematical Codex
+          Study Notes
         </h1>
         <p className="tabular font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--muted)]">
-          {unsealedCount} / {KNOWLEDGE_GRAPH.length} Unsealed · {masteredCount} Mastered
+          {unsealedCount} / {KNOWLEDGE_GRAPH.length} Unlocked · {masteredCount} Mastered
         </p>
       </header>
 
@@ -282,7 +282,7 @@ export function NotebookClient() {
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search the codex"
+              placeholder="Search notes & reference"
               className="atelier-field min-h-10 w-full min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 text-sm text-[var(--ink)] outline-none transition-colors placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:bg-[var(--surface)]"
             />
           </div>
@@ -339,7 +339,7 @@ export function NotebookClient() {
           <div className="mt-2 flex shrink-0 items-baseline justify-between gap-3 border-t border-[var(--hairline)] pt-2.5 font-mono text-[10px] tracking-[0.12em] text-[var(--muted)]">
             <span>Folio archive</span>
             <span className="tabular">
-              {unsealedCount} / {KNOWLEDGE_GRAPH.length} Unsealed
+              {unsealedCount} / {KNOWLEDGE_GRAPH.length} Unlocked
             </span>
           </div>
         </aside>
@@ -347,9 +347,9 @@ export function NotebookClient() {
         {/* Right Monograph & Field Journal Card */}
         <section
           className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-5 shadow-[var(--sheet-shadow)] sm:p-6"
-          aria-label="Codex folio"
+          aria-label="Study notes folio"
         >
-          <div role="tablist" aria-label="Codex folio" className="flex shrink-0 items-center gap-6 border-b border-[var(--hairline)]">
+          <div role="tablist" aria-label="Study notes folio" className="flex shrink-0 items-center gap-6 border-b border-[var(--hairline)]">
             <button
               type="button"
               role="tab"
@@ -361,7 +361,7 @@ export function NotebookClient() {
                   : "inline-flex min-h-11 items-center border-b-2 border-transparent text-sm text-[var(--muted)] outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
               }
             >
-              Theorem Plate
+              Reference Sheet
               <span className="sr-only"> Discovered Theorems &amp; Formulas</span>
             </button>
             <button
@@ -378,7 +378,7 @@ export function NotebookClient() {
                   : "inline-flex min-h-11 items-center border-b-2 border-transparent text-sm text-[var(--muted)] outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
               }
             >
-              Field Journal
+              Personal Notes
               <span className="sr-only"> Personal Study Notes</span>
             </button>
           </div>
@@ -552,7 +552,7 @@ function TheoremPlate({
         >
           <span className="flex min-w-0 items-center gap-2 text-sm text-[var(--ink)]">
             <LockMark />
-            <span className="min-w-0 break-words">Master prerequisites to unseal {sectionCode(nextSealed)}</span>
+            <span className="min-w-0 break-words">Master prerequisites to unlock {sectionCode(nextSealed)}</span>
           </span>
           <span className="shrink-0 font-mono text-[10px] tracking-[0.12em] text-[var(--muted)]">
             TIER {ROMAN[nextSealed.tier]} · {nextSealed.shortTitle}
@@ -587,7 +587,7 @@ function SealedPlate({
       <div className="space-y-4 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface-2)] p-6">
         <div className="flex items-center gap-2 text-[var(--muted)]">
           <LockMark />
-          <p className="text-sm font-medium text-[var(--ink)]">Master prerequisites to unseal {sectionCode(node)}</p>
+          <p className="text-sm font-medium text-[var(--ink)]">Master prerequisites to unlock {sectionCode(node)}</p>
         </div>
         <p className="text-sm leading-relaxed text-[var(--muted)]">{hint}</p>
         <div className="flex flex-wrap items-center gap-2.5 pt-1">

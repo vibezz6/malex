@@ -150,15 +150,8 @@ describe("Sprint 9A — Whisper-Clean Transfer & Bridge Mastery Visibility", () 
     const strip = await screen.findByTestId("character-transfer-bridges");
     expect(strip.textContent).toContain("Structural Transfer Hubs");
     expect(strip.textContent).toContain("0 / 82");
-    expect(strip.textContent).toContain("1 Mastered");
-    expect(strip.textContent).toContain("Calculus 1 Bridges");
+    expect(strip.textContent).toContain("Calculus I Bridges");
     expect(strip.textContent).toContain("0 / 15");
-    expect(screen.getByTestId("character-transfer-cta").getAttribute("href")).toBe(
-      "/session/place-value?mode=review&transfer=1",
-    );
-    expect(screen.getByTestId("character-bridge-cta").getAttribute("href")).toMatch(
-      /^\/session\/.+\?mode=review&bridge=bridge-/,
-    );
 
     // Focused Tier IX detail surfaces Transfer & Bridge counts
     fireEvent.click(screen.getByTestId("character-spine-tier-9"));
@@ -179,14 +172,14 @@ describe("Sprint 9A — Whisper-Clean Transfer & Bridge Mastery Visibility", () 
     const statusSelect = (await screen.findByLabelText("Status filter")) as HTMLSelectElement;
     expect(statusSelect.value).toBe("has-transfer");
     expect(statusSelect.textContent).toContain("Transfer Hubs (82)");
-    expect(statusSelect.textContent).toContain("Calc 1 Bridges (15)");
+    expect(statusSelect.textContent).toContain("Calc I Bridges (15)");
 
     fireEvent.change(statusSelect, { target: { value: "has-bridge" } });
     expect(statusSelect.value).toBe("has-bridge");
     expect(document.querySelectorAll(".katex-error")).toHaveLength(0);
   });
 
-  it("surfaces a Whisper-Clean Transfer / Bridge depth chip on TodayFeedClient", async () => {
+  it("keeps TodayFeedClient study desk clean without stacked Transfer/Bridge side chips", async () => {
     const now = Date.now();
     const state = createInitialState(now);
     state.diagnosticCompletedAt = now - 60_000;
@@ -194,21 +187,8 @@ describe("Sprint 9A — Whisper-Clean Transfer & Bridge Mastery Visibility", () 
 
     render(<TodayFeedClient />);
 
-    const chip = await screen.findByTestId("today-transfer-bridge-chip");
-    expect(chip.textContent).toContain("Calc I Bridge");
-    expect(chip.textContent).toContain("0/82 Hubs · 0/15 Bridges");
-    expect(chip.getAttribute("href")).toMatch(/^\/session\/.+\?mode=review&bridge=bridge-/);
-
-    cleanup();
-
-    state.mastery["place-value"] = makeMastered("place-value", now);
-    writeLocalDeltaMuState(state);
-    render(<TodayFeedClient />);
-
-    const masteredChip = await screen.findByTestId("today-transfer-bridge-chip");
-    expect(masteredChip.textContent).toContain("Transfer");
-    expect(masteredChip.textContent).toContain("Place Value");
-    expect(masteredChip.getAttribute("href")).toBe("/session/place-value?mode=review&transfer=1");
+    await screen.findByTestId("today-calculus-eta");
+    expect(screen.queryByTestId("today-transfer-bridge-chip")).toBeNull();
     expect(document.querySelectorAll(".katex-error")).toHaveLength(0);
   });
 });

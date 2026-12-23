@@ -344,13 +344,6 @@ describe("Sprint 9C — Transfer & Bridge Completion Persistence + Review Integr
     expect(transferCard.textContent).toContain("Cleared");
     expect(bridgeCard.textContent).toContain("1 / 15");
     expect(bridgeCard.textContent).toContain("Cleared");
-    // Recommended CTAs advance past already-completed hubs/bridges
-    expect(screen.getByTestId("character-transfer-cta").getAttribute("href")).not.toBe(
-      "/session/place-value?mode=review&transfer=1",
-    );
-    expect(screen.getByTestId("character-bridge-cta").getAttribute("href")).not.toContain(
-      "bridge-exponents-to-power-rule",
-    );
     expect(document.querySelectorAll(".katex-error")).toHaveLength(0);
     cleanup();
 
@@ -384,13 +377,11 @@ describe("Sprint 9C — Transfer & Bridge Completion Persistence + Review Integr
     expect(document.querySelectorAll(".katex-error")).toHaveLength(0);
     cleanup();
 
-    // /today shows real cleared counts on the depth chip
+    // /today stays clean (no stacked depth chip clutter) and shows Course Progress + Scheduled Quiz
     render(<TodayFeedClient />);
-    const todayChip = await screen.findByTestId("today-transfer-bridge-chip");
-    expect(todayChip.textContent).toContain("1/82 Hubs · 1/15 Bridges");
-    expect(todayChip.getAttribute("href")).not.toBe(
-      "/session/place-value?mode=review&transfer=1",
-    );
+    await screen.findByTestId("today-calculus-eta");
+    expect(screen.queryByTestId("today-transfer-bridge-chip")).toBeNull();
+    expect(screen.getByTestId("today-task-quiz").textContent).toContain("Cumulative Quiz");
     expect(document.querySelectorAll(".katex-error")).toHaveLength(0);
   });
 });

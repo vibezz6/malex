@@ -797,7 +797,7 @@ export function MentorClient() {
                 </Link>
                 {savedIds.includes("briefing") ? (
                   <Link href="/notebook?tab=journal" className={PILL_SECONDARY}>
-                    Saved to Codex · Field Journal
+                    Saved to Study Notes
                   </Link>
                 ) : (
                   <button
@@ -811,7 +811,7 @@ export function MentorClient() {
                       setSavedIds((current) => [...current, "briefing"]);
                     }}
                   >
-                    ★ Save to Codex
+                    Save to Notes
                   </button>
                 )}
               </div>
@@ -957,7 +957,7 @@ export function MentorClient() {
 
                     {isSaved ? (
                       <Link href="/notebook?tab=journal" className={PILL_SECONDARY}>
-                        Saved to Codex · Journal
+                        Saved to Study Notes
                       </Link>
                     ) : (
                       <button
@@ -971,7 +971,7 @@ export function MentorClient() {
                           setSavedIds((current) => [...current, message.id]);
                         }}
                       >
-                        ★ Save to Codex
+                        Save to Notes
                       </button>
                     )}
 

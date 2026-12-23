@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { CharacterClient } from "@/features/deltamu/CharacterClient";
 
 export const metadata: Metadata = {
-  title: "Character",
+  title: "Progress",
 };
 
 export default function CharacterPage() {

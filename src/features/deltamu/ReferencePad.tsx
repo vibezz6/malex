@@ -53,7 +53,7 @@ export function ReferencePad({ node }: { node: KnowledgeNode }) {
             className="os-frame min-w-0 max-w-full p-3"
           >
             <p className="font-mono text-[11px] text-[var(--muted)]">
-              Example {index + 1} · {example.title}
+              Example {index + 1} · <MathText text={example.title} />
             </p>
             <p className="mt-1.5 min-w-0 max-w-full text-sm font-semibold text-[var(--ink)]">
               <MathText text={example.prompt} />

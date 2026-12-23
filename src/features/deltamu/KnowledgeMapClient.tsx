@@ -10,7 +10,6 @@ import {
   CheckCircle2,
   Clock,
   Lock,
-  Swords,
   X,
 } from "lucide-react";
 import { MathText } from "@/features/stem/desk/StemMath";
@@ -35,7 +34,6 @@ import {
   isSpineTier,
   SPINE_NODES,
   SPINE_TIERS,
-  type SpineTier,
 } from "./masterySpine";
 import {
   getActiveFireHubMap,
@@ -78,8 +76,8 @@ const REGION_ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X
 
 function sealedTierLabel(tier: MathTier, count: number): string {
   const roman = REGION_ROMAN[tier - 1] ?? String(tier);
-  const name = SECTOR_NAME[tier] ?? TIER_LABELS[tier].title.split("·")[1]?.trim() ?? `Tier ${tier}`;
-  return `Tier ${roman} · ${name} — ${count} theorems sealed`;
+  const name = TIER_LABELS[tier].title.split("·")[1]?.trim() ?? `Unit ${tier}`;
+  return `Unit ${roman} · ${name} — ${count} upcoming topics`;
 }
 
 function sectorSpotlight(tier: number) {
@@ -317,6 +315,9 @@ export function KnowledgeMapClient() {
   const masteredCount = KNOWLEDGE_GRAPH.filter(
     (n) => statusMap.get(n.id) === "mastered",
   ).length;
+  const activeMasteredCount = activeGraphNodes.filter(
+    (n) => statusMap.get(n.id) === "mastered",
+  ).length;
   const readyCount = KNOWLEDGE_GRAPH.filter((n) => {
     const st = statusMap.get(n.id);
     return st === "available" || st === "learning";
@@ -449,10 +450,10 @@ export function KnowledgeMapClient() {
       {mode === "tree" ? (
         <div className="mt-3">
           <p className="font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--muted)]">
-            Why Calculus Needs This
+            {selected.tier >= 4 && selected.calculusBridge ? "Calculus Connection" : "Core Idea"}
           </p>
           <p className="mt-1 text-sm leading-relaxed text-[var(--ink)]">
-            <MathText text={selected.calculusBridge ?? selected.idea} />
+            <MathText text={selected.tier >= 4 && selected.calculusBridge ? selected.calculusBridge : selected.idea} />
           </p>
         </div>
       ) : (
@@ -533,11 +534,10 @@ export function KnowledgeMapClient() {
         {selectedSentinelCluster && selectedTierSentinel ? (
           <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--ochre)_35%,var(--hairline))] bg-[var(--surface-2)] px-2.5 py-2">
             <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--ochre)]">
-              {selectedTierSentinel.status === "cleared" ? (
-                <Award className="h-3 w-3 text-[var(--ok)]" aria-hidden />
-              ) : (
-                <Swords className="h-3 w-3" aria-hidden />
-              )}
+              <Award
+                className={selectedTierSentinel.status === "cleared" ? "h-3 w-3 text-[var(--ok)]" : "h-3 w-3"}
+                aria-hidden
+              />
               <span>{selectedSentinelCluster.shortTitle}</span>
             </span>
             {selectedTierSentinel.status === "ready" ? (
@@ -545,10 +545,10 @@ export function KnowledgeMapClient() {
                 href={selectedTierSentinel.href}
                 className="font-mono text-[10px] font-semibold text-[var(--accent-text)] hover:underline"
               >
-                Challenge +{SENTINEL_CREST_XP} XP →
+                Take Exam +{SENTINEL_CREST_XP} XP →
               </Link>
             ) : selectedTierSentinel.status === "cleared" ? (
-              <span className="font-mono text-[10px] text-[var(--ok)]">Crest Sealed</span>
+              <span className="font-mono text-[10px] text-[var(--ok)]">Exam Passed</span>
             ) : (
               <span className="font-mono text-[10px] text-[var(--muted)]">
                 {selectedTierSentinel.pct}% / 80%
@@ -597,7 +597,7 @@ export function KnowledgeMapClient() {
           >
             <span>Open Concept Lab →</span>
             <span className="tabular font-mono text-[11px] text-[var(--muted)]">
-              {selectedLabProgress.completed}/{selectedLabProgress.total} Missions
+              {selectedLabProgress.completed}/{selectedLabProgress.total} Checks
             </span>
           </Link>
         ) : null}
@@ -672,7 +672,7 @@ export function KnowledgeMapClient() {
           href={`/notebook?node=${selected.id}`}
           className="flex min-h-11 w-full items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--accent)]"
         >
-          Open in Codex
+          Open in Notes
         </Link>
 
         {mode === "sheet" || (mode === "float" && selectedStatus === "locked") ? (
@@ -771,7 +771,7 @@ export function KnowledgeMapClient() {
 
   const activeSlips = activeMistakeSlips(state);
   const profile = computeOperativeProfile(state, now || Date.now());
-  const axisNames = ["FLUENCY", "SPEED", "FIRe", "RIGOR", "DEPTH"] as const;
+
   const repairMission = activeSlips[0] ? getNode(activeSlips[0].nodeId) : null;
   const readyMission = frontier[0];
   const slipIds = new Set(activeSlips.map((slip) => slip.nodeId));
@@ -811,15 +811,7 @@ export function KnowledgeMapClient() {
       return next;
     });
   };
-  const toggleSpineTier = (tier: SpineTier) => {
-    if (tierFilter === tier) {
-      setTierFilter("all");
-      resetAtlas();
-      return;
-    }
-    setTierFilter(tier);
-    isolateTier(tier);
-  };
+
 
   const corridorId = hoveredId ?? (inspectorOpen ? selectedId : null);
   const corridor = useMemo(
@@ -896,9 +888,11 @@ export function KnowledgeMapClient() {
           </div>
         ) : null}
         <div className="border-b border-[var(--hairline)] py-4">
-          <p className="font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--muted)]">Why Calculus Needs This</p>
+          <p className="font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--muted)]">
+            {selected.tier >= 4 && selected.calculusBridge ? "Calculus Connection" : "Core Idea"}
+          </p>
           <p className="mt-2 text-sm leading-relaxed text-[var(--ink)]">
-            <MathText text={selected.calculusBridge ?? selected.idea} />
+            <MathText text={selected.tier >= 4 && selected.calculusBridge ? selected.calculusBridge : selected.idea} />
           </p>
         </div>
         <div className="border-b border-[var(--hairline)] py-4">
@@ -963,8 +957,8 @@ export function KnowledgeMapClient() {
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--ochre)_38%,var(--hairline))] bg-[var(--surface-2)] px-3 py-2.5">
               <div className="min-w-0">
                 <p className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--ochre)]">
-                  <Swords className="h-3 w-3 shrink-0" aria-hidden />
-                  <span>Tier {selectedSentinelCluster.roman} Sentinel Boss Node</span>
+                  <Award className="h-3 w-3 shrink-0" aria-hidden />
+                  <span>Unit {selectedSentinelCluster.roman} Mastery Exam Topic</span>
                 </p>
                 <p className="mt-0.5 text-xs text-[var(--muted)]">{selectedSentinelCluster.shortTitle}</p>
               </div>
@@ -973,10 +967,10 @@ export function KnowledgeMapClient() {
                   href={selectedTierSentinel.href}
                   className="inline-flex min-h-8 shrink-0 items-center rounded-[var(--radius)] bg-[var(--accent)] px-2.5 font-mono text-[10px] font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
                 >
-                  Challenge →
+                  Take Exam →
                 </Link>
               ) : selectedTierSentinel.status === "cleared" ? (
-                <span className="font-mono text-[10px] font-semibold text-[var(--ok)]">Crest Sealed ✓</span>
+                <span className="font-mono text-[10px] font-semibold text-[var(--ok)]">Exam Passed ✓</span>
               ) : (
                 <span className="tabular font-mono text-[10px] text-[var(--muted)]">
                   {selectedTierSentinel.pct}% / 80%
@@ -998,7 +992,7 @@ export function KnowledgeMapClient() {
             >
               <span>Open Concept Lab →</span>
               <span className="tabular font-mono text-[11px] text-[var(--muted)]">
-                {selectedLabProgress.completed}/{selectedLabProgress.total} Missions
+                {selectedLabProgress.completed}/{selectedLabProgress.total} Checks
               </span>
             </Link>
           ) : null}
@@ -1071,7 +1065,7 @@ export function KnowledgeMapClient() {
               href={`/notebook?node=${selected.id}`}
               className="flex min-h-11 flex-1 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] px-3 py-2 text-sm font-medium text-[var(--ink)] outline-none hover:bg-[var(--surface-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
             >
-              Open in Codex
+              Open in Notes
             </Link>
             <span className="shrink-0 font-mono text-xs text-[var(--muted)]">
               § {roman}.{tierIndex}
@@ -1153,12 +1147,19 @@ export function KnowledgeMapClient() {
             }}
             className="h-9 shrink-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 font-mono text-[11px] text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
           >
-            <option value="all">{spineFocus ? "All Spine (I–IX)" : "All Tiers"}</option>
-            {activeTiers.map((tier) => (
-              <option key={tier} value={String(tier)}>
-                {tier === 10 ? "Bonus" : `Tier ${REGION_ROMAN[tier - 1] ?? tier}`}
-              </option>
-            ))}
+            <option value="all">{spineFocus ? "All Units (I–IX)" : "All Units"}</option>
+            {activeTiers.map((tier) => {
+              const row = masterySpine.tiers.find((t) => t.tier === tier);
+              const label =
+                tier === 10
+                  ? "Unit X · Linear Algebra"
+                  : `Unit ${REGION_ROMAN[tier - 1] ?? tier} · ${row?.shortLabel ?? ""} (${row?.mastered ?? 0}/${row?.total ?? 0})`;
+              return (
+                <option key={tier} value={String(tier)}>
+                  {label}
+                </option>
+              );
+            })}
           </select>
           <select
             aria-label="Status filter"
@@ -1167,21 +1168,27 @@ export function KnowledgeMapClient() {
             className="h-9 shrink-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 font-mono text-[11px] text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
           >
             <option value="all">All ({KNOWLEDGE_GRAPH.length})</option>
-            <option value="ready">Frontier ({readyCount})</option>
+            <option value="ready">Ready ({readyCount})</option>
             <option value="mastered">Mastered ({masteredCount})</option>
-            <option value="due">Repair ({dueSet.size})</option>
+            <option value="due">Due ({dueSet.size})</option>
             <option value="has-lab">Has Lab ({labBackedCount})</option>
             <option value="has-transfer">Transfer Hubs ({transferBackedCount})</option>
-            <option value="has-bridge">Calc 1 Bridges ({bridgeCatalogCount})</option>
+            <option value="has-bridge">Calc I Bridges ({bridgeCatalogCount})</option>
           </select>
         </div>
 
         <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
+          <span
+            data-testid="map-mastery-count"
+            className="tabular hidden font-mono text-[11px] text-[var(--muted)] lg:inline"
+          >
+            {activeMasteredCount}/{activeGraphNodes.length} Mastered
+          </span>
           <button
             type="button"
             role="switch"
             aria-checked={spineFocus}
-            aria-label="Focus Foundations to Calculus 1 Spine"
+            aria-label="Focus Foundations to Calculus I Units"
             data-testid="map-spine-focus-toggle"
             onClick={toggleSpineFocus}
             className={
@@ -1190,7 +1197,7 @@ export function KnowledgeMapClient() {
                 : "inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 font-mono text-[10px] uppercase tracking-[0.06em] text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
             }
           >
-            Spine I–IX
+            Units I–IX
             <span
               aria-hidden
               className={
@@ -1209,7 +1216,7 @@ export function KnowledgeMapClient() {
             onClick={() => setPeekFullSyllabus((value) => !value)}
             className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 font-mono text-[10px] uppercase tracking-[0.06em] text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
           >
-            Peek Full Syllabus
+            Full Syllabus
             <span
               aria-hidden
               className={
@@ -1225,68 +1232,8 @@ export function KnowledgeMapClient() {
             href={`/session/${frontierTargetId}`}
             className="inline-flex h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-[var(--radius)] bg-[var(--accent)] px-3.5 text-xs font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
           >
-            Continue Frontier →
+            Continue →
           </Link>
-        </div>
-      </div>
-      <div
-        role="region"
-        aria-label="Foundations to Calculus 1 Mastery Spine"
-        data-testid="map-mastery-spine"
-        className="flex w-full max-w-full min-w-0 items-center justify-between gap-3 overflow-x-auto border-b border-[var(--hairline)] bg-[var(--surface-2)] px-4 py-1.5"
-      >
-        <div className="flex shrink-0 items-center gap-2 font-mono text-[10px] uppercase tracking-[0.12em]">
-          <span className="font-semibold text-[var(--ink)]">Foundations → Calc 1 Spine</span>
-          <span className="tabular text-[var(--accent-text)]">
-            {masterySpine.masteredNodes}/{masterySpine.totalNodes} ({masterySpine.pct}%)
-          </span>
-          <span className="hidden text-[var(--muted)] sm:inline" aria-hidden>
-            ·
-          </span>
-          <span className="tabular hidden text-[var(--muted)] sm:inline">
-            {masterySpine.completedTiers}/{masterySpine.totalTiers} Tiers
-          </span>
-        </div>
-        <div className="flex shrink-0 items-center gap-1" role="group" aria-label="Focus spine tier">
-          {masterySpine.tiers.map((row) => {
-            const focused = tierFilter === row.tier;
-            const toneClass = focused
-              ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]"
-              : row.state === "complete"
-                ? "border-[var(--ok)]/45 bg-[var(--surface)] text-[var(--ok)] hover:border-[var(--ok)]"
-                : row.state === "active"
-                  ? "border-[var(--accent)]/40 bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--accent)]"
-                  : "border-[var(--hairline)] bg-[var(--surface)] text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--ink)]";
-            return (
-              <button
-                key={row.tier}
-                type="button"
-                aria-pressed={focused}
-                aria-label={`Focus Tier ${row.roman} ${row.shortLabel}, ${row.mastered} of ${row.total} mastered`}
-                data-testid={`map-spine-tier-${row.tier}`}
-                title={`${row.title} · ${row.mastered}/${row.total} mastered (${row.pct}%)`}
-                onClick={() => toggleSpineTier(row.tier)}
-                className={`tabular inline-flex h-7 shrink-0 items-center gap-1 rounded-[6px] border px-2 font-mono text-[10px] font-medium outline-none transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${toneClass}`}
-              >
-                <span>{row.roman}</span>
-                <span className={focused ? "opacity-90" : "opacity-75"}>
-                  {row.mastered}/{row.total}
-                </span>
-              </button>
-            );
-          })}
-          {tierFilter !== "all" ? (
-            <button
-              type="button"
-              onClick={() => {
-                setTierFilter("all");
-                resetAtlas();
-              }}
-              className="inline-flex h-7 shrink-0 items-center rounded-[6px] border border-[var(--hairline)] bg-[var(--surface)] px-2 font-mono text-[10px] text-[var(--muted)] outline-none hover:border-[var(--accent)] hover:text-[var(--ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-            >
-              All
-            </button>
-          ) : null}
         </div>
       </div>
       {nextHidden ? (
@@ -1350,43 +1297,24 @@ export function KnowledgeMapClient() {
               onClick={() => setHudHidden(false)}
               className="tabular relative z-40 mx-3 mt-3 inline-flex min-h-10 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:absolute lg:left-4 lg:top-4 lg:mx-0 lg:mt-0"
             >
-              LVL {profile.level} · {profile.masteredCount}/{KNOWLEDGE_GRAPH.length} · Frontier {frontier.length} · Due {dueSet.size}
+              {profile.masteredCount}/{KNOWLEDGE_GRAPH.length} Mastered · {frontier.length} Ready · {dueSet.size} Due
             </button>
           ) : (
           <aside className="atlas-hud relative z-40 mx-3 mt-3 max-w-full rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[color-mix(in_srgb,var(--surface)_94%,transparent)] p-3.5 lg:absolute lg:left-4 lg:top-4 lg:mx-0 lg:mt-0 lg:max-h-[calc(100%-7.5rem)] lg:w-[260px] lg:overflow-y-auto">
             <p className="flex items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--accent)]">
-              <span>OPERATIVE // LVL {profile.level}</span>
+              <span>COURSE OVERVIEW</span>
               <button
                 type="button"
                 onClick={() => setHudHidden(true)}
                 className="inline-flex min-h-8 items-center border border-[var(--hairline)] px-2 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
               >
-                Hide HUD
+                Hide
               </button>
             </p>
             <p className="mt-1 font-mono text-xs tabular-nums text-[var(--ink)]">
-              {profile.masteredCount} / {KNOWLEDGE_GRAPH.length} CONCEPTS CHARTED
+              {profile.masteredCount} / {KNOWLEDGE_GRAPH.length} TOPICS MASTERED
             </p>
-            <div className="mt-3">
-              <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
-                <span>XP PROGRESS</span>
-                <span className="tabular-nums text-[var(--ink)]">
-                  {profile.xpIntoLevel} / {profile.xpForNextLevel}
-                </span>
-              </div>
-              <div className="mt-1.5 h-1.5 w-full overflow-hidden border border-[var(--hairline)] bg-[var(--bg)]">
-                <div className="h-full bg-[var(--accent)]" style={{ width: `${profile.levelProgressPct}%` }} />
-              </div>
-            </div>
-            <p className="mt-3 border-y border-[var(--hairline)] py-2 font-mono text-[10px] uppercase leading-relaxed tracking-[0.08em] text-[var(--muted)]">
-              {profile.attributes.map((attribute, index) => (
-                <span key={attribute.id}>
-                  {index > 0 ? " · " : null}
-                  {axisNames[index] ?? attribute.label} <span className="text-[var(--ink)]">{attribute.value}</span>
-                </span>
-              ))}
-            </p>
-            <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">ACTIVE MISSIONS</p>
+            <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">STUDY QUEUE</p>
             <ul className="mt-1 divide-y divide-[var(--hairline)]">
               <li className="flex items-center justify-between gap-2 py-1.5 text-xs">
                 <span className="min-w-0 truncate text-[var(--ink)]">

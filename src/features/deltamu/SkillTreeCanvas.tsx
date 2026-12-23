@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Award, CheckCircle2, ChevronDown, ChevronRight, Lock, RefreshCw, Sparkles, Swords } from "lucide-react";
+import { Award, CheckCircle2, ChevronDown, ChevronRight, Lock, RefreshCw, Sparkles } from "lucide-react";
 import { SECTOR_NAME } from "./UniverseAtlas";
 import { hasConceptLab } from "./conceptLabMath";
 import { hasCalculusBridgeForNode, hasTransferCatalogForNode } from "./transferRegistry";
@@ -300,54 +300,10 @@ export function SkillTreeCanvas({
     () => shownTiers.find((tier) => !isTierMastered(tier)) ?? shownTiers[0],
     [isTierMastered, shownTiers],
   );
-  const totalMastered = useMemo(
-    () => nodes.filter((node) => statusMap.get(node.id) === "mastered").length,
-    [nodes, statusMap],
-  );
+  void onTogglePath;
 
   return (
     <div role="region" aria-label="Skill tree" className="relative flex min-h-[420px] min-w-0 flex-col bg-[var(--bg)] lg:h-full lg:min-h-0">
-      <div className="sticky top-0 z-40 flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-[var(--hairline)] bg-[var(--surface)] px-3 py-2 sm:px-5">
-        <div className="flex min-w-0 items-center gap-2 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
-          <span className="truncate text-[var(--accent-text)]">
-            {activeFrontierTier
-              ? `Active Frontier · Tier ${ROMAN[activeFrontierTier]}`
-              : "Full Skill Tree"}
-          </span>
-          <span aria-hidden="true">·</span>
-          <span className="tabular shrink-0 text-[var(--ink)]">
-            {totalMastered}/{nodes.length} Mastered
-          </span>
-        </div>
-        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            aria-pressed={pathOn}
-            onClick={onTogglePath}
-            className={
-              pathOn
-                ? "inline-flex min-h-8 items-center rounded-[var(--radius)] border border-[var(--ok)] bg-[var(--surface-2)] px-2.5 text-xs font-semibold text-[var(--ok)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-                : "inline-flex min-h-8 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-            }
-          >
-            Highlight 0 → Calculus I Path
-          </button>
-          <button
-            type="button"
-            onClick={() => setCollapsedTiers(new Set())}
-            className="inline-flex min-h-8 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-          >
-            Expand All
-          </button>
-          <button
-            type="button"
-            onClick={() => setCollapsedTiers(new Set(shownTiers))}
-            className="inline-flex min-h-8 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-          >
-            Collapse All
-          </button>
-        </div>
-      </div>
 
       <div data-testid="skill-tree-scroll" className="relative max-h-[72dvh] min-h-[340px] min-w-0 flex-1 overflow-y-auto overflow-x-hidden lg:max-h-none lg:min-h-0">
         {leadingMasteredCollapsed.length > 0 ? (
@@ -426,11 +382,11 @@ export function SkillTreeCanvas({
                         return (
                           <Link
                             href={sentinel.href}
-                            aria-label={`Tier ${tier} Sentinel Cleared — rematch`}
+                            aria-label={`Unit ${tier} Mastery Exam Passed — retake`}
                             className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border border-[var(--ok)]/40 bg-[var(--surface-2)] px-2 py-0.5 font-mono text-[10px] font-medium text-[var(--ok)]"
                           >
                             <Award className="h-3 w-3" aria-hidden />
-                            <span>Cleared</span>
+                            <span>Exam ✓</span>
                           </Link>
                         );
                       }
@@ -438,11 +394,11 @@ export function SkillTreeCanvas({
                         return (
                           <Link
                             href={sentinel.href}
-                            aria-label={`Challenge Tier ${tier} Sentinel Boss`}
+                            aria-label={`Take Unit ${tier} Mastery Exam`}
                             className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border border-[var(--ochre)]/50 bg-[color-mix(in_srgb,var(--ochre)_12%,var(--surface))] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--ochre)]"
                           >
-                            <Swords className="h-3 w-3" aria-hidden />
-                            <span>Sentinel</span>
+                            <Award className="h-3 w-3" aria-hidden />
+                            <span>Unit Exam</span>
                           </Link>
                         );
                       }
@@ -496,9 +452,9 @@ export function SkillTreeCanvas({
                                 {node.title}
                                 {sentinelNodeIds?.has(node.id) ? (
                                   <span
-                                    title="Tier Sentinel Boss Cluster"
+                                    title="Unit Mastery Exam Topic"
                                     className="ml-1.5 inline-block font-mono text-[10px] text-[var(--ochre)]"
-                                    aria-label="Sentinel boss topic"
+                                    aria-label="Unit mastery exam topic"
                                   >
                                     ◆
                                   </span>
@@ -745,11 +701,11 @@ export function SkillTreeCanvas({
                     return (
                       <Link
                         href={sentinel.href}
-                        aria-label={`Tier ${tier} Sentinel Cleared — rematch`}
+                        aria-label={`Unit ${tier} Mastery Exam Passed — retake`}
                         className="pointer-events-auto inline-flex min-h-7 shrink-0 items-center gap-1.5 rounded-full border border-[color-mix(in_srgb,var(--ok)_42%,var(--hairline))] bg-[var(--surface)] px-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-[var(--ok)] outline-none transition-colors hover:border-[var(--ok)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                       >
                         <Award className="h-3 w-3 shrink-0" aria-hidden />
-                        <span>Sentinel Cleared</span>
+                        <span>Exam Passed</span>
                       </Link>
                     );
                   }
@@ -757,11 +713,11 @@ export function SkillTreeCanvas({
                     return (
                       <Link
                         href={sentinel.href}
-                        aria-label={`Challenge Tier ${tier} Sentinel Boss`}
+                        aria-label={`Take Unit ${tier} Mastery Exam`}
                         className="pointer-events-auto inline-flex min-h-7 shrink-0 items-center gap-1.5 rounded-full border border-[color-mix(in_srgb,var(--ochre)_55%,var(--hairline))] bg-[color-mix(in_srgb,var(--ochre)_14%,var(--surface))] px-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-[var(--ochre)] outline-none transition-colors hover:border-[var(--ochre)] hover:bg-[color-mix(in_srgb,var(--ochre)_22%,var(--surface))] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                       >
-                        <Swords className="h-3 w-3 shrink-0" aria-hidden />
-                        <span>Challenge Sentinel · +{SENTINEL_CREST_XP} XP</span>
+                        <Award className="h-3 w-3 shrink-0" aria-hidden />
+                        <span>Unit Exam · +{SENTINEL_CREST_XP} XP</span>
                       </Link>
                     );
                   }
@@ -854,7 +810,7 @@ export function SkillTreeCanvas({
                   </span>
                   {isSentinelNode ? (
                     <span
-                      title="Tier Sentinel Boss Cluster"
+                      title="Unit Mastery Exam Topic"
                       className={faded ? "shrink-0 font-mono text-[9px] text-[var(--muted)]" : "shrink-0 font-mono text-[9px] text-[var(--ochre)]"}
                       aria-hidden
                     >
@@ -904,7 +860,7 @@ export function SkillTreeCanvas({
       {sealedGates.length > 0 ? (
         <div
           role="region"
-          aria-label="Sealed tiers"
+          aria-label="Upcoming units"
           className="grid gap-2 border-t border-[var(--hairline)] bg-[var(--surface)] p-3 sm:grid-cols-2 xl:grid-cols-3"
         >
           {sealedGates.map((gate) => (
@@ -957,7 +913,7 @@ export function SkillTreeCanvas({
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="font-mono text-[10px] text-[var(--ochre)]" aria-hidden>◆</span>
-          <span>Sentinel Cluster</span>
+          <span>Unit Exam Topic</span>
         </span>
       </div>
     </div>

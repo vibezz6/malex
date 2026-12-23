@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowRight, CheckCircle2, Lightbulb, RotateCcw, Sparkles } from "lucide-react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { ArrowRight, CheckCircle2, Lightbulb, RotateCcw } from "lucide-react";
 import { MathText } from "@/features/stem/desk/StemMath";
 import { useOptionalDeltaMuContext } from "./DeltaMuContext";
 import {
@@ -17,6 +17,22 @@ import { playMasteryArpeggio } from "./soundEngine";
 import { readLocalDeltaMuState, writeLocalDeltaMuState } from "./storage";
 
 export type { LabMission };
+
+const ConceptLabCompactContext = createContext(false);
+
+export function ConceptLabCompactProvider({
+  value = true,
+  children,
+}: {
+  value?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <ConceptLabCompactContext.Provider value={value}>
+      {children}
+    </ConceptLabCompactContext.Provider>
+  );
+}
 
 interface ConceptLabShellProps<P = unknown> {
   title: string;
@@ -69,12 +85,12 @@ export function ConceptLabShell<P = unknown>({
   missionNodeId,
   onMissionComplete,
 }: ConceptLabShellProps<P>) {
+  const compact = useContext(ConceptLabCompactContext);
   const deltaMuCtx = useOptionalDeltaMuContext();
-  const hasMissions = Boolean(missions && missions.length > 0 && params !== undefined);
+  const hasMissions = Boolean(!compact && missions && missions.length > 0 && params !== undefined);
   const [activeMissionIdx, setActiveMissionIdx] = useState(0);
   const [showMissionHint, setShowMissionHint] = useState(false);
   const [completedIds, setCompletedIds] = useState<string[]>([]);
-  const [justAwardedId, setJustAwardedId] = useState<string | null>(null);
   const lastWinKeyRef = useRef<string | null>(null);
 
   const activeMission = hasMissions
@@ -134,7 +150,7 @@ export function ConceptLabShell<P = unknown>({
       } else {
         writeLocalDeltaMuState(banked.state);
       }
-      setJustAwardedId(activeMission.id);
+      // Recorded quietly without arcade XP banners
     }
 
     playMasteryArpeggio();
@@ -152,7 +168,7 @@ export function ConceptLabShell<P = unknown>({
     if (!missions || idx < 0 || idx >= missions.length) return;
     setActiveMissionIdx(idx);
     setShowMissionHint(false);
-    setJustAwardedId(null);
+
     lastWinKeyRef.current = null;
     const chosen = missions[idx];
     if (chosen && onApplyParams) {
@@ -173,7 +189,7 @@ export function ConceptLabShell<P = unknown>({
         <div className="flex min-w-0 items-center justify-between gap-2">
           <div className="min-w-0">
             <p className="min-w-0 font-mono text-[10px] uppercase leading-snug tracking-[0.14em] text-[var(--muted)]">
-              <span>Interactive Lab · </span>
+              <span>{compact ? "Visual Explorer · " : "Interactive Lab · "}</span>
               <span className="atelier-serif text-sm font-normal normal-case tracking-tight text-[var(--ink)]">
                 {title}
               </span>
@@ -197,19 +213,18 @@ export function ConceptLabShell<P = unknown>({
       {activeMission && missions ? (
         <div
           role="region"
-          aria-label="Playable lab mission"
+          aria-label="Guided visual checks"
           className={[
             "mt-3.5 min-w-0 max-w-full rounded-[var(--radius)] border p-3.5 transition-colors",
             isCompleted
               ? "border-[color-mix(in_srgb,var(--ok)_40%,var(--hairline))] bg-[color-mix(in_srgb,var(--ok)_6%,var(--surface-2))]"
-              : "border-[color-mix(in_srgb,var(--accent)_30%,var(--hairline))] bg-[var(--surface-2)]",
+              : "border-[var(--hairline)] bg-[var(--surface-2)]",
           ].join(" ")}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--accent-text)]">
-                <Sparkles className="h-3 w-3 shrink-0" aria-hidden />
-                <span>30s Mission</span>
+              <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
+                Guided Checks
               </span>
               {missions.map((m, idx) => {
                 const solved = completedIds.includes(m.id);
@@ -231,7 +246,7 @@ export function ConceptLabShell<P = unknown>({
                       <CheckCircle2 className="h-3 w-3 text-[var(--ok)]" aria-hidden />
                     ) : null}
                     <span>
-                      M{m.difficulty} · {MISSION_DIFFICULTY_LABEL[m.difficulty]}
+                      {m.difficulty} · {MISSION_DIFFICULTY_LABEL[m.difficulty]}
                     </span>
                   </button>
                 );
@@ -240,17 +255,15 @@ export function ConceptLabShell<P = unknown>({
 
             <span
               className={[
-                "tabular inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold",
+                "tabular inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium",
                 isCompleted
                   ? "border-[color-mix(in_srgb,var(--ok)_35%,var(--hairline))] bg-[var(--surface)] text-[var(--ok)]"
                   : "border-[var(--hairline)] bg-[var(--surface)] text-[var(--muted)]",
               ].join(" ")}
             >
               {isCompleted
-                ? justAwardedId === activeMission.id
-                  ? `+${activeMission.xpBonus} Intuition XP banked`
-                  : `Solved · +${activeMission.xpBonus} Intuition XP`
-                : `+${activeMission.xpBonus} Intuition XP`}
+                ? "Completed"
+                : `Check ${activeMission.difficulty} of ${missions.length}`}
             </span>
           </div>
 
@@ -279,7 +292,7 @@ export function ConceptLabShell<P = unknown>({
                 }}
                 className="inline-flex min-h-8 items-center gap-1 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)]"
               >
-                <span>Load mission start</span>
+                <span>Reset check</span>
               </button>
             ) : null}
           </div>
@@ -293,11 +306,11 @@ export function ConceptLabShell<P = unknown>({
           {isCompleted ? (
             <div
               role="status"
-              aria-label="Mission insight bridge"
+              aria-label="Visual check takeaway"
               className="mt-2.5 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--ok)_35%,var(--hairline))] bg-[var(--surface)] p-3"
             >
               <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--ok)]">
-                Insight Bridge
+                Takeaway
               </p>
               <p className="mt-1 text-xs leading-relaxed text-[var(--ink)]">
                 <MathText text={activeMission.insightBridge} />
@@ -308,7 +321,7 @@ export function ConceptLabShell<P = unknown>({
                   onClick={() => selectMission(nextMissionIdx)}
                   className="mt-2.5 inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius)] bg-[var(--accent)] px-3 text-xs font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)]"
                 >
-                  <span>Next Mission</span>
+                  <span>Next check</span>
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden />
                 </button>
               ) : null}

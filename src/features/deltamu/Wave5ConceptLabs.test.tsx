@@ -75,11 +75,11 @@ describe("ConceptLab Wave 5 integration (all 23 interactive labs)", () => {
       expect(container.querySelector(".katex-error"), `${nodeId} had .katex-error`).toBeNull();
       expect(container.textContent ?? "", `${nodeId} leaked raw $`).not.toContain("$");
       expect(
-        screen.getByRole("region", { name: "Playable lab mission" }),
-        `${nodeId} missing Playable lab mission bar`,
+        screen.getByRole("region", { name: "Guided visual checks" }),
+        `${nodeId} missing Guided visual checks bar`,
       ).toBeTruthy();
-      expect(screen.getByText("30s Mission")).toBeTruthy();
-      expect(screen.queryByRole("status", { name: "Mission insight bridge" }), `${nodeId} auto-won on initial render`).toBeNull();
+      expect(screen.getByText("Guided Checks")).toBeTruthy();
+      expect(screen.queryByRole("status", { name: "Visual check takeaway" }), `${nodeId} auto-won on initial render`).toBeNull();
       unmount();
     }
   }, 20_000);
@@ -90,7 +90,7 @@ describe("ConceptLab Wave 5 integration (all 23 interactive labs)", () => {
     fireEvent.click(binomBtn);
     expect(screen.getByText(/Binomial Distribution/)).toBeTruthy();
 
-    const loadStart = screen.getByRole("button", { name: "Load mission start" });
+    const loadStart = screen.getByRole("button", { name: "Reset check" });
     fireEvent.click(loadStart);
     expect(screen.getByText(/Bayes Probability Tree/)).toBeTruthy();
   });

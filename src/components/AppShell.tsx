@@ -151,7 +151,7 @@ function AppShellInner({
         <SearchViewProbe onView={setView} />
       </Suspense>
 
-      {/* Whisper-Clean Desktop Top Bar (no brand logo): Today · Map · Review · More ▾ | LVL · Search · Theme · Settings */}
+      {/* Calm Desktop Top Bar: Today · Map · Review · Progress · More ▾ | Search · Theme · Settings */}
       <header className="sticky top-0 z-30 hidden h-[var(--nav-h)] border-b border-[var(--hairline)] bg-[color-mix(in_srgb,var(--surface)_94%,transparent)] backdrop-blur-sm md:block">
         <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-4 px-6">
           <nav aria-label="Primary" className="flex items-center gap-6">
@@ -217,15 +217,6 @@ function AppShellInner({
           </nav>
 
           <div className="flex items-center justify-end gap-1.5">
-            <Link
-              href="/character"
-              className="mr-1 inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--surface-2)] px-3 font-mono text-[11px] uppercase tracking-[0.1em] text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)]"
-              title={`${profile.masteredCount} of ${profile.totalNodes} mastered`}
-            >
-              <span>LVL</span>
-              <span className="tabular font-semibold text-[var(--ink)]">{profile.level}</span>
-            </Link>
-
             <button
               type="button"
               onClick={() => setCommandOpen(true)}
@@ -258,14 +249,13 @@ function AppShellInner({
         </div>
       </header>
 
-      {/* Whisper-Clean Mobile Header (no brand logo) */}
+      {/* Calm Mobile Header */}
       <header className="flex h-12 items-center justify-between gap-2 border-b border-[var(--hairline)] bg-[color-mix(in_srgb,var(--surface)_95%,transparent)] px-3 backdrop-blur-sm md:hidden">
         <Link
-          href="/character"
-          className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--surface-2)] px-3 font-mono text-[11px] uppercase tracking-[0.1em] text-[var(--muted)]"
+          href="/today"
+          className="atelier-serif inline-flex h-9 items-center px-1 text-base font-medium tracking-tight text-[var(--ink)]"
         >
-          <span>LVL</span>
-          <span className="tabular font-semibold text-[var(--ink)]">{profile.level}</span>
+          Malex
         </Link>
         <div className="flex items-center gap-0.5">
           <button

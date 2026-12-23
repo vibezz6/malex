@@ -45,7 +45,7 @@ test.describe("viewports", () => {
       await assertNoOverflow(page);
 
       await page.goto("/notebook");
-      await expect(page.getByRole("heading", { name: /mathematical codex/i })).toBeVisible();
+      await expect(page.getByRole("heading", { name: /study notes/i })).toBeVisible();
       await assertNoOverflow(page);
 
       await page.goto("/review");

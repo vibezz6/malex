@@ -121,25 +121,23 @@ describe("Lab Missions & Concept Lab Discovery Loop", () => {
     render(<ConceptLabsGalleryClient />);
 
     await waitFor(() => {
-      expect(screen.getByTestId("labs-missions-total").textContent).toBe("2 / 126 Missions");
+      expect(screen.getByTestId("labs-missions-total").textContent).toBe("2 / 126 Checks");
     });
     expect(screen.getByTestId("lab-mission-badge-integers-negatives").textContent).toBe(
-      "2/3 Missions",
+      "2/3 Checks",
     );
     expect(screen.getByTestId("lab-mission-badge-fraction-meaning").textContent).toBe(
-      "0/3 Missions",
+      "0/3 Checks",
     );
   });
 
-  it("renders a calm frontier Lab Mission chip on TodayFeedClient pointing to an uncompleted lab", async () => {
+  it("keeps TodayFeedClient free of cluttered Lab Mission side chips", async () => {
     const base = createInitialState(1000);
     writeLocalDeltaMuState(base);
 
     render(<TodayFeedClient />);
 
-    const chip = await screen.findByTestId("today-lab-mission-chip");
-    expect(chip.getAttribute("href")).toBe("/labs?lab=place-value");
-    expect(chip.textContent).toContain("Lab Mission");
-    expect(chip.textContent).toContain("0/3 Missions");
+    await screen.findByTestId("today-calculus-eta");
+    expect(screen.queryByTestId("today-lab-mission-chip")).toBeNull();
   });
 });

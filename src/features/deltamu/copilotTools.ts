@@ -141,7 +141,7 @@ export function buildCopilotTools(activeNodeId: string) {
 
     proposeCodexPin: tool({
       description:
-        "Draft a concise, spoiler-free 1-sentence general rule or Aha! takeaway the learner can pin to their Mathematical Codex (+5 XP).",
+        "Draft a concise, spoiler-free 1-sentence general rule or Aha! takeaway the learner can save to their Study Notes.",
       inputSchema: z.object({
         note: z
           .string()

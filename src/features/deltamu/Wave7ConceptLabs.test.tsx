@@ -64,12 +64,12 @@ describe("ConceptLab Wave 7A integration (11 Final Labs -> 42 Labs / 100% Covera
       expect(container.querySelector(".katex-error"), `${nodeId} had .katex-error`).toBeNull();
       expect(container.textContent ?? "", `${nodeId} leaked raw $`).not.toContain("$");
       expect(
-        screen.getByRole("region", { name: "Playable lab mission" }),
-        `${nodeId} missing Playable lab mission bar`,
+        screen.getByRole("region", { name: "Guided visual checks" }),
+        `${nodeId} missing Guided visual checks bar`,
       ).toBeTruthy();
-      expect(screen.getByText("30s Mission")).toBeTruthy();
+      expect(screen.getByText("Guided Checks")).toBeTruthy();
       expect(
-        screen.queryByRole("status", { name: "Mission insight bridge" }),
+        screen.queryByRole("status", { name: "Visual check takeaway" }),
         `${nodeId} auto-won on initial render`,
       ).toBeNull();
       unmount();

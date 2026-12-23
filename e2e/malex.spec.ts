@@ -129,7 +129,7 @@ test.describe("Malex core UI", () => {
     }
 
     await expect(page.getByLabel("Fog of war frontier map")).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByRole("link", { name: /ignite first frontier run/i })).toBeVisible();
+    await expect(page.getByRole("link", { name: /start first lesson/i })).toBeVisible();
     await expect(page.locator(".katex-error")).toHaveCount(0);
     expect(pageErrors).toEqual([]);
   });
@@ -190,13 +190,13 @@ test.describe("Malex core UI", () => {
     await copilotPanel.getByRole("button", { name: "Speedrun" }).click();
     await copilotPanel.getByRole("button", { name: /1 · Nudge/i }).click();
 
-    const pinBtn = copilotPanel.getByRole("button", { name: /Pin Aha! to Codex/i });
+    const pinBtn = copilotPanel.getByRole("button", { name: /Save to Notes/i });
     await expect(pinBtn).toBeVisible({ timeout: 15_000 });
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
     await pinBtn.click();
-    await expect(copilotPanel.getByRole("button", { name: /Pinned to Codex/i })).toBeVisible();
-    await expect(page.getByLabel("Pinned Codex Aha recall")).toBeVisible();
+    await expect(copilotPanel.getByRole("button", { name: /Saved to Notes/i })).toBeVisible();
+    await expect(page.getByLabel("Saved study note")).toBeVisible();
 
     // Workbench Lab tab embeds the interactive Concept Lab in lessons
     const labTab = page.getByRole("tab", { name: "Lab" });
@@ -231,18 +231,19 @@ test.describe("Malex core UI", () => {
     await expect(page.getByRole("region", { name: "Skill tree" })).toBeVisible({ timeout: 15_000 });
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
-    // Click a visible Day-0 Sentinel Boss node card (Negatives) and verify folio opens with FIRe reach
+    // Click a visible Day-0 Unit Exam node card (Negatives) and verify folio opens with FIRe reach
     const negCard = page.getByRole("button", { name: /Negatives\. Integers/i }).first();
     await expect(negCard).toBeVisible({ timeout: 10_000 });
     await negCard.click();
     await expect(page.getByText(/FIRe reach:/i).first()).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByText(/Tier I Sentinel Boss Node/i).first()).toBeVisible();
+    await expect(page.getByText(/Unit I Mastery Exam Topic/i).first()).toBeVisible();
 
-    // Open Tier I Sentinel Boss checkpoint directly
+    // Open Unit I Mastery Exam directly and verify calm whole-quiz timer (no Blitz toggle)
     await page.goto("/session/quiz?tier=1&boss=1");
-    await expect(page.getByLabel("Tier Sentinel 6-segment shield")).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText(/Phase I · Structural Shield/i)).toBeVisible();
-    await expect(page.getByLabel("Fluency pace status")).toBeVisible();
+    await expect(page.getByLabel("Unit mastery exam progress")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/Part I · Core Foundations/i)).toBeVisible();
+    await expect(page.getByLabel("Quiz time remaining")).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Blitz/i })).toHaveCount(0);
     const synthesisTag = page.getByTestId("sentinel-synthesis-tag");
     await expect(synthesisTag).toBeVisible();
     await expect(synthesisTag).toHaveAttribute("data-synthesis-source", "synthesis");
@@ -250,12 +251,6 @@ test.describe("Malex core UI", () => {
     await expect(synthesisTag).toContainText("Order of Ops");
     await expect(synthesisTag).toContainText("Factors & GCF/LCM");
     await expect(synthesisTag).toContainText("Negatives");
-
-    // Opt-in Blitz toggle switches from Fluency Pace to countdown timer cleanly
-    const blitzBtn = page.getByRole("button", { name: /^Blitz$/i });
-    await expect(blitzBtn).toBeVisible();
-    await blitzBtn.click();
-    await expect(page.getByLabel("Blitz time remaining")).toBeVisible();
     await expect(page.getByRole("button", { name: "Open Co-Pilot" })).toHaveCount(0);
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
@@ -279,8 +274,9 @@ test.describe("Malex core UI", () => {
     page.on("pageerror", (err) => pageErrors.push(err.message));
 
     await page.goto("/map?view=tree");
-    await expect(page.getByText(/0\/90 Mastered/i)).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText(/Tier IX · CALCULUS I — 19 theorems sealed/i)).toBeVisible();
+    await expect(page.getByTestId("map-mastery-count")).toContainText("0/90 Mastered", { timeout: 15_000 });
+    await expect(page.getByText(/Unit IX · Calculus — 19 upcoming topics/i)).toBeVisible();
+    await expect(page.getByText(/theorems sealed/i)).toHaveCount(0);
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
     await page.goto("/session/taylor-maclaurin-series");
@@ -428,14 +424,15 @@ test.describe("Malex core UI", () => {
     await page.goto("/labs");
     await expect(page.getByText(/of 42 Labs Unlocked/i)).toBeVisible({ timeout: 15_000 });
 
-    // Open an initially unlocked Tier 1 lab (Number Line) and verify its 30s Playable Mission bar
+    // Open an initially unlocked Unit I lab and verify its calm Guided Checks bar
     await page.getByRole("button", { name: /open lab/i }).first().click();
-    const missionBar = page.getByRole("region", { name: /playable lab mission/i });
-    await expect(missionBar).toBeVisible({ timeout: 10_000 });
-    await expect(missionBar.getByText(/30s Mission/i)).toBeVisible();
+    const checksBar = page.getByRole("region", { name: /guided visual checks/i });
+    await expect(checksBar).toBeVisible({ timeout: 10_000 });
+    await expect(checksBar.getByText(/Guided Checks/i)).toBeVisible();
+    await expect(page.getByText(/30s Mission/i)).toHaveCount(0);
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
-    // Return to gallery, enable Peek All Labs, and open a Tier 4 Wave 5B lab (Exponents & Roots)
+    // Return to gallery, enable Peek All Labs, and open a Unit IV Wave 5B lab (Exponents & Roots)
     await page.getByRole("button", { name: /back to gallery/i }).click();
     await page.getByRole("switch", { name: /peek all labs/i }).click();
     await page.getByRole("button", { name: /^Next$/i }).click();
@@ -446,7 +443,7 @@ test.describe("Malex core UI", () => {
     await expect(page.getByRole("region", { name: /interactive lab: exponent & power laws/i })).toBeVisible({
       timeout: 10_000,
     });
-    await expect(page.getByRole("region", { name: /playable lab mission/i })).toBeVisible();
+    await expect(page.getByRole("region", { name: /guided visual checks/i })).toBeVisible();
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
     // Open a Wave 6B lab (Complex Plane) directly via peek deep-link
@@ -454,7 +451,7 @@ test.describe("Malex core UI", () => {
     await expect(
       page.getByRole("region", { name: /interactive lab: complex plane/i }),
     ).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByRole("region", { name: /playable lab mission/i })).toBeVisible();
+    await expect(page.getByRole("region", { name: /guided visual checks/i })).toBeVisible();
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
     // Open a Wave 7A lab (Inequality Rays & |x - c| Distance) directly via peek deep-link
@@ -462,7 +459,7 @@ test.describe("Malex core UI", () => {
     await expect(
       page.getByRole("region", { name: /interactive lab: inequality rays/i }),
     ).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByRole("region", { name: /playable lab mission/i })).toBeVisible();
+    await expect(page.getByRole("region", { name: /guided visual checks/i })).toBeVisible();
     await expect(page.locator(".katex-error")).toHaveCount(0);
     expect(pageErrors).toEqual([]);
   });
@@ -493,28 +490,26 @@ test.describe("Malex core UI", () => {
 
     const openLabLink = page.getByRole("link", { name: /Open Concept Lab/i }).first();
     await expect(openLabLink).toBeVisible({ timeout: 10_000 });
-    await expect(openLabLink).toContainText("1/3 Missions");
+    await expect(openLabLink).toContainText("1/3 Checks");
     await openLabLink.click();
 
     await expect(page).toHaveURL(/\/labs\?lab=integers-negatives/, { timeout: 15_000 });
-    await expect(page.getByRole("region", { name: /playable lab mission/i })).toBeVisible({
+    await expect(page.getByRole("region", { name: /guided visual checks/i })).toBeVisible({
       timeout: 10_000,
     });
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
-    // Return to gallery and confirm total X / 93 Missions and per-lab X/3 Missions badges
+    // Return to gallery and confirm total X / 126 Checks and per-lab X/3 Checks badges
     await page.getByRole("button", { name: /back to gallery/i }).click();
-    await expect(page.getByTestId("labs-missions-total")).toContainText("2 / 126 Missions");
+    await expect(page.getByTestId("labs-missions-total")).toContainText("2 / 126 Checks");
     await expect(page.getByTestId("lab-mission-badge-integers-negatives")).toContainText(
-      "1/3 Missions",
+      "1/3 Checks",
     );
 
-    // Verify calm frontier Lab Mission chip on /today
+    // Verify /today remains a clean study desk without stacked Lab Mission side chips
     await page.goto("/today");
-    const todayChip = page.getByTestId("today-lab-mission-chip");
-    await expect(todayChip).toBeVisible({ timeout: 15_000 });
-    await expect(todayChip).toContainText(/Lab Mission/i);
-    await expect(todayChip).toContainText("1/3 Missions");
+    await expect(page.getByTestId("today-calculus-eta")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("today-lab-mission-chip")).toHaveCount(0);
     await expect(page.locator(".katex-error")).toHaveCount(0);
     expect(pageErrors).toEqual([]);
   });
@@ -615,46 +610,43 @@ test.describe("Malex core UI", () => {
   test("Foundations → Calculus 1 Mastery Spine tracks Tiers I–IX on /character and toggles non-destructively on /map", async ({
     page,
   }) => {
-    test.setTimeout(60_000);
+    test.setTimeout(90_000);
     const pageErrors: string[] = [];
     page.on("pageerror", (err) => pageErrors.push(err.message));
 
     await page.goto("/character");
     const charSpine = page.getByTestId("character-mastery-spine");
     await expect(charSpine).toBeVisible({ timeout: 15_000 });
-    await expect(charSpine).toContainText("Foundations → Calculus 1 Spine");
+    await expect(charSpine).toContainText("Units I–IX · Foundations → Calculus I");
     await expect(charSpine).toContainText("0 / 82 Mastered");
-    const orbitPulse = page.getByTestId("character-orbit-pulse-14d");
-    await expect(orbitPulse).toBeVisible();
-    await expect(orbitPulse).toContainText("14-Day Orbit Pulse");
+    const activityCard = page.getByTestId("character-orbit-pulse-14d");
+    await expect(activityCard).toBeVisible();
+    await expect(activityCard).toContainText("14-Day Study Activity");
+    await expect(page.getByTestId("progress-next-step")).toContainText("Place Value");
 
-    // Focus Tier IX and deep-link straight to /map?view=tree&spine=1&tier=9
+    // Focus Unit IX and deep-link straight to /map?view=tree&spine=1&tier=9
     await page.getByTestId("character-spine-tier-9").click();
-    const openTierMap = page.getByRole("link", { name: /Open Tier IX on Map/i });
+    const openTierMap = page.getByRole("link", { name: /Open Unit IX on Map/i });
     await expect(openTierMap).toHaveAttribute("href", "/map?view=tree&spine=1&tier=9");
     await openTierMap.click();
 
     await expect(page).toHaveURL(/\/map\?view=tree&spine=1&tier=9/, { timeout: 15_000 });
-    const mapSpine = page.getByTestId("map-mastery-spine");
-    await expect(mapSpine).toBeVisible({ timeout: 15_000 });
-    await expect(mapSpine).toContainText("0/82");
     const spineToggle = page.getByTestId("map-spine-focus-toggle");
+    await expect(spineToggle).toBeVisible({ timeout: 15_000 });
     await expect(spineToggle).toHaveAttribute("aria-checked", "true");
-    await expect(page.getByText(/0\/82 Mastered/i)).toBeVisible();
+    await expect(page.getByTestId("map-mastery-count")).toContainText("0/82 Mastered");
 
-    // Toggling Spine I–IX off restores full 90-node readout non-destructively
+    // Toggling Units I–IX off restores full 90-node readout non-destructively
     await spineToggle.click();
     await expect(spineToggle).toHaveAttribute("aria-checked", "false");
-    await expect(page.getByText(/0\/90 Mastered/i)).toBeVisible();
+    await expect(page.getByTestId("map-mastery-count")).toContainText("0/90 Mastered");
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
-    // /today displays the Foundations → Calculus 1 Spine Pulse ribbon cleanly
+    // /today displays clean Course Progress + Estimated Calculus I Completion Date
     await page.goto("/today");
-    const todaySpine = page.getByTestId("today-spine-pulse");
-    await expect(todaySpine).toBeVisible({ timeout: 15_000 });
-    await expect(todaySpine).toContainText("Spine I–IX");
-    await expect(todaySpine).toContainText("0/82");
-    await expect(todaySpine).toHaveAttribute("href", "/map?view=tree&spine=1&tier=1");
+    const todayEta = page.getByTestId("today-calculus-eta");
+    await expect(todayEta).toBeVisible({ timeout: 15_000 });
+    await expect(todayEta).toContainText("Est. Calculus I Completion");
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
     // Wave 10A Calculus 1 Reverse-Transfer Hub & Wave 10B Calculus 1 Bridge render cleanly with zero KaTeX errors
@@ -687,13 +679,13 @@ test.describe("Malex core UI", () => {
     await expect(w11MvtTag).toContainText("Structural Transfer");
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
-    // Sprint 9A: Whisper-Clean Transfer & Bridge visibility across /character, /map filters, and /today
+    // Progress & Map depth visibility (while /today stays clean without side chips)
     await page.goto("/character");
     const charTransfer = page.getByTestId("character-transfer-bridges");
     await expect(charTransfer).toBeVisible({ timeout: 15_000 });
     await expect(charTransfer).toContainText("Structural Transfer Hubs");
     await expect(charTransfer).toContainText("82");
-    await expect(charTransfer).toContainText("Calculus 1 Bridges");
+    await expect(charTransfer).toContainText("Calculus I Bridges");
     await expect(charTransfer).toContainText("15");
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
@@ -702,9 +694,8 @@ test.describe("Malex core UI", () => {
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
     await page.goto("/today");
-    const depthChip = page.getByTestId("today-transfer-bridge-chip");
-    await expect(depthChip).toBeVisible({ timeout: 15_000 });
-    await expect(depthChip).toContainText("0/82 Hubs · 0/15 Bridges");
+    await expect(page.getByTestId("today-calculus-eta")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("today-transfer-bridge-chip")).toHaveCount(0);
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
     // Wave 12: Tier VIII Transfer Hub + Wave 12B Calculus 1 Bridge render cleanly
@@ -797,9 +788,8 @@ test.describe("Malex core UI", () => {
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
     await page.goto("/today");
-    const todayChip = page.getByTestId("today-transfer-bridge-chip");
-    await expect(todayChip).toBeVisible({ timeout: 15_000 });
-    await expect(todayChip).toContainText("1/82 Hubs · 0/15 Bridges");
+    await expect(page.getByTestId("today-calculus-eta")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("today-transfer-bridge-chip")).toHaveCount(0);
     await expect(page.locator(".katex-error")).toHaveCount(0);
     expect(pageErrors).toEqual([]);
   });

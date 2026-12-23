@@ -29,7 +29,9 @@ export function WorkedExampleCard({
 
   return (
     <div className="min-w-0 max-w-full rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface-2)]/70 p-4 sm:p-5">
-      <p className="text-xs font-medium text-[var(--muted)]">{kicker}</p>
+      <p className="text-xs font-medium text-[var(--muted)]">
+        <MathText text={kicker} />
+      </p>
       <p className="mt-1.5 min-w-0 max-w-full overflow-x-auto text-base font-medium text-[var(--ink)]">
         <MathText text={example.prompt} />
       </p>

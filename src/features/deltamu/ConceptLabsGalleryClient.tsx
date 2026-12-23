@@ -215,7 +215,7 @@ export function ConceptLabsGalleryClient() {
             data-testid="labs-missions-total"
             className="tabular rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-3.5 py-1.5 font-mono text-[11px] text-[var(--ink)] shadow-[var(--sheet-shadow)]"
           >
-            {totalMissions.completed} / {totalMissions.total} Missions
+            {totalMissions.completed} / {totalMissions.total} Checks
           </p>
           <p className="rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-3.5 py-1.5 font-mono text-[11px] text-[var(--ink)] shadow-[var(--sheet-shadow)]">
             {unlockedIds.size} of {LABS.length} Labs Unlocked
@@ -233,7 +233,7 @@ export function ConceptLabsGalleryClient() {
             [
               ["all", "All"],
               ["unlocked", "Unlocked"],
-              ["sealed", "Sealed"],
+              ["sealed", "Locked"],
             ] as const
           ).map(([key, label]) => (
             <button
@@ -311,7 +311,7 @@ export function ConceptLabsGalleryClient() {
                   <p className="min-w-0 truncate font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
                     <span>Tier {roman} · </span>
                     <span className={unlocked ? "text-[var(--ok)]" : ""}>
-                      {unlocked ? "Unlocked" : "Sealed"}
+                      {unlocked ? "Unlocked" : "Locked"}
                     </span>
                     <span className="sr-only"> · {lab.domainLabel}</span>
                   </p>
@@ -324,7 +324,7 @@ export function ConceptLabsGalleryClient() {
                           : "tabular rounded-full border border-[var(--hairline)] bg-[var(--surface-2)] px-2 py-0.5 font-mono text-[10px] text-[var(--muted)]"
                       }
                     >
-                      {labMissionProgress.completed}/{labMissionProgress.total} Missions
+                      {labMissionProgress.completed}/{labMissionProgress.total} Checks
                     </span>
                     <span
                       className={

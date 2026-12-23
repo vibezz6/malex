@@ -5,14 +5,13 @@ import Link from "next/link";
 import {
   ArrowLeft,
   ArrowRight,
+  Award,
   BookOpen,
   CheckCircle2,
   Flag,
   Lightbulb,
   PenTool,
-  Shield,
   Sparkles,
-  Swords,
   Timer,
   Volume2,
   VolumeX,
@@ -50,7 +49,6 @@ import { generateTransferOrBridgeProblem } from "./transferExam";
 import type { TransferTagInfo } from "./transferRegistry";
 import {
   awardSentinelCrest,
-  computeFluencyPace,
   getTierSentinel,
   pickSentinelBossQueue,
   SENTINEL_BOSS_SEGMENTS,
@@ -65,7 +63,7 @@ import {
   playMissSoft,
   setSoundMuted,
 } from "./soundEngine";
-import { formatQuizCountdown, quizCountdown, quizQuestionLimitMs } from "./quizClock";
+import { formatQuizCountdown, quizQuestionLimitMs, quizSessionLimitMs, wholeQuizCountdown } from "./quizClock";
 import { diagnoseMistake, generateFreshTwin } from "./mentor";
 import {
   decrementMistakeSlip,
@@ -257,7 +255,6 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
   const submitGestureFrameRef = useRef<number | null>(null);
   const [quizStartedAt, setQuizStartedAt] = useState(0);
   const [quizNowMs, setQuizNowMs] = useState(0);
-  const [blitzTimer, setBlitzTimer] = useState(false);
   const [bossCrestAwardedXp, setBossCrestAwardedXp] = useState(0);
   const [quizOutcomes, setQuizOutcomes] = useState<
     Array<{ nodeId: string; correct: boolean; responseMs: number; fluency: FluencyBand }>
@@ -438,20 +435,21 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
     }
   }, [clearSubmitGesture, phase, questionIndex, feedback]);
 
+  // Calm whole-quiz timer: starts once when entering a quiz/exam and never sudden-death fails mid-problem.
   useEffect(() => {
     if (!isQuiz || phase !== "drill") return;
     const started = Date.now();
     setQuizStartedAt(started);
     setQuizNowMs(started);
-  }, [isQuiz, mode, phase, questionIndex, tier]);
+  }, [isBoss, isQuiz, mode, phase, tier]);
 
   useEffect(() => {
-    if (!isQuiz || phase !== "drill" || feedback || quizStartedAt === 0) return;
+    if (!isQuiz || phase !== "drill" || quizStartedAt === 0) return;
     const id = window.setInterval(() => {
       setQuizNowMs(Date.now());
-    }, 250);
+    }, 500);
     return () => window.clearInterval(id);
-  }, [feedback, isQuiz, phase, quizStartedAt]);
+  }, [isQuiz, phase, quizStartedAt]);
 
   useEffect(() => {
     clearSubmitGesture();
@@ -688,28 +686,14 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
     [activeNodeId, bridgeSlug, commitState, consecutiveUnassistedMisses, copilotAssisted, feedback, flowCombo, guideCursor, isBoss, isInterleaved, isQuiz, isReview, isSlips, mode, pendingReclaim, problem, quizTier, sessionCorrect, sessionTotal, state, transfer],
   );
 
-  useEffect(() => {
-    if (!isQuiz || phase !== "drill" || feedback) return;
-    if (isBoss && !blitzTimer) return;
-    if (quizStartedAt === 0) return;
-    const countdown = quizCountdown({
-      startedAt: quizStartedAt,
-      limitMs: quizQuestionLimitMs(problem.targetSeconds),
-      now: quizNowMs,
-    });
-    if (!countdown.expired || attemptLock.current) return;
-    submitAnswer("", { timedOut: true });
-  }, [
-    blitzTimer,
-    feedback,
-    isBoss,
-    isQuiz,
-    phase,
-    problem.targetSeconds,
-    quizNowMs,
-    quizStartedAt,
-    submitAnswer,
-  ]);
+  const quizTotalLimitMs = useMemo(
+    () =>
+      quizSessionLimitMs(
+        quizNodes.map((id) => getNode(id)?.targetSeconds ?? 24),
+        { isUnitExam: isBoss },
+      ),
+    [isBoss, quizNodes],
+  );
 
   const handleNextProblem = useCallback(() => {
     clearSubmitGesture();
@@ -747,13 +731,9 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
     setFeedback(null);
     setShowHint(false);
     setTyped("");
-    if (isQuiz) {
-      const started = Date.now();
-      setQuizStartedAt(started);
-      setQuizNowMs(started);
-    }
+    // Whole-quiz clock runs continuously across the quiz rather than resetting per problem.
     setQuestionIndex((i) => i + 1);
-  }, [activeNodeId, clearSubmitGesture, goalReached, isQuiz, mode, seenInterludes, state.mastery]);
+  }, [activeNodeId, clearSubmitGesture, goalReached, mode, seenInterludes, state.mastery]);
 
   const handleContinueInterlude = useCallback(() => {
     clearSubmitGesture();
@@ -1160,6 +1140,9 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
           setQuizOutcomes([]);
           setFeedback(null);
           setTyped("");
+          const restarted = Date.now();
+          setQuizStartedAt(restarted);
+          setQuizNowMs(restarted);
         }}
       />
     );
@@ -1182,15 +1165,11 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
     sessionTotal + (feedback ? 0 : 1),
   );
 
-  const quizLimitMs = quizQuestionLimitMs(problem.targetSeconds);
-  const countdown = quizCountdown({
+  const wholeClock = wholeQuizCountdown({
     startedAt: quizStartedAt,
-    limitMs: quizLimitMs,
+    limitMs: quizTotalLimitMs,
     now: quizNowMs,
   });
-  const bossPace = isBoss
-    ? computeFluencyPace(Math.max(0, quizNowMs - quizStartedAt), problem.targetSeconds)
-    : null;
 
   const deltaLabel =
     feedback === null
@@ -1305,76 +1284,22 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
         <StudioHud
           progressPct={progressValue}
           segmentedKp={mode === "lesson"}
-          flowBadge={
-            !isQuiz && flowCombo.multiplier > 1 ? (
-              <span
-                aria-label={`Flow combo ${flowCombo.multiplier}x${flowCombo.shieldActive ? ", Flow Shield active" : ""}`}
-                className="malex-combo-glow tabular inline-flex shrink-0 items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--ochre)_45%,var(--hairline))] bg-[color-mix(in_srgb,var(--ochre)_12%,var(--surface))] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--ochre)]"
-              >
-                <span>×{flowCombo.multiplier}</span>
-                {flowCombo.shieldActive ? <Shield className="h-3 w-3" aria-hidden /> : null}
-              </span>
-            ) : undefined
-          }
           timerBadge={
-            isBoss ? (
-              <div className="flex shrink-0 items-center gap-1.5">
-                {blitzTimer ? (
-                  <span
-                    role="timer"
-                    aria-label="Blitz time remaining"
-                    className={
-                      countdown.urgent || countdown.expired
-                        ? "tabular inline-flex shrink-0 items-center gap-1 rounded-[var(--radius)] border border-[var(--warn)] bg-[var(--surface)] px-2 py-0.5 font-mono text-xs font-semibold text-[var(--warn)]"
-                        : "tabular inline-flex shrink-0 items-center gap-1 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-2 py-0.5 font-mono text-xs font-medium text-[var(--ink)]"
-                    }
-                  >
-                    <Timer className="h-3 w-3" aria-hidden />
-                    {formatQuizCountdown(countdown.remainingMs)}
-                  </span>
-                ) : (
-                  <span
-                    aria-label="Fluency pace status"
-                    className={
-                      bossPace?.band === "fluent"
-                        ? "tabular inline-flex shrink-0 items-center gap-1 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--ok)_35%,var(--hairline))] bg-[var(--surface)] px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--ok)]"
-                        : "tabular inline-flex shrink-0 items-center gap-1 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--muted)]"
-                    }
-                  >
-                    {bossPace?.label ?? "Fluent pace"}
-                  </span>
-                )}
-                <button
-                  type="button"
-                  aria-pressed={blitzTimer}
-                  onClick={() => {
-                    setBlitzTimer((on) => !on);
-                    const restarted = Date.now();
-                    setQuizStartedAt(restarted);
-                    setQuizNowMs(restarted);
-                  }}
-                  title="Toggle optional Blitz hard timer"
-                  className={
-                    blitzTimer
-                      ? "inline-flex min-h-7 shrink-0 items-center rounded-[var(--radius)] border border-[var(--ochre)] bg-[color-mix(in_srgb,var(--ochre)_12%,var(--surface))] px-2 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--ochre)]"
-                      : "inline-flex min-h-7 shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2 font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--ink)]"
-                  }
-                >
-                  {blitzTimer ? "Blitz On" : "Blitz"}
-                </button>
-              </div>
-            ) : isQuiz ? (
+            isQuiz ? (
               <span
                 role="timer"
-                aria-label="Time remaining"
+                aria-label="Quiz time remaining"
+                title={wholeClock.overtime ? "Over suggested quiz time — finish at your own pace" : "Whole-quiz suggested time remaining"}
                 className={
-                  countdown.urgent || countdown.expired
-                    ? "tabular inline-flex shrink-0 items-center gap-1 rounded-[var(--radius)] border border-[var(--warn)] bg-[var(--surface)] px-2 py-0.5 font-mono text-xs font-semibold text-[var(--warn)]"
-                    : "tabular inline-flex shrink-0 items-center gap-1 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-2 py-0.5 font-mono text-xs font-medium text-[var(--ink)]"
+                  wholeClock.overtime
+                    ? "tabular inline-flex shrink-0 items-center gap-1 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--ochre)_45%,var(--hairline))] bg-[var(--surface)] px-2 py-0.5 font-mono text-xs font-medium text-[var(--ochre)]"
+                    : wholeClock.urgent
+                      ? "tabular inline-flex shrink-0 items-center gap-1 rounded-[var(--radius)] border border-[var(--ochre)] bg-[var(--surface)] px-2 py-0.5 font-mono text-xs font-semibold text-[var(--ochre)]"
+                      : "tabular inline-flex shrink-0 items-center gap-1 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-2 py-0.5 font-mono text-xs font-medium text-[var(--ink)]"
                 }
               >
                 <Timer className="h-3 w-3" aria-hidden />
-                {formatQuizCountdown(countdown.remainingMs)}
+                {wholeClock.overtime ? "Overtime" : formatQuizCountdown(wholeClock.remainingMs)}
               </span>
             ) : undefined
           }
@@ -1451,9 +1376,9 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
                 : isInterleaved
                   ? `${activeNode ? `${activeNode.title} · ${DOMAIN_LABELS[activeNode.domain]}` : "Interleaved Review"} · ${problemOrdinal}/${reviewNodes.length}`
                   : isBoss && activeSentinel
-                    ? `Tier ${activeSentinel.roman} Sentinel · ${activeSentinel.shortTitle}`
+                    ? `Unit ${activeSentinel.roman} Mastery Exam · ${activeSentinel.shortTitle}`
                     : isQuiz
-                      ? `${quizTier ? `Tier ${quizTier} Checkpoint` : "Mixed Quiz"} · ${Math.min(5, sessionTotal + (feedback ? 0 : 1))} of 5`
+                      ? `${quizTier ? `Unit ${quizTier} Checkpoint` : "Cumulative Quiz"} · ${Math.min(5, sessionTotal + (feedback ? 0 : 1))} of 5`
                     : isReview
                       ? `Review · ${activeNode?.title ?? ""}`
                       : activeNode?.title}
@@ -1493,16 +1418,16 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
 
         {isBoss && activeSentinel && activeBossSlot ? (
           <div
-            aria-label="Tier Sentinel 6-segment shield"
+            aria-label="Unit mastery exam progress"
             className="mt-4 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)]/75 px-3.5 py-3"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--accent-text)]">
-                <Swords className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                <Award className="h-3.5 w-3.5 shrink-0" aria-hidden />
                 <span>{activeBossSlot.phaseTitle}</span>
               </span>
               <span className="tabular font-mono text-[11px] text-[var(--muted)]">
-                Segment {Math.min(SENTINEL_BOSS_SEGMENTS, sessionTotal + (feedback ? 0 : 1))}/{SENTINEL_BOSS_SEGMENTS} · {activeNode?.shortTitle ?? activeBossSlot.nodeId}
+                Question {Math.min(SENTINEL_BOSS_SEGMENTS, sessionTotal + (feedback ? 0 : 1))}/{SENTINEL_BOSS_SEGMENTS} · {activeNode?.shortTitle ?? activeBossSlot.nodeId}
               </span>
             </div>
             {synthesizedSkills.length > 0 ? (
@@ -1519,7 +1444,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
                 </span>
               </div>
             ) : null}
-            <div className="mt-2.5 grid grid-cols-6 gap-1.5" role="list" aria-label="Sentinel shield segments">
+            <div className="mt-2.5 grid grid-cols-6 gap-1.5" role="list" aria-label="Unit exam questions">
               {Array.from({ length: SENTINEL_BOSS_SEGMENTS }, (_, idx) => {
                 const outcome = quizOutcomes[idx];
                 const isCurrent = idx === sessionTotal && !feedback;
@@ -1534,45 +1459,23 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
                   <div
                     key={idx}
                     role="listitem"
-                    aria-label={`Shield segment ${idx + 1}: ${outcome ? (outcome.correct ? "shattered" : "held") : isCurrent ? "active" : "intact"}`}
+                    aria-label={`Question ${idx + 1}: ${outcome ? (outcome.correct ? "correct" : "missed") : isCurrent ? "current" : "upcoming"}`}
                     className={`h-2 rounded-full border transition-all duration-300 ${segClass}`}
                   />
                 );
               })}
             </div>
-            {!blitzTimer && bossPace ? (
-              <div className="mt-2.5 flex items-center gap-2.5">
-                <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--muted)]">
-                  Pace
-                </span>
-                <div className="h-1 flex-1 overflow-hidden rounded-full bg-[var(--sunken)]">
-                  <div
-                    className={
-                      bossPace.band === "fluent"
-                        ? "h-full rounded-full bg-[var(--ok)] transition-[width] duration-300"
-                        : bossPace.band === "steady"
-                          ? "h-full rounded-full bg-[var(--accent)] transition-[width] duration-300"
-                          : "h-full rounded-full bg-[var(--muted)]/60 transition-[width] duration-300"
-                    }
-                    style={{ width: `${Math.max(4, bossPace.pct)}%` }}
-                  />
-                </div>
-                <span className="tabular shrink-0 font-mono text-[10px] text-[var(--muted)]">
-                  {bossPace.elapsedSec}s
-                </span>
-              </div>
-            ) : null}
           </div>
         ) : null}
 
         {!isQuiz && codexAhaText && showCodexAha ? (
           <div
-            aria-label="Pinned Codex Aha recall"
+            aria-label="Saved study note"
             className="mt-4 flex items-start justify-between gap-2 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--ok)_35%,var(--hairline))] bg-[color-mix(in_srgb,var(--ok)_7%,var(--surface))] px-3.5 py-2 text-xs leading-relaxed text-[var(--ink)]"
           >
             <div className="min-w-0">
               <span className="mr-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--ok)]">
-                ★ Your Codex Aha!
+                Your study note
               </span>
               <MathText text={sanitizeStreamingMath(codexAhaText)} />
             </div>
@@ -1878,12 +1781,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
                 </p>
               ) : null}
 
-              {feedback.shieldAbsorbed ? (
-                <p className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-[color-mix(in_srgb,var(--ochre)_35%,var(--hairline))] bg-[var(--surface)] px-3 py-1 text-xs font-medium text-[var(--ochre)]">
-                  <Shield className="h-3.5 w-3.5" aria-hidden />
-                  <span>Flow Shield absorbed the hit — combo cushioned</span>
-                </p>
-              ) : null}
+
 
               {attemptMemoryLine ? (
                 <p className="mt-3 text-sm leading-relaxed text-[var(--ink)]">{attemptMemoryLine}</p>

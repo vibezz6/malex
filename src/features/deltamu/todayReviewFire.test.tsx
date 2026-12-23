@@ -91,11 +91,10 @@ describe("Math Academy Daily Spine Pulse (/today) & FIRe Review Transparency (/r
 
     render(<TodayFeedClient />);
 
-    const spinePulse = await screen.findByTestId("today-spine-pulse");
-    expect(spinePulse.getAttribute("href")).toBe("/map?view=tree&spine=1&tier=1");
-    expect(spinePulse.textContent).toContain("Spine I–IX");
-    expect(spinePulse.textContent).toContain("Tier I · Foundations (1/5)");
-    expect(spinePulse.textContent).toContain("1/82");
+    const etaCard = await screen.findByTestId("today-calculus-eta");
+    expect(etaCard.textContent).toContain("Est. Calculus I Completion");
+    expect(document.body.textContent).toContain("Unit I · Foundations");
+    expect(document.body.textContent).toContain("1 / 82");
     expect(document.querySelectorAll(".katex-error")).toHaveLength(0);
   });
 

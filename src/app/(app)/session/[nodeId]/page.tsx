@@ -36,7 +36,7 @@ export async function generateMetadata({
     const parsedTier = parseQuizTier(tier);
     if (boss === "1" && parsedTier) {
       const sentinel = getTierSentinel(parsedTier as MathTier);
-      return { title: `Tier ${sentinel.roman} Sentinel · ${sentinel.shortTitle}` };
+      return { title: `Unit ${sentinel.roman} Mastery Exam · ${sentinel.shortTitle}` };
     }
     return { title: parsedTier ? `Tier ${parsedTier} Mastery Checkpoint` : "Mastery Quiz" };
   }
