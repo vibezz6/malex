@@ -17,6 +17,9 @@ import {
   pickMixedQuizNodeIds,
   summarizeDailyQueue,
   buildComebackPlan,
+  buildCompressedReviewPlan,
+  computeCourseProgressAndEta,
+  getCumulativeQuizStatus,
   pickComebackReviewNodeIds,
 } from "./taskFeed";
 import type { DeltaMuState, NodeMastery, StudyEvent } from "./types";
@@ -154,7 +157,7 @@ describe("pickInterleavedReviewNodeIds", () => {
     ]);
   });
 
-  it("leads with due topics, then pads and round-robins when fewer than five are distinct", () => {
+  it("compresses overlapping due topics via greedy FIRe set-cover on normal days", () => {
     const now = 9_000_000_000;
     const state = createInitialState(now);
     state.mastery["place-value"] = masteredRecord("place-value", now, {
@@ -168,13 +171,15 @@ describe("pickInterleavedReviewNodeIds", () => {
       dueAt: now - DAY,
     });
     state.mastery["order-of-ops"] = masteredRecord("order-of-ops", now);
-    expect(pickInterleavedReviewNodeIds(state, now)).toEqual([
-      "place-value",
-      "multi-digit-ops",
-      "order-of-ops",
-      "place-value",
-      "multi-digit-ops",
-    ]);
+
+    // multi-digit-ops encompasses place-value, so greedy FIRe set-cover compresses both due topics to 1 high-leverage review.
+    const plan = buildCompressedReviewPlan(state, now);
+    expect(plan).not.toBeNull();
+    expect(plan!.totalDueCount).toBe(2);
+    expect(plan!.nodeIds).toEqual(["multi-digit-ops"]);
+    expect(plan!.totalSkillsRefreshed).toBe(2);
+    expect(plan!.compressedCount).toBe(1);
+    expect(pickInterleavedReviewNodeIds(state, now)).toEqual(["multi-digit-ops"]);
   });
 
   it("keeps exactly five distinct topics without repeating them", () => {
@@ -201,7 +206,7 @@ describe("pickInterleavedReviewNodeIds", () => {
     ]);
   });
 
-  it("caps interleaved review at five weakest due topics so backlogs never overwhelm", () => {
+  it("compresses a 7-topic due queue via FIRe set-cover to <= 5 high-leverage problems", () => {
     const now = 11_000_000_000;
     const state = createInitialState(now);
     const ids = [
@@ -220,13 +225,33 @@ describe("pickInterleavedReviewNodeIds", () => {
         dueAt: now - DAY,
       });
     });
-    expect(pickInterleavedReviewNodeIds(state, now)).toEqual([
-      "fraction-add-sub",
-      "fraction-meaning",
-      "integers-negatives",
-      "factors-multiples",
-      "order-of-ops",
-    ]);
+    const plan = buildCompressedReviewPlan(state, now);
+    expect(plan).not.toBeNull();
+    expect(plan!.totalDueCount).toBe(7);
+    expect(plan!.nodeIds.length).toBeGreaterThanOrEqual(1);
+    expect(plan!.nodeIds.length).toBeLessThanOrEqual(5);
+    expect(plan!.totalSkillsRefreshed).toBeGreaterThan(plan!.nodeIds.length);
+    expect(plan!.compressedCount).toBeGreaterThan(0);
+    expect(pickInterleavedReviewNodeIds(state, now)).toEqual(plan!.nodeIds);
+  });
+
+  it("never compresses away an explicit needsRepair lapse via FIRe coverage", () => {
+    const now = 11_500_000_000;
+    const state = createInitialState(now);
+    state.mastery["place-value"] = masteredRecord("place-value", now, {
+      stabilityDays: 2,
+      lastReviewedAt: now - 4 * DAY,
+      dueAt: now - DAY,
+      needsRepair: true,
+    });
+    state.mastery["multi-digit-ops"] = masteredRecord("multi-digit-ops", now, {
+      stabilityDays: 2,
+      lastReviewedAt: now - 4 * DAY,
+      dueAt: now - DAY,
+    });
+    const picked = pickInterleavedReviewNodeIds(state, now);
+    expect(picked[0]).toBe("place-value");
+    expect(picked).toContain("multi-digit-ops");
   });
 
   it("offers one interleaved sitting only when at least two topics are due", () => {
@@ -248,9 +273,9 @@ describe("pickInterleavedReviewNodeIds", () => {
     const interleaved = feed.find((task) => task.id === "task-interleaved-review");
     expect(interleaved).toMatchObject({
       kind: "review",
-      title: "Start Interleaved Review",
+      title: "FIRe-Compressed Review",
       href: "/session/review",
-      badge: "Interleaved",
+      badge: "FIRe Compressed",
       priorityScore: 98,
     });
     expect(feed.filter((task) => task.id.startsWith("task-review-")).map((task) => task.nodeId)).toEqual([
@@ -957,5 +982,103 @@ describe("Zero-Guilt Comeback Protocol (FIRe Reset)", () => {
     expect(plan?.nodeIds.length).toBeLessThanOrEqual(3);
     expect(plan?.totalSkillsRefreshed).toBeGreaterThan(plan?.nodeIds.length ?? 0);
     expect(pickComebackReviewNodeIds(state, now)).toEqual(plan?.nodeIds);
+  });
+});
+
+
+describe("Auto-scheduled Cumulative Quizzes & Calculus I Completion ETA", () => {
+  it("auto-schedules a cumulative quiz after 4 mastered lessons or 120 XP and resets after a quiz", () => {
+    const now = 250_000_000_000;
+    const state = createInitialState(now);
+    state.diagnosticCompletedAt = now - 5 * DAY;
+
+    // 3 mastered + 60 XP -> eligible, not yet auto-scheduled due
+    for (const id of ["place-value", "multi-digit-ops", "order-of-ops"]) {
+      state.mastery[id] = masteredRecord(id, now - DAY);
+    }
+    state.events = [
+      {
+        id: "ev-l1",
+        nodeId: "order-of-ops",
+        kind: "lesson",
+        correct: true,
+        responseMs: 5000,
+        fluency: "fast",
+        xpEarned: 60,
+        createdAt: now - 2 * DAY,
+      },
+    ];
+    const notDue = getCumulativeQuizStatus(state);
+    expect(notDue.eligible).toBe(true);
+    expect(notDue.due).toBe(false);
+    expect(notDue.xpUntilNextQuiz).toBe(60);
+
+    // Reaching 4 mastered topics triggers scheduled quiz above frontier lessons
+    state.mastery["factors-multiples"] = masteredRecord("factors-multiples", now - 1000);
+    const dueByTopics = getCumulativeQuizStatus(state);
+    expect(dueByTopics.due).toBe(true);
+    const feedDue = buildTaskFeed(state, now);
+    const quizTask = feedDue.find((t) => t.id === "task-quiz");
+    expect(quizTask?.badge).toBe("Scheduled Quiz");
+    expect(quizTask?.priorityScore).toBe(90);
+
+    // Completing a quiz resets the cadence
+    state.events.unshift(quizEvent("place-value", now, { correct: true, xpEarned: 25 }));
+    const afterQuiz = getCumulativeQuizStatus(state);
+    expect(afterQuiz.due).toBe(false);
+    expect(afterQuiz.xpSinceLastQuiz).toBe(0);
+    expect(afterQuiz.topicsMasteredSinceLastQuiz).toBe(0);
+
+    // Earning 120 non-quiz XP after the quiz triggers the next cumulative quiz
+    state.events.unshift({
+      id: "ev-post-quiz",
+      nodeId: "integers-negatives",
+      kind: "lesson",
+      correct: true,
+      responseMs: 5000,
+      fluency: "fast",
+      xpEarned: 120,
+      createdAt: now + 5000,
+    });
+    expect(getCumulativeQuizStatus(state).due).toBe(true);
+  });
+
+  it("computes deterministic Calculus I completion ETA from daily goal or observed 14-day pace", () => {
+    const now = Date.UTC(2026, 11, 23, 12, 0, 0);
+    const fresh = createInitialState(now);
+    fresh.dailyGoalXp = 50;
+
+    const ssr = computeCourseProgressAndEta(fresh, 0);
+    expect(ssr.estimatedCompletionLabel).toBe("—");
+    expect(ssr.totalTopics).toBe(82);
+
+    const planned = computeCourseProgressAndEta(fresh, now);
+    expect(planned.usingGoalPace).toBe(true);
+    expect(planned.paceXpPerDay).toBe(50);
+    expect(planned.estimatedDaysRemaining).toBeGreaterThan(20);
+    expect(planned.estimatedCompletionLabel).toMatch(/^[A-Z][a-z]{2} \d{1,2}, \d{4}$/);
+
+    // Faster daily goal moves ETA earlier
+    const faster = computeCourseProgressAndEta({ ...fresh, dailyGoalXp: 100 }, now);
+    expect(faster.estimatedDaysRemaining).toBeLessThan(planned.estimatedDaysRemaining);
+
+    // >= 3 active study days switches to observed 14-day pace
+    const active = createInitialState(now);
+    active.events = [
+      { id: "d1", nodeId: "place-value", kind: "lesson", correct: true, responseMs: 4000, fluency: "fast", xpEarned: 90, createdAt: now - 2 * DAY },
+      { id: "d2", nodeId: "multi-digit-ops", kind: "lesson", correct: true, responseMs: 4000, fluency: "fast", xpEarned: 90, createdAt: now - DAY },
+      { id: "d3", nodeId: "order-of-ops", kind: "lesson", correct: true, responseMs: 4000, fluency: "fast", xpEarned: 90, createdAt: now - 1000 },
+    ];
+    const observed = computeCourseProgressAndEta(active, now);
+    expect(observed.usingGoalPace).toBe(false);
+    expect(observed.paceXpPerDay).toBe(90);
+
+    // 82/82 completed reports Completed and 0 days remaining
+    const done = createInitialState(now);
+    for (const tier of CALCULUS_TRACK_TIERS) masterTier(done, tier, now);
+    const completeEta = computeCourseProgressAndEta(done, now);
+    expect(completeEta.remainingTopics).toBe(0);
+    expect(completeEta.estimatedDaysRemaining).toBe(0);
+    expect(completeEta.estimatedCompletionLabel).toBe("Completed");
   });
 });

@@ -201,11 +201,147 @@ export function getDueReviewNodes(
 
 const INTERLEAVED_REVIEW_CAP = 5;
 
+export const CUMULATIVE_QUIZ_MIN_MASTERED = 3;
+export const CUMULATIVE_QUIZ_TOPIC_CADENCE = 4;
+export const CUMULATIVE_QUIZ_XP_CADENCE = 120;
+
+export interface CompressedReviewPlan {
+  /** High-leverage topics selected by greedy FIRe set-cover. */
+  nodeIds: string[];
+  /** Total due topics before FIRe compression. */
+  totalDueCount: number;
+  /** Distinct due/decaying topics refreshed by this sitting (selected + implicitly covered ancestors). */
+  totalSkillsRefreshed: number;
+  /** Number of due topics compressed away via implicit FIRe coverage. */
+  compressedCount: number;
+  estMinutes: number;
+}
+
+/**
+ * Shared greedy FIRe set-cover selector used on normal study days AND comeback resets.
+ * - Explicit `needsRepair` lapses are always pinned first and never skipped via implicit coverage.
+ * - Remaining due items are covered greedily by picking the highest-leverage topic whose
+ *   transitively encompassed ancestors eliminate the most uncovered due debt at once.
+ */
+function pickFireSetCover(
+  state: DeltaMuState,
+  due: DueReviewNode[],
+  maxProblems: number,
+  now: number,
+): { nodeIds: string[]; totalSkillsRefreshed: number } {
+  if (due.length === 0 || maxProblems <= 0) {
+    return { nodeIds: [], totalSkillsRefreshed: 0 };
+  }
+
+  const dueIdSet = new Set(due.map((item) => item.node.id));
+  const repairIdSet = new Set(due.filter((item) => item.needsRepair).map((item) => item.node.id));
+  const covered = new Set<string>();
+  const refreshed = new Set<string>();
+  const picked: string[] = [];
+
+  const remaining = new Map(
+    due.map((item) => [
+      item.node.id,
+      {
+        item,
+        leverage: computeFireLeverage(state, item.node.id, now),
+      },
+    ]),
+  );
+
+  const selectNode = (id: string) => {
+    const chosen = remaining.get(id);
+    if (!chosen) return;
+    picked.push(id);
+    covered.add(id);
+    refreshed.add(id);
+    for (const ancId of chosen.leverage.dueAncestorsCovered) {
+      refreshed.add(ancId);
+      // Implicit FIRe covers normal decaying due ancestors; explicit repair lapses stay directly required.
+      if (!repairIdSet.has(ancId)) {
+        covered.add(ancId);
+      }
+    }
+    remaining.delete(id);
+  };
+
+  // 1. Pin explicit repair items first (ordered by existing getDueReviewNodes priority).
+  for (const item of due) {
+    if (picked.length >= maxProblems) break;
+    if (!item.needsRepair) continue;
+    selectNode(item.node.id);
+  }
+
+  // 2. Greedily cover all remaining uncovered due topics via transitive FIRe leverage.
+  while (picked.length < maxProblems && remaining.size > 0) {
+    let bestId: string | null = null;
+    let bestDirectCover = 0;
+    let bestGain = -1;
+    let bestTier = -1;
+    let bestR = 2;
+
+    for (const [id, entry] of remaining) {
+      const newlyCoveredAncestors = entry.leverage.dueAncestorsCovered.filter(
+        (ancId) => dueIdSet.has(ancId) && !covered.has(ancId) && !repairIdSet.has(ancId),
+      ).length;
+      const selfUncovered = covered.has(id) ? 0 : 1;
+      const directCover = selfUncovered + newlyCoveredAncestors;
+      if (directCover === 0) continue;
+
+      const gain = directCover + entry.leverage.score * 0.25;
+      const tier = entry.item.node.tier;
+      const r = entry.item.retrievability;
+
+      if (
+        gain > bestGain ||
+        (gain === bestGain && tier > bestTier) ||
+        (gain === bestGain && tier === bestTier && r < bestR)
+      ) {
+        bestId = id;
+        bestDirectCover = directCover;
+        bestGain = gain;
+        bestTier = tier;
+        bestR = r;
+      }
+    }
+
+    if (!bestId || bestDirectCover <= 0) break;
+    selectNode(bestId);
+  }
+
+  return { nodeIds: picked, totalSkillsRefreshed: refreshed.size };
+}
+
+/**
+ * Always-on greedy FIRe set-cover review plan for normal days.
+ * Compresses overlapping due topics so solving higher-level skills implicitly refreshes
+ * due prerequisites without redundant review busywork.
+ */
+export function buildCompressedReviewPlan(
+  state: DeltaMuState,
+  now = Date.now(),
+  maxProblems = INTERLEAVED_REVIEW_CAP,
+): CompressedReviewPlan | null {
+  const due = getDueReviewNodes(state, now);
+  if (due.length === 0) return null;
+
+  const { nodeIds, totalSkillsRefreshed } = pickFireSetCover(state, due, maxProblems, now);
+  if (nodeIds.length === 0) return null;
+
+  return {
+    nodeIds,
+    totalDueCount: due.length,
+    totalSkillsRefreshed: Math.max(nodeIds.length, totalSkillsRefreshed),
+    compressedCount: Math.max(0, due.length - nodeIds.length),
+    estMinutes: Math.max(2, nodeIds.length * 2),
+  };
+}
+
 /**
  * Queue for /session/review.
- * Due mastered nodes come first, weakest retrievability first, capped at 5 problems
- * so returning after several days never traps the learner in an overwhelming backlog wall.
- * Remaining mastered nodes pad the queue to 5; 1-4 distinct topics repeat round-robin.
+ * When topics are due, always runs greedy FIRe set-cover compression (capped at 5 problems)
+ * so overlapping prerequisites are refreshed implicitly on normal days too.
+ * When nothing is due (voluntary early review), fills 5 slots from the weakest mastered topics.
  */
 export function pickInterleavedReviewNodeIds(
   state: DeltaMuState,
@@ -216,15 +352,12 @@ export function pickInterleavedReviewNodeIds(
   );
   if (mastered.length === 0) return [];
 
-  const due = getDueReviewNodes(state, now);
-  if (due.length >= INTERLEAVED_REVIEW_CAP) {
-    return due.slice(0, INTERLEAVED_REVIEW_CAP).map((item) => item.node.id);
+  const compressed = buildCompressedReviewPlan(state, now, INTERLEAVED_REVIEW_CAP);
+  if (compressed && compressed.nodeIds.length > 0) {
+    return compressed.nodeIds;
   }
 
-  const dueIds = due.map((item) => item.node.id);
-  const dueSet = new Set(dueIds);
   const fillers = mastered
-    .filter((node) => !dueSet.has(node.id))
     .map((node) => {
       const record = state.mastery[node.id]!;
       return {
@@ -238,19 +371,77 @@ export function pickInterleavedReviewNodeIds(
       return b.lastReviewedAt - a.lastReviewedAt;
     });
 
-  const distinct = dueIds.slice(0, 5);
-  for (const filler of fillers) {
-    if (distinct.length >= 5) break;
-    distinct.push(filler.id);
-  }
+  const distinct = fillers.slice(0, INTERLEAVED_REVIEW_CAP).map((item) => item.id);
   if (distinct.length === 0) return [];
-  if (distinct.length >= 5) return distinct;
+  if (distinct.length >= INTERLEAVED_REVIEW_CAP) return distinct;
 
   const queue: string[] = [];
-  for (let index = 0; index < 5; index += 1) {
+  for (let index = 0; index < INTERLEAVED_REVIEW_CAP; index += 1) {
     queue.push(distinct[index % distinct.length]!);
   }
   return queue;
+}
+
+export interface CumulativeQuizStatus {
+  eligible: boolean;
+  due: boolean;
+  masteredCount: number;
+  lastQuizAt: number | null;
+  xpSinceLastQuiz: number;
+  topicsMasteredSinceLastQuiz: number;
+  xpUntilNextQuiz: number;
+  topicsUntilNextQuiz: number;
+}
+
+/**
+ * Auto-schedules a Cumulative Quiz every ~4 newly mastered topics or ~120 non-quiz XP
+ * earned since the most recent quiz (once at least 3 topics are mastered).
+ */
+export function getCumulativeQuizStatus(state: DeltaMuState): CumulativeQuizStatus {
+  const masteredNodes = KNOWLEDGE_GRAPH.filter(
+    (n) => state.mastery[n.id]?.status === "mastered",
+  );
+  const masteredCount = masteredNodes.length;
+  const eligible = masteredCount >= CUMULATIVE_QUIZ_MIN_MASTERED;
+
+  const lastQuizAt = state.events.reduce<number | null>((latest, ev) => {
+    if (ev.kind !== "quiz") return latest;
+    return latest === null || ev.createdAt > latest ? ev.createdAt : latest;
+  }, null);
+
+  let xpSinceLastQuiz = 0;
+  for (const ev of state.events) {
+    if (ev.kind === "quiz") continue;
+    if (lastQuizAt === null || ev.createdAt > lastQuizAt) {
+      xpSinceLastQuiz += ev.xpEarned;
+    }
+  }
+  if (lastQuizAt === null && state.events.length === 0 && (state.lifetimeXp ?? 0) > 0) {
+    xpSinceLastQuiz = state.lifetimeXp ?? 0;
+  }
+
+  const topicsMasteredSinceLastQuiz =
+    lastQuizAt === null
+      ? masteredCount
+      : masteredNodes.filter((n) => (state.mastery[n.id]?.updatedAt ?? 0) > lastQuizAt).length;
+
+  const due =
+    eligible &&
+    (xpSinceLastQuiz >= CUMULATIVE_QUIZ_XP_CADENCE ||
+      topicsMasteredSinceLastQuiz >= CUMULATIVE_QUIZ_TOPIC_CADENCE);
+
+  return {
+    eligible,
+    due,
+    masteredCount,
+    lastQuizAt,
+    xpSinceLastQuiz,
+    topicsMasteredSinceLastQuiz,
+    xpUntilNextQuiz: due ? 0 : Math.max(0, CUMULATIVE_QUIZ_XP_CADENCE - xpSinceLastQuiz),
+    topicsUntilNextQuiz: due
+      ? 0
+      : Math.max(0, CUMULATIVE_QUIZ_TOPIC_CADENCE - topicsMasteredSinceLastQuiz),
+  };
 }
 
 export function buildTaskFeed(
@@ -295,17 +486,22 @@ export function buildTaskFeed(
       badge: "Needs Repair",
     });
   });
-  if (dueNodes.length >= 2) {
+  const compressedReview = buildCompressedReviewPlan(state, now);
+  if (dueNodes.length >= 2 && compressedReview) {
+    const isCompressed = compressedReview.compressedCount > 0;
+    const problemCount = compressedReview.nodeIds.length;
     tasks.push({
       id: "task-interleaved-review",
       kind: "review",
-      title: "Start Interleaved Review",
-      subtitle: "Mix the topics that are due, weakest memory first.",
+      title: isCompressed ? "FIRe-Compressed Review" : "Interleaved Review",
+      subtitle: isCompressed
+        ? `${problemCount} high-leverage ${problemCount === 1 ? "problem refreshes" : "problems refresh"} ${compressedReview.totalSkillsRefreshed} due topics.`
+        : "Mix the topics that are due, weakest memory first.",
       href: "/session/review",
-      estMinutes: 5,
+      estMinutes: compressedReview.estMinutes,
       xpReward: 30,
       priorityScore: 98,
-      badge: "Interleaved",
+      badge: isCompressed ? "FIRe Compressed" : "Interleaved",
     });
   }
   for (const item of spacedNodes.slice(0, 2)) {
@@ -346,18 +542,21 @@ export function buildTaskFeed(
     });
   }
 
-  // 4. Mixed Mastery Quiz once at least 3 topics are mastered
-  if (masteredCount >= 3) {
+  // 4. Auto-scheduled Cumulative Quiz (~every 4 mastered lessons or ~120 XP)
+  const quizStatus = getCumulativeQuizStatus(state);
+  if (quizStatus.eligible) {
     tasks.push({
       id: "task-quiz",
       kind: "quiz",
-      title: "Mixed Mastery Quiz (5 Problems)",
-      subtitle: `Interleaved speed & accuracy check across your ${masteredCount} mastered topics.`,
+      title: "Cumulative Quiz (5 Problems)",
+      subtitle: quizStatus.due
+        ? `Scheduled recall check across your ${masteredCount} mastered topics.`
+        : `Mixed recall check across your ${masteredCount} mastered topics · next scheduled in ${quizStatus.xpUntilNextQuiz} XP.`,
       href: "/session/quiz",
-      estMinutes: 4,
-      xpReward: 25,
-      priorityScore: 70,
-      badge: "Mastery Check",
+      estMinutes: 6,
+      xpReward: quizStatus.due ? 30 : 25,
+      priorityScore: quizStatus.due ? 90 : 70,
+      badge: quizStatus.due ? "Scheduled Quiz" : "Cumulative Quiz",
     });
   }
 
@@ -708,57 +907,7 @@ export function pickComebackReviewNodeIds(
 ): string[] {
   const due = getDueReviewNodes(state, now);
   if (due.length === 0) return [];
-
-  const covered = new Set<string>();
-  const picked: string[] = [];
-  const remaining = new Map(
-    due.map((item) => [
-      item.node.id,
-      {
-        item,
-        leverage: computeFireLeverage(state, item.node.id, now),
-      },
-    ]),
-  );
-
-  while (picked.length < COMEBACK_RESET_CAP && remaining.size > 0) {
-    let bestId: string | null = null;
-    let bestGain = -1;
-    let bestTier = -1;
-    let bestR = 2;
-
-    for (const [id, entry] of remaining) {
-      const newlyCoveredAncestors = entry.leverage.dueAncestorsCovered.filter(
-        (ancId) => !covered.has(ancId),
-      ).length;
-      const selfBonus = covered.has(id) ? 0 : 1;
-      const gain = selfBonus + newlyCoveredAncestors + entry.leverage.score * 0.25;
-      const tier = entry.item.node.tier;
-      const r = entry.item.retrievability;
-
-      if (
-        gain > bestGain ||
-        (gain === bestGain && tier > bestTier) ||
-        (gain === bestGain && tier === bestTier && r < bestR)
-      ) {
-        bestId = id;
-        bestGain = gain;
-        bestTier = tier;
-        bestR = r;
-      }
-    }
-
-    if (!bestId) break;
-    const chosen = remaining.get(bestId)!;
-    picked.push(bestId);
-    covered.add(bestId);
-    for (const ancId of chosen.leverage.dueAncestorsCovered) {
-      covered.add(ancId);
-    }
-    remaining.delete(bestId);
-  }
-
-  return picked;
+  return pickFireSetCover(state, due, COMEBACK_RESET_CAP, now).nodeIds;
 }
 
 /**
@@ -801,5 +950,130 @@ export function buildComebackPlan(
     nodeIds,
     totalSkillsRefreshed: refreshed.size,
     estMinutes: Math.max(2, nodeIds.length),
+  };
+}
+
+
+export interface CourseProgressEta {
+  courseTitle: string;
+  masteredTopics: number;
+  totalTopics: number;
+  remainingTopics: number;
+  pct: number;
+  currentUnitRoman: string | null;
+  currentUnitTitle: string;
+  dailyGoalXp: number;
+  observedDailyXp: number;
+  paceXpPerDay: number;
+  usingGoalPace: boolean;
+  remainingXpEstimate: number;
+  estimatedDaysRemaining: number;
+  estimatedCompletionAt: number | null;
+  estimatedCompletionLabel: string;
+}
+
+const SPINE_ROMAN: Record<number, string> = {
+  1: "I",
+  2: "II",
+  3: "III",
+  4: "IV",
+  5: "V",
+  6: "VI",
+  7: "VII",
+  8: "VIII",
+  9: "IX",
+};
+
+const COURSE_REVIEW_QUIZ_OVERHEAD = 1.25;
+
+/**
+ * Deterministic Course Progress & Estimated Calculus I Completion Date
+ * across the 82-topic Foundations → Calculus I track (Units I–IX).
+ * Uses observed 14-day study pace once >= 3 active study days exist,
+ * and falls back cleanly to the learner's Daily XP Goal before then.
+ */
+export function computeCourseProgressAndEta(
+  state: DeltaMuState,
+  now = Date.now(),
+): CourseProgressEta {
+  const track = calculusTrackStats(state);
+  const stats = getDailyStats(state, now);
+  const dailyGoalXp = Math.max(15, stats.dailyGoalXp || DEFAULT_DAILY_GOAL_XP);
+
+  let rawRemainingLessonXp = 0;
+  for (const node of KNOWLEDGE_GRAPH) {
+    if (!(CALCULUS_TRACK_TIERS as readonly number[]).includes(node.tier)) continue;
+    const rec = state.mastery[node.id];
+    if (rec?.status === "mastered") continue;
+    const fullLessonXp = node.xpValue + 16;
+    const partialFactor =
+      rec?.status === "learning"
+        ? Math.max(0.15, 1 - Math.min(99, Math.max(0, rec.masteryScore)) / 100)
+        : 1;
+    rawRemainingLessonXp += fullLessonXp * partialFactor;
+  }
+  const remainingTopics = Math.max(0, track.total - track.mastered);
+  const remainingXpEstimate =
+    remainingTopics === 0 ? 0 : Math.round(rawRemainingLessonXp * COURSE_REVIEW_QUIZ_OVERHEAD);
+
+  const active14dIndices: number[] = [];
+  let sum14dXp = 0;
+  stats.last14Days.forEach((day, idx) => {
+    if (day.xp > 0) {
+      active14dIndices.push(idx);
+      sum14dXp += day.xp;
+    }
+  });
+
+  const hasObservedPace = now > 0 && active14dIndices.length >= 3 && sum14dXp > 0;
+  const activeSpanDays = hasObservedPace
+    ? Math.max(3, stats.last14Days.length - active14dIndices[0]!)
+    : 0;
+  const observedDailyXp = hasObservedPace
+    ? Math.max(10, Math.round(sum14dXp / activeSpanDays))
+    : 0;
+  const usingGoalPace = !hasObservedPace;
+  const paceXpPerDay = usingGoalPace ? dailyGoalXp : observedDailyXp;
+
+  const estimatedDaysRemaining =
+    remainingTopics === 0 ? 0 : Math.max(1, Math.ceil(remainingXpEstimate / Math.max(10, paceXpPerDay)));
+  const estimatedCompletionAt =
+    remainingTopics === 0 || now <= 0 ? null : now + estimatedDaysRemaining * DAY_MS;
+
+  let estimatedCompletionLabel = "—";
+  if (remainingTopics === 0) {
+    estimatedCompletionLabel = "Completed";
+  } else if (estimatedCompletionAt !== null) {
+    estimatedCompletionLabel = new Intl.DateTimeFormat("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      timeZone: "UTC",
+    }).format(new Date(estimatedCompletionAt));
+  }
+
+  const bottleneck = track.bottleneck;
+  const currentUnitRoman = bottleneck ? (SPINE_ROMAN[bottleneck.tier] ?? String(bottleneck.tier)) : null;
+  const unitPlainName = bottleneck
+    ? (bottleneck.title.split("·")[1]?.trim() ?? bottleneck.title)
+    : "Calculus I Complete";
+  const currentUnitTitle = currentUnitRoman ? `Unit ${currentUnitRoman} · ${unitPlainName}` : unitPlainName;
+
+  return {
+    courseTitle: "Foundations → Calculus I",
+    masteredTopics: track.mastered,
+    totalTopics: track.total,
+    remainingTopics,
+    pct: track.readinessPct,
+    currentUnitRoman,
+    currentUnitTitle,
+    dailyGoalXp,
+    observedDailyXp,
+    paceXpPerDay,
+    usingGoalPace,
+    remainingXpEstimate,
+    estimatedDaysRemaining,
+    estimatedCompletionAt,
+    estimatedCompletionLabel,
   };
 }
