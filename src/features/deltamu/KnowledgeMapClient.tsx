@@ -948,7 +948,7 @@ export function KnowledgeMapClient() {
         </div>
         <h2 className="atelier-serif mt-3 text-2xl leading-tight text-[var(--ink)] sm:text-3xl">{selected.title}</h2>
         {selected.formula ? (
-          <div className="my-5 min-w-0 max-w-full overflow-x-auto border-y border-[var(--hairline)] py-4 text-center">
+          <div className="my-5 min-w-0 max-w-full shrink-0 overflow-x-auto border-y border-[var(--hairline)] py-4 text-center">
             <MathText text={`$${selected.formula}$`} clip={false} />
           </div>
         ) : null}
@@ -1533,7 +1533,7 @@ export function KnowledgeMapClient() {
             aria-label="Selected topic details"
             className="z-40 hidden min-h-0 w-[360px] max-w-[calc(100%-2rem)] flex-col overflow-y-auto border-l border-[var(--hairline)] bg-[var(--surface)] p-5 sm:p-6 lg:absolute lg:inset-y-0 lg:right-0 lg:flex"
           >
-            {renderTreeFolio()}
+            <div className="flex min-h-full shrink-0 flex-col">{renderTreeFolio()}</div>
           </aside>
         ) : null}
       </div>
