@@ -120,7 +120,7 @@ describe("Sprint 8C (Swarm Architecture Pass 2) — Motion, Orbit Pulse, FireHor
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByTestId("fire-after-flight-curve")).toBeTruthy();
-    expect(screen.getByTestId("forecast-summary").textContent).toMatch(/after 1 flight/i);
+    expect(screen.getByTestId("forecast-summary").textContent).toMatch(/after 1 review/i);
   });
 
   it("CharacterClient renders 14-Day Orbit Pulse with real study activity intensity", async () => {
@@ -140,7 +140,7 @@ describe("Sprint 8C (Swarm Architecture Pass 2) — Motion, Orbit Pulse, FireHor
 
     render(<CharacterClient />);
     const orbit = await screen.findByTestId("character-orbit-pulse-14d");
-    expect(orbit.textContent).toContain("14-Day Orbit Pulse");
+    expect(orbit.textContent).toContain("14-Day Study Activity");
     expect(orbit.textContent).toContain("1/14 active days");
     const cells = orbit.querySelectorAll("li[data-intensity]");
     expect(cells).toHaveLength(14);

@@ -149,7 +149,34 @@ describe("Sprint 8B — Decomposed SessionPlayer Modules & Active Transfer/Bridg
     expect(document.querySelectorAll(".katex-error")).toHaveLength(0);
   });
 
-  it("TodayFeedClient surfaces 1-click Calculus 1 Bridge & Structural Transfer actions on due mastered hub reviews", async () => {
+  it("SessionLearnStage puts Worked Example 1 above a collapsed visual explorer and omits Day-1 Calculus callouts on Tier 1", () => {
+    const node = getNode("place-value")!;
+    render(
+      <SessionLearnStage
+        node={node}
+        masteryPct={0}
+        scratchpadOpen={false}
+        scratchpadPaper="dots"
+        workbenchTab="draw"
+        onScratchpadPaperChange={() => {}}
+        onWorkbenchTabChange={() => {}}
+        onToggleScratchpad={() => {}}
+        onCloseScratchpad={() => {}}
+        onApplyStepAnswer={() => {}}
+        onStartPractice={() => {}}
+      />,
+    );
+
+    const disclosure = screen.getByTestId("learn-visual-lab-disclosure") as HTMLDetailsElement;
+    expect(disclosure.open).toBe(false);
+    expect(screen.queryByTestId("learn-calculus-note")).toBeNull();
+    expect(screen.queryByText(/30s Mission/i)).toBeNull();
+    expect(document.querySelectorAll(".katex-error")).toHaveLength(0);
+    // CommonTrapCallout and WorkedExampleCard kicker must render $8$/$800$ via KaTeX with zero stray raw $ signs
+    expect(document.body.textContent ?? "").not.toContain("$");
+  });
+
+  it("TodayFeedClient shows clean study deck with Course Progress, Calculus I ETA, and due review card", async () => {
     const now = Date.now();
     const state = createInitialState(now);
     state.diagnosticCompletedAt = now - 60_000;
@@ -170,14 +197,11 @@ describe("Sprint 8B — Decomposed SessionPlayer Modules & Active Transfer/Bridg
 
     render(<TodayFeedClient />);
 
-    const bridgeLink = await screen.findByTestId("today-calculus-bridge-link");
-    expect(bridgeLink.getAttribute("href")).toBe(
-      "/session/derivatives-power-chain?mode=review&bridge=bridge-exponents-to-power-rule",
-    );
-    const transferLink = await screen.findByTestId("today-transfer-link");
-    expect(transferLink.getAttribute("href")).toBe(
-      "/session/integer-exponents?mode=review&transfer=1",
-    );
+    const etaCard = await screen.findByTestId("today-calculus-eta");
+    expect(etaCard.textContent).toContain("Est. Calculus I Completion");
+    const reviewCard = screen.getByTestId("today-task-review");
+    expect(reviewCard.textContent).toContain("Exponent Rules");
+    expect(screen.queryByTestId("today-calculus-bridge-link")).toBeNull();
     expect(document.querySelectorAll(".katex-error")).toHaveLength(0);
   });
 });

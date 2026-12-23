@@ -96,7 +96,7 @@ describe("Sprint 8D — Co-Pilot structured tool directives & StepsPad/Prereq gr
     expect(screen.getByTestId("copilot-codex-proposal").textContent).toContain(
       "Peel off outer addition/subtraction before dividing by the coefficient.",
     );
-    fireEvent.click(screen.getByRole("button", { name: /Pin Aha! to Codex/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Save to Notes/i }));
     expect(onCodexPin).toHaveBeenCalledWith(
       expect.stringContaining("Peel off outer addition/subtraction before dividing by the coefficient."),
       expect.any(String),

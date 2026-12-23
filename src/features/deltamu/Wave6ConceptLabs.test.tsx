@@ -52,8 +52,8 @@ describe("ConceptLab Wave 6B integration (8 Next-Tier Interactive Labs)", () => 
         `${nodeId} interactive lab`,
       ).toBeTruthy();
       expect(
-        screen.getByRole("region", { name: /playable lab mission/i }),
-        `${nodeId} mission bar`,
+        screen.getByRole("region", { name: /guided visual checks/i }),
+        `${nodeId} checks bar`,
       ).toBeTruthy();
       expect(document.querySelectorAll("svg").length, `${nodeId} svg`).toBeGreaterThan(0);
       expect(document.querySelectorAll(".katex-error"), `${nodeId} katex`).toHaveLength(0);

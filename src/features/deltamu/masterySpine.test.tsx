@@ -154,20 +154,20 @@ describe("Foundations → Calculus 1 Mastery Spine (Tiers I–IX)", () => {
     render(<CharacterClient />);
 
     const spineCard = await screen.findByTestId("character-mastery-spine");
-    expect(spineCard.textContent).toContain("Foundations → Calculus 1 Spine");
+    expect(spineCard.textContent).toContain("Units I–IX · Foundations → Calculus I");
     expect(spineCard.textContent).toContain(`1 / ${SPINE_NODES.length} Mastered`);
-    expect(spineCard.textContent).toContain(`Bonus Depth (Tier X · Linear Algebra): 0/${BONUS_NODES.length}`);
+    expect(spineCard.textContent).toContain(`Optional Extension (Unit X · Linear Algebra): 0/${BONUS_NODES.length}`);
 
-    // Click Tier IX to focus Calculus I details
+    // Click Unit IX to focus Calculus I details (without linking directly into a locked session)
     const tier9Btn = screen.getByTestId("character-spine-tier-9");
     fireEvent.click(tier9Btn);
     expect(tier9Btn.getAttribute("aria-pressed")).toBe("true");
     const detail = screen.getByTestId("character-spine-focus-detail");
-    expect(detail.textContent).toContain("Tier 9 · Calculus");
-    const mapLink = screen.getByRole("link", { name: /Open Tier IX on Map/i });
+    expect(detail.textContent).toContain("Unit IX · Calculus I");
+    const mapLink = screen.getByRole("link", { name: /Open Unit IX on Map/i });
     expect(mapLink.getAttribute("href")).toBe("/map?view=tree&spine=1&tier=9");
 
-    // Toggle Active Tiers filter cleanly
+    // Toggle Active Units filter cleanly
     const filterToggle = screen.getByTestId("character-spine-filter-toggle");
     fireEvent.click(filterToggle);
     expect(filterToggle.getAttribute("aria-pressed")).toBe("true");
@@ -176,7 +176,7 @@ describe("Foundations → Calculus 1 Mastery Spine (Tiers I–IX)", () => {
     expect(screen.queryByTestId("character-spine-tier-5")).toBeNull();
   });
 
-  it("renders Spine readout and non-destructive Spine I–IX toggle on KnowledgeMapClient (/map?view=tree)", async () => {
+  it("renders a single clean toolbar and non-destructive Units I–IX toggle on KnowledgeMapClient (/map?view=tree)", async () => {
     const now = Date.now();
     const state = createInitialState(now);
     writeLocalDeltaMuState(state);
@@ -184,30 +184,30 @@ describe("Foundations → Calculus 1 Mastery Spine (Tiers I–IX)", () => {
 
     render(<KnowledgeMapClient />);
 
-    const spineBar = await screen.findByTestId("map-mastery-spine");
-    expect(spineBar.textContent).toContain(`0/${SPINE_NODES.length}`);
-    expect(screen.getByText(`0/${KNOWLEDGE_GRAPH.length} Mastered`)).toBeTruthy();
+    const masteryCount = await screen.findByTestId("map-mastery-count");
+    expect(masteryCount.textContent).toContain(`0/${KNOWLEDGE_GRAPH.length} Mastered`);
+    expect(screen.queryByTestId("map-mastery-spine")).toBeNull();
 
-    // Toggle Spine I–IX focus ON: switches non-destructively to 82 spine nodes
+    // Toggle Units I–IX focus ON: switches non-destructively to 82 spine nodes
     const spineSwitch = screen.getByTestId("map-spine-focus-toggle");
     expect(spineSwitch.getAttribute("aria-checked")).toBe("false");
     fireEvent.click(spineSwitch);
     expect(spineSwitch.getAttribute("aria-checked")).toBe("true");
     await waitFor(() => {
-      expect(screen.getByText(`0/${SPINE_NODES.length} Mastered`)).toBeTruthy();
+      expect(screen.getByTestId("map-mastery-count").textContent).toContain(`0/${SPINE_NODES.length} Mastered`);
     });
 
-    // Click Tier I pill in the spine bar to focus Tier 1, then click again to clear
-    const tier1Pill = screen.getByTestId("map-spine-tier-1");
-    fireEvent.click(tier1Pill);
-    expect(tier1Pill.getAttribute("aria-pressed")).toBe("true");
-    fireEvent.click(tier1Pill);
-    expect(tier1Pill.getAttribute("aria-pressed")).toBe("false");
+    // Tier dropdown focuses Unit I cleanly
+    const tierSelect = screen.getByLabelText("Tier filter") as HTMLSelectElement;
+    fireEvent.change(tierSelect, { target: { value: "1" } });
+    expect(tierSelect.value).toBe("1");
+    fireEvent.change(tierSelect, { target: { value: "all" } });
+    expect(tierSelect.value).toBe("all");
 
-    // Toggle Spine I–IX focus OFF: restores all 90 nodes cleanly
+    // Toggle Units I–IX focus OFF: restores all 90 nodes cleanly
     fireEvent.click(spineSwitch);
     await waitFor(() => {
-      expect(screen.getByText(`0/${KNOWLEDGE_GRAPH.length} Mastered`)).toBeTruthy();
+      expect(screen.getByTestId("map-mastery-count").textContent).toContain(`0/${KNOWLEDGE_GRAPH.length} Mastered`);
     });
   });
 
