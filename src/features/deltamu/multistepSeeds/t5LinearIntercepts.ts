@@ -47,7 +47,7 @@ export function createT5LinearInterceptsGenerator(
           hint: "Divide the vertical change by the horizontal change between the two points.",
           steps: [
             "Compute rise over run: " +
-              tex("m = \frac{" + y2 + " - " + y1 + "}{" + x2 + " - " + x1 + "} = \frac{" + dy + "}{" + dx + "}") +
+              tex("m = \\frac{" + y2 + " - " + y1 + "}{" + x2 + " - " + x1 + "} = \\frac{" + dy + "}{" + dx + "}") +
               ".",
             "Simplify the fraction to get " + tex("m = " + m) + ".",
           ],

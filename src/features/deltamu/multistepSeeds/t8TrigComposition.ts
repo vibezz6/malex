@@ -24,7 +24,7 @@ export function createT8TrigCompositionGenerator(
         "Let " +
         tex("g(x) = " + a + "x + " + b) +
         " and " +
-        tex("h(x) = " + k + "\cos(x) + " + m) +
+        tex("h(x) = " + k + "\\cos(x) + " + m) +
         ".",
       parts: [
         {
@@ -39,7 +39,7 @@ export function createT8TrigCompositionGenerator(
           formatConstraint: "evaluated-integer",
           hint: "Recall the horizontal coordinate on the unit circle at angle zero.",
           steps: [
-            "On the unit circle, " + tex("\cos(0) = 1") + ".",
+            "On the unit circle, " + tex("\\cos(0) = 1") + ".",
             "Substitute into " +
               tex("h(0) = " + k + "(1) + " + m + " = " + h0) +
               ".",

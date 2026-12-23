@@ -31,7 +31,7 @@ export function createT4ExponentChainGenerator(
     return {
       setup:
         "Consider the expression " +
-        tex("A(x) = " + c + "(x^{" + p + "} \cdot x^{" + q + "}) + " + b + "x") +
+        tex("A(x) = " + c + "(x^{" + p + "} \\cdot x^{" + q + "}) + " + b + "x") +
         ", evaluated at " +
         tex("x = " + k) +
         ".",
@@ -41,7 +41,7 @@ export function createT4ExponentChainGenerator(
           title: "Combine the exponents",
           prompt:
             "Simplify the product " +
-            tex("x^{" + p + "} \cdot x^{" + q + "}") +
+            tex("x^{" + p + "} \\cdot x^{" + q + "}") +
             " into a single power " +
             tex("x^n") +
             ". What is the exact integer exponent " +
@@ -53,7 +53,7 @@ export function createT4ExponentChainGenerator(
           hint: "When multiplying powers with the same base, add the exponents rather than multiplying them.",
           steps: [
             "Apply the product rule for exponents: " +
-              tex("x^{" + p + "} \cdot x^{" + q + "} = x^{" + p + " + " + q + "}") +
+              tex("x^{" + p + "} \\cdot x^{" + q + "} = x^{" + p + " + " + q + "}") +
               ".",
             "Add the exponents: " + tex(p + " + " + q + " = " + n) + ".",
           ],
@@ -90,7 +90,7 @@ export function createT4ExponentChainGenerator(
           steps: [
             "Substitute " + tex("x = " + k) + " into the power: " + tex(k + "^{" + n + "} = " + k ** n) + ".",
             "Multiply by the coefficient: " +
-              tex(c + " \cdot " + k ** n + " = " + powerTerm) +
+              tex(c + " \\cdot " + k ** n + " = " + powerTerm) +
               ".",
           ],
           mistakePatterns: [
@@ -125,7 +125,7 @@ export function createT4ExponentChainGenerator(
           formatConstraint: "evaluated-integer",
           hint: "Evaluate the linear term at the same input value before adding it to your Part (b) result.",
           steps: [
-            "Evaluate the linear term: " + tex(b + " \cdot " + k + " = " + linearTerm) + ".",
+            "Evaluate the linear term: " + tex(b + " \\cdot " + k + " = " + linearTerm) + ".",
             "Add to your Part (b) power term: " +
               tex(powerTerm + " + " + linearTerm + " = " + total) +
               ".",

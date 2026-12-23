@@ -63,7 +63,7 @@ export function createT6CoordinateTriangleGenerator(
               tex("BC = " + y1 + " - " + y0 + " = " + h) +
               ".",
             "Apply the Pythagorean theorem: " +
-              tex("AC = \sqrt{" + w + "^2 + " + h + "^2} = \sqrt{" + d * d + "} = " + d) +
+              tex("AC = \\sqrt{" + w + "^2 + " + h + "^2} = \\sqrt{" + d * d + "} = " + d) +
               ".",
           ],
           mistakePatterns: [
@@ -127,9 +127,9 @@ export function createT6CoordinateTriangleGenerator(
           hint: "Multiply the two perpendicular legs and divide by two.",
           steps: [
             "Use the perpendicular legs as base and height: " +
-              tex("\text{Area} = \frac{1}{2} \cdot " + w + " \cdot " + h) +
+              tex("\\text{Area} = \\frac{1}{2} \\cdot " + w + " \\cdot " + h) +
               ".",
-            "Simplify to obtain " + tex("\text{Area} = " + area) + ".",
+            "Simplify to obtain " + tex("\\text{Area} = " + area) + ".",
           ],
           mistakePatterns: [
             {
@@ -145,7 +145,7 @@ export function createT6CoordinateTriangleGenerator(
                 "Area requires the perpendicular legs rather than the slanted hypotenuse, plus the triangle half-factor.",
             },
           ],
-          carryForwardNote: "Area " + tex("\text{Area} = " + area),
+          carryForwardNote: "Area " + tex("\\text{Area} = " + area),
         },
       ],
     };

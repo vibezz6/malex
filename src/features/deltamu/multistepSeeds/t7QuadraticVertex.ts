@@ -81,7 +81,7 @@ export function createT7QuadraticVertexGenerator(
           hint: "The vertex lies halfway between the two roots, or equivalently at " + tex("x = -b/(2a)") + ".",
           steps: [
             "Average the two roots from Part (a): " +
-              tex("x_v = \frac{" + r1 + " + " + r2 + "}{2} = \frac{" + bMag + "}{2}") +
+              tex("x_v = \\frac{" + r1 + " + " + r2 + "}{2} = \\frac{" + bMag + "}{2}") +
               ".",
             "Simplify to get " + tex("x_v = " + h) + ".",
           ],
