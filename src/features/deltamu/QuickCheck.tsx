@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { MathText } from "@/features/stem/desk/StemMath";
 import { AnswerPreview } from "./AnswerPreview";
-import { describeExpectedFormat } from "./answerFormat";
+import { formatAnswerGuidance } from "./answerFormat";
 import { generateProblem } from "./generators";
 import { LESSON_TRANSFER_PATTERNS } from "./lessonTransfer";
 import { formatChoiceToMath } from "./MathFormat";
@@ -23,7 +23,7 @@ export function QuickCheck({ nodeId }: { nodeId: string }) {
   );
   const [typed, setTyped] = useState("");
   const [verdict, setVerdict] = useState<"correct" | "incorrect" | null>(null);
-  const formatCue = describeExpectedFormat(problem);
+  const formatCue = formatAnswerGuidance(problem);
 
   return (
     <div

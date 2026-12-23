@@ -45,8 +45,8 @@ import {
   type PrereqRescueTarget,
 } from "./prereqRescue";
 import { generateSentinelBossProblem } from "./sentinelExam";
-import { generateTransferOrBridgeProblem } from "./transferExam";
-import type { TransferTagInfo } from "./transferRegistry";
+import { generateFreshTransferTwin, generateTransferOrBridgeProblem } from "./transferExam";
+import { hasTransferPack, type TransferTagInfo } from "./transferRegistry";
 import {
   awardSentinelCrest,
   getTierSentinel,
@@ -64,7 +64,14 @@ import {
   setSoundMuted,
 } from "./soundEngine";
 import { formatQuizCountdown, quizQuestionLimitMs, quizSessionLimitMs, wholeQuizCountdown } from "./quizClock";
-import { diagnoseMistake, generateFreshTwin } from "./mentor";
+import { diagnoseMistake, diagnoseMistakeOrFallback, generateFreshTwin } from "./mentor";
+import {
+  createKpGateState,
+  kpGateStatusLabel,
+  recordKpAttempt,
+  shouldAutoWeaveTransfer,
+  type KpGateState,
+} from "./kpGate";
 import {
   decrementMistakeSlip,
   listSlipRepairTargets,
@@ -72,10 +79,17 @@ import {
   recordMistakeSlip,
   recordTransferCompletion,
 } from "./storage";
-import { AnswerPreview } from "./AnswerPreview";
-import { describeExpectedFormat } from "./answerFormat";
-import { applyInputFieldEdit, deleteBeforeCursor, insertIntoField } from "./fieldEdit";
+import { formatAnswerGuidance } from "./answerFormat";
 import { formatChoiceToMath } from "./MathFormat";
+import { MathInputBox } from "./MathInputBox";
+import {
+  createEmptyMathDoc,
+  deleteBackward,
+  insertKeypadToken,
+  parseExpressionToMathDoc,
+  serializeMathDoc,
+  type MathDoc,
+} from "./mathInputModel";
 import { MathKeypad } from "./MathKeypad";
 import { MathWorkbench, ScratchpadToggle, WorkbenchLayout } from "./MathWorkbench";
 import {
@@ -106,7 +120,6 @@ import {
   FlagProblemBar,
   keypadModeForProblem,
   refreshedMemoryLine,
-  shouldShowAnswerPreview,
   StudioHud,
   type StudioMobileAction,
 } from "./session/SessionChrome";
@@ -203,7 +216,14 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
   const [interludeStage, setInterludeStage] = useState<InterludeStage>(2);
   const [answerMode, setAnswerMode] = useState<"type" | "choice">("type");
   const [functionsPinned, setFunctionsPinned] = useState<boolean | null>(null);
-  const [typed, setTyped] = useState("");
+  const [mathDoc, setMathDoc] = useState<MathDoc>(() => createEmptyMathDoc());
+  const typed = useMemo(() => serializeMathDoc(mathDoc), [mathDoc]);
+  const setTyped = useCallback((next: string) => {
+    setMathDoc(next ? parseExpressionToMathDoc(next) : createEmptyMathDoc());
+  }, []);
+  const [kpGate, setKpGate] = useState<KpGateState>(() => createKpGateState(0));
+  const kpGateInitializedRef = useRef<string | null>(null);
+  const [twinTransferTag, setTwinTransferTag] = useState<TransferTagInfo | null>(null);
   const [useThumbPad, setUseThumbPad] = useState(false);
 
   useEffect(() => {
@@ -318,6 +338,37 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
 
   const activeNode = activeNodeId ? getNode(activeNodeId) : undefined;
 
+  useEffect(() => {
+    if (!ready || mode !== "lesson" || !activeNodeId) return;
+    if (kpGateInitializedRef.current === activeNodeId) return;
+    kpGateInitializedRef.current = activeNodeId;
+    setKpGate(createKpGateState(state.mastery[activeNodeId]?.masteryScore ?? 0));
+  }, [activeNodeId, mode, ready, state.mastery]);
+
+  // Auto-weave Reverse-Transfer hubs into Lesson KP 3 mastery seal and mastered Spaced Reviews.
+  // Locked to this question boundary so score/kpGate changes during feedback never swap the prompt.
+  const questionAutoTransfer = useMemo(
+    () => {
+      if (!activeNodeId) return false;
+      const record = state.mastery[activeNodeId];
+      return shouldAutoWeaveTransfer({
+        mode,
+        isInterleaved,
+        explicitTransfer: transfer,
+        explicitBridge: Boolean(bridgeSlug),
+        hasTransfer: hasTransferPack(activeNodeId),
+        pinnedPatternId,
+        kpGate: mode === "lesson" ? kpGate : undefined,
+        questionIndex,
+        sessionCorrect,
+        isMasteredNode: record?.status === "mastered",
+        needsRepair: Boolean(record?.needsRepair),
+      });
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [activeNodeId, bridgeSlug, isInterleaved, mode, phase, pinnedPatternId, questionIndex, ready, transfer],
+  );
+
   // Locked to this question. `ready` reads hydrated mastery; a later score
   // change during feedback must not rebuild the problem on screen.
   const questionDifficulty = useMemo(
@@ -368,13 +419,13 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
       pinnedPatternId ??
       (isSlips ? activeSlipTarget?.problemPatternId : undefined) ??
       (opensForcedPattern ? FORCED_OPENER_PATTERN[activeNodeId] : undefined);
-    if (transfer || bridgeSlug) {
+    if (transfer || bridgeSlug || questionAutoTransfer) {
       const transferResult = generateTransferOrBridgeProblem({
         nodeId: activeNodeId,
         seed: problemSeed,
         difficulty: questionDifficulty,
         patternId,
-        transfer,
+        transfer: transfer || questionAutoTransfer,
         bridgeSlug,
       });
       return {
@@ -402,6 +453,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
     mode,
     pinnedPatternId,
     questionDifficulty,
+    questionAutoTransfer,
     questionIndex,
     quizTier,
     seedBase,
@@ -410,11 +462,10 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
   const baseProblem = problemBundle.problem;
   const synthesizedSkills = problemBundle.synthesizedSkills;
   const synthesisSource = problemBundle.synthesisSource;
-  const transferTag = problemBundle.transferTag;
+  const transferTag = twin ? twinTransferTag : problemBundle.transferTag;
   const problem = twin ?? baseProblem;
-  const formatCue = describeExpectedFormat(problem);
+  const formatCue = formatAnswerGuidance(problem);
   const keypadMode = keypadModeForProblem(activeNode?.tier, problem);
-  const showPreview = shouldShowAnswerPreview(typed);
 
   useEffect(() => {
     setFlaggedIds(new Set(readFlaggedProblems().map((item) => item.id)));
@@ -510,6 +561,10 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
           ? computeFlowBonusXp(baseProblemXp, nextFlow.multiplier)
           : 0;
       const nextUnassistedMisses = !correct && !assisted ? consecutiveUnassistedMisses + 1 : 0;
+      const kpStep =
+        mode === "lesson" && !wasMastered
+          ? recordKpAttempt(kpGate, { correct, assisted, currentScore: priorScore })
+          : null;
       const outcome = recordAttempt(state, activeNodeId, {
         correct,
         responseMs,
@@ -520,7 +575,9 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
         reclaimBonus: pendingReclaim && correct && !assisted,
         flowBonusXp,
         confirmedWeakness: nextUnassistedMisses >= 2,
+        ...(kpStep ? { nextMasteryScoreOverride: kpStep.targetMasteryScore } : {}),
       });
+      if (kpStep) setKpGate(kpStep.nextGate);
       setFlowCombo(nextFlow);
       if (pendingReclaim) setPendingReclaim(false);
 
@@ -683,7 +740,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
         ...(isQuiz && !correct && wasMastered ? { scheduledForReview: true } : {}),
       });
     },
-    [activeNodeId, bridgeSlug, commitState, consecutiveUnassistedMisses, copilotAssisted, feedback, flowCombo, guideCursor, isBoss, isInterleaved, isQuiz, isReview, isSlips, mode, pendingReclaim, problem, quizTier, sessionCorrect, sessionTotal, state, transfer],
+    [activeNodeId, bridgeSlug, commitState, consecutiveUnassistedMisses, copilotAssisted, feedback, flowCombo, guideCursor, isBoss, isInterleaved, isQuiz, isReview, isSlips, kpGate, mode, pendingReclaim, problem, quizTier, sessionCorrect, sessionTotal, state, transfer],
   );
 
   const quizTotalLimitMs = useMemo(
@@ -726,6 +783,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
     setGuideCursor(0);
     setCopilotAssisted(false);
     setTwin(null);
+    setTwinTransferTag(null);
     setActiveRescueTarget(null);
     setStepCursor(1);
     setFeedback(null);
@@ -733,7 +791,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
     setTyped("");
     // Whole-quiz clock runs continuously across the quiz rather than resetting per problem.
     setQuestionIndex((i) => i + 1);
-  }, [activeNodeId, clearSubmitGesture, goalReached, mode, seenInterludes, state.mastery]);
+  }, [activeNodeId, clearSubmitGesture, goalReached, mode, seenInterludes, setTyped, state.mastery]);
 
   const handleContinueInterlude = useCallback(() => {
     clearSubmitGesture();
@@ -743,6 +801,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
         : undefined;
     setPinnedPatternId(core ?? null);
     setTwin(null);
+    setTwinTransferTag(null);
     setFeedback(null);
     setShowHint(false);
     setTyped("");
@@ -751,7 +810,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
     setCopilotAssisted(false);
     setQuestionIndex((i) => i + 1);
     setPhase("drill");
-  }, [activeNodeId, clearSubmitGesture, interludeStage, mode]);
+  }, [activeNodeId, clearSubmitGesture, interludeStage, mode, setTyped]);
 
   const saveFlag = useCallback(
     (note: string) => {
@@ -778,11 +837,23 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
     clearSubmitGesture();
     setPendingReclaim(Boolean(feedback && !feedback.correct));
     twinSalt.current += 1;
-    const next = generateFreshTwin(
-      problem,
-      (seedBase + questionIndex * 7919 + twinSalt.current * 104729) >>> 0,
-    );
-    setTwin(next);
+    const twinSeed = (seedBase + questionIndex * 7919 + twinSalt.current * 104729) >>> 0;
+    if (transfer || bridgeSlug || questionAutoTransfer) {
+      const nextTransfer = generateFreshTransferTwin({
+        currentPrompt: problem.prompt,
+        nodeId: problem.nodeId,
+        seed: twinSeed,
+        difficulty: problem.difficulty ?? questionDifficulty,
+        transfer: transfer || questionAutoTransfer,
+        bridgeSlug,
+      });
+      setTwin(nextTransfer.problem);
+      setTwinTransferTag(nextTransfer.tag);
+    } else {
+      const next = generateFreshTwin(problem, twinSeed);
+      setTwin(next);
+      setTwinTransferTag(null);
+    }
     setActiveRescueTarget(null);
     setGuideCursor(0);
     setCopilotAssisted(false);
@@ -790,7 +861,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
     setFeedback(null);
     setShowHint(false);
     setTyped("");
-  }, [clearSubmitGesture, feedback, problem, questionIndex, seedBase]);
+  }, [bridgeSlug, clearSubmitGesture, feedback, problem, questionAutoTransfer, questionDifficulty, questionIndex, seedBase, setTyped, transfer]);
 
   const handleRescueComplete = useCallback(
     (payload: { prereqNodeId: string; totalResponseMs: number }) => {
@@ -965,13 +1036,13 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
   };
 
   const insertToken = (token: string, cursorOffset?: number) => {
-    applyInputFieldEdit(inputRef.current, typed, setTyped, (value, start, end) =>
-      insertIntoField(value, start, end, token, cursorOffset),
-    );
+    setMathDoc((prev) => insertKeypadToken(prev, token, cursorOffset));
+    requestAnimationFrame(() => inputRef.current?.focus());
   };
 
   const backspaceToken = () => {
-    applyInputFieldEdit(inputRef.current, typed, setTyped, deleteBeforeCursor);
+    setMathDoc((prev) => deleteBackward(prev));
+    requestAnimationFrame(() => inputRef.current?.focus());
   };
 
   const lessonNeedsUnlockCheck = mode === "lesson" && Boolean(node && node.prerequisites.length > 0);
@@ -1184,13 +1255,13 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
           ? feedback.correct
             ? `Review extended · ${PACE_LABELS[feedback.fluency]}`
             : "Reset interval · Try another"
-        : feedback.masteryDelta > 0
-          ? `+${feedback.masteryDelta}% mastery · ${PACE_LABELS[feedback.fluency]}`
-          : feedback.masteryDelta < 0
-            ? `${feedback.masteryDelta}% mastery · Try another`
+        : feedback.correct && feedback.assisted
+          ? "Guided solve · Try one on your own"
+          : feedback.masteryDelta > 0
+            ? `+${feedback.masteryDelta}% mastery · ${PACE_LABELS[feedback.fluency]}`
             : feedback.correct
               ? `100% mastered · ${PACE_LABELS[feedback.fluency]}`
-              : "Try another";
+              : "Recovery needed";
 
   const attemptMemoryLine = feedback?.correct
     ? refreshedMemoryLine(feedback.fireCredited)
@@ -1386,6 +1457,18 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
             <span className="shrink-0 rounded-full bg-[var(--surface-2)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--muted)]">
               {difficultyLabel(questionDifficulty)}
             </span>
+            {mode === "lesson" && currentMastery?.status !== "mastered" ? (
+              <span
+                data-testid="session-kp-gate-status"
+                className={
+                  kpGate.needsRecovery
+                    ? "shrink-0 rounded-full border border-[color-mix(in_srgb,var(--ochre)_40%,var(--hairline))] bg-[var(--surface-2)] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[var(--ochre)]"
+                    : "shrink-0 rounded-full border border-[var(--hairline)] bg-[var(--surface-2)] px-2.5 py-0.5 font-mono text-[11px] text-[var(--muted)]"
+                }
+              >
+                {kpGateStatusLabel(kpGate)}
+              </span>
+            ) : null}
           </div>
 
           {!feedback && !isQuiz ? (
@@ -1563,26 +1646,22 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
               className="mx-auto w-full min-w-0 max-w-md space-y-3.5"
             >
               <div className="space-y-2">
-                <input
-                  ref={inputRef}
-                  type="text"
+                <MathInputBox
+                  doc={mathDoc}
+                  onDocChange={setMathDoc}
+                  inputRef={inputRef}
                   inputMode={useThumbPad ? "none" : "text"}
                   autoFocus
-                  value={typed}
-                  onChange={(e) => setTyped(e.target.value)}
                   placeholder="Type your answer"
-                  aria-label="Answer input"
-                  aria-describedby={formatCue ? "answer-format-cue" : undefined}
-                  className="atelier-field min-h-12 w-full rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)]/70 px-4 py-3 text-center font-mono text-lg text-[var(--ink)] transition-colors placeholder:text-[var(--muted)]/75 focus:border-[var(--accent)] focus:bg-[var(--surface)] focus:ring-2 focus:ring-[color-mix(in_srgb,var(--accent)_22%,transparent)]"
+                  ariaLabel="Answer input"
+                  ariaDescribedBy={formatCue ? "answer-format-cue" : undefined}
                 />
                 {formatCue ? (
-                  <p id="answer-format-cue" className="text-center font-mono text-[11px] text-[var(--muted)]">
+                  <p id="answer-format-cue" className="text-center text-xs text-[var(--muted)]">
                     {formatCue}
                   </p>
                 ) : null}
               </div>
-
-              {showPreview ? <AnswerPreview value={typed} /> : null}
 
               <MathKeypad
                 onInsert={insertToken}
@@ -1822,12 +1901,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
                 ) : (
                   <p className="mt-3 text-sm leading-relaxed text-[var(--ink)]">
                     <span className="font-semibold">What likely happened. </span>
-                    <MathText
-                      text={
-                        diagnoseMistake(problem, feedback.userAnswer)?.diagnosis ??
-                        "This one doesn't match a single common slip. Walk the steps one at a time and check the operation that undoes the last move."
-                      }
-                    />
+                    <MathText text={diagnoseMistakeOrFallback(problem, feedback.userAnswer)} />
                   </p>
                 )
               ) : null}
@@ -1862,7 +1936,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
 
               {!feedback.correct && stepCursor >= problem.steps.length ? (
                 <p className="mt-2.5 text-xs text-[var(--muted)]">
-                  That&rsquo;s the full solution. A fresh twin locks it in.
+                  That&rsquo;s the full solution. Try a fresh variation to lock it in.
                 </p>
               ) : null}
             </div>
@@ -1878,52 +1952,72 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
               />
             ) : null}
 
-            <div className="flex max-w-full flex-wrap items-center justify-between gap-x-3 gap-y-2 pt-1">
-              {!isQuiz && (!feedback.correct || feedback.assisted) ? (
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleFreshTwin}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)]"
-                  >
-                    <span>{feedback.correct ? "Try a fresh twin" : "Try a fresh twin to reclaim"}</span>
-                  </button>
-                  {!feedback.correct && consecutiveMisses >= 2 && canUseCopilot ? (
-                    <button
-                      type="button"
-                      onClick={openCopilotDrawer}
-                      className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--accent)]/45 bg-[var(--accent-soft)]/70 px-3.5 py-2 text-xs font-semibold text-[var(--accent-text)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--accent-fg)]"
-                    >
-                      <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                      <span>Ask Co-Pilot</span>
-                    </button>
-                  ) : null}
+            {(() => {
+              const recoveryPrimary = !isQuiz && (!feedback.correct || feedback.assisted);
+              return (
+                <div className="flex max-w-full flex-wrap items-center justify-between gap-x-3 gap-y-2 pt-1">
+                  {recoveryPrimary ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        ref={nextBtnRef}
+                        type="button"
+                        data-testid="session-fresh-variation-btn"
+                        data-primary-cta="true"
+                        onClick={(event) => {
+                          if (isKeyboardActivation(event.detail, submitGestureRef.current)) return;
+                          handleFreshTwin();
+                        }}
+                        className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)]"
+                      >
+                        <span>Try a Fresh Variation</span>
+                      </button>
+                      {!feedback.correct && consecutiveMisses >= 2 && canUseCopilot ? (
+                        <button
+                          type="button"
+                          onClick={openCopilotDrawer}
+                          className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3.5 py-2 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
+                        >
+                          <Sparkles className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" aria-hidden />
+                          <span>Ask Co-Pilot</span>
+                        </button>
+                      ) : null}
+                    </div>
+                  ) : (
+                    <span className="font-mono text-[11px] text-[var(--muted)]">
+                      Enter continues
+                    </span>
+                  )}
+                  <div className="ml-auto flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+                    {recoveryPrimary ? (
+                      <button
+                        type="button"
+                        data-testid="session-next-problem-btn"
+                        onClick={handleNextProblem}
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)]"
+                      >
+                        <span>{goalReached ? "Finish Session" : "Next Problem"}</span>
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+                      </button>
+                    ) : (
+                      <button
+                        ref={nextBtnRef}
+                        type="button"
+                        data-testid="session-next-problem-btn"
+                        data-primary-cta="true"
+                        onClick={(event) => {
+                          if (isKeyboardActivation(event.detail, submitGestureRef.current)) return;
+                          handleNextProblem();
+                        }}
+                        className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)]"
+                      >
+                        <span>{goalReached ? "Finish Session" : "Next Problem"}</span>
+                        <ArrowRight className="h-4 w-4" aria-hidden />
+                      </button>
+                    )}
+                  </div>
                 </div>
-              ) : (
-                <span className="font-mono text-[11px] text-[var(--muted)]">
-                  Enter continues
-                </span>
-              )}
-              <div className="ml-auto flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-                {!isQuiz && (!feedback.correct || feedback.assisted) ? (
-                  <span className="font-mono text-[11px] text-[var(--muted)]">
-                    Enter continues
-                  </span>
-                ) : null}
-                <button
-                  ref={nextBtnRef}
-                  type="button"
-                  onClick={(event) => {
-                    if (isKeyboardActivation(event.detail, submitGestureRef.current)) return;
-                    handleNextProblem();
-                  }}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)]"
-                >
-                  <span>{goalReached ? "Finish Session" : "Next Problem"}</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden />
-                </button>
-              </div>
-            </div>
+              );
+            })()}
           </div>
         )}
         {phase === "drill" && activeNodeId && problem.id !== EMPTY_PROBLEM.id ? (

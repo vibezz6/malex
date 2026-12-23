@@ -24,7 +24,7 @@ import {
 import { generateProblem } from "./generators";
 import { DOMAIN_LABELS, getNode } from "./graph";
 import { AnswerPreview } from "./AnswerPreview";
-import { describeExpectedFormat } from "./answerFormat";
+import { formatAnswerGuidance } from "./answerFormat";
 import { applyInputFieldEdit, deleteBeforeCursor, insertIntoField } from "./fieldEdit";
 import { formatChoiceToMath } from "./MathFormat";
 import { MathKeypad } from "./MathKeypad";
@@ -105,7 +105,7 @@ export function DiagnosticClient() {
   }, [currentNodeId, engine.records.length, seedNonce]);
 
   const currentNode = currentNodeId ? getNode(currentNodeId) : undefined;
-  const formatCue = problem ? describeExpectedFormat(problem) : null;
+  const formatCue = problem ? formatAnswerGuidance(problem) : null;
 
   const applyStepAnswer = useCallback(
     (value: string) => {
