@@ -60,13 +60,18 @@ describe("Multistep Unlocking, Scheduling, FIRe Credit, Persistence & Bundle Iso
     expect(isMultistepUnlocked(t4Task, beginner)).toBe(false);
     expect(getMissingMultistepPrereqs(t4Task, beginner)).toEqual(["like-terms-distributive"]);
 
-    // Mastering the final prerequisite unlocks it and schedules it on /today
+    // Mastering the final prerequisite unlocks Tier IV Multistep tasks and schedules one on /today
     beginner.mastery["like-terms-distributive"] = makeMastered("like-terms-distributive", now);
     expect(isMultistepUnlocked(t4Task, beginner)).toBe(true);
-    expect(pickScheduledMultistepTask(beginner, now)?.task.slug).toBe(t4Task.slug);
+    const unlockedSlugs = listUnlockedMultistepTasks(beginner).map((t) => t.slug);
+    expect(unlockedSlugs).toContain(t4Task.slug);
+    expect(unlockedSlugs).toContain("ms-t4-distributive-eval-chain");
+    const picked = pickScheduledMultistepTask(beginner, now);
+    expect(picked).not.toBeNull();
+    expect(unlockedSlugs).toContain(picked!.task.slug);
     const feed = buildTaskFeed(beginner, now);
     const msTask = feed.find((t) => t.kind === "multistep");
-    expect(msTask?.href).toBe(`/session/multistep/${t4Task.slug}`);
+    expect(msTask?.href).toBe(`/session/multistep/${picked!.task.slug}`);
   });
 
   it("prioritizes highest unlocked uncompleted tier and only resurfaces completed tasks when decayed after 7 days", () => {
@@ -86,19 +91,25 @@ describe("Multistep Unlocking, Scheduling, FIRe Credit, Persistence & Bundle Iso
       state.mastery[id] = makeMastered(id, now);
     }
 
-    // Highest unlocked uncompleted tier (Tier V) is picked first
+    // Highest unlocked uncompleted tier (Tier V) is picked first (both Wave 13 & Seed unlocked)
+    const firstPick = pickScheduledMultistepTask(state, now);
+    expect(firstPick?.task.tier).toBe(5);
+    expect(firstPick?.task.slug).toBe("ms-t5-parallel-line-construction");
+
+    // Completing first Tier V task advances to the remaining Tier V task
+    state = recordMultistepCompletion(state, "ms-t5-parallel-line-construction", 100, now);
     expect(pickScheduledMultistepTask(state, now)?.task.slug).toBe(
       "multistep-t5-linear-model-intersection",
     );
 
-    // After completing Tier V, Tier IV uncompleted is scheduled next
+    // After completing all unlocked Tier V tasks, Tier IV uncompleted is scheduled next
     state = recordMultistepCompletion(state, "multistep-t5-linear-model-intersection", 100, now);
-    expect(pickScheduledMultistepTask(state, now)?.task.slug).toBe(
-      "multistep-t4-exponent-power-chain",
-    );
+    expect(pickScheduledMultistepTask(state, now)?.task.tier).toBe(4);
 
-    // After completing both recently, nothing is spammed
-    state = recordMultistepCompletion(state, "multistep-t4-exponent-power-chain", 100, now);
+    // After completing every unlocked task recently, nothing is spammed
+    for (const unlocked of listUnlockedMultistepTasks(state)) {
+      state = recordMultistepCompletion(state, unlocked.slug, 100, now);
+    }
     expect(pickScheduledMultistepTask(state, now + 2 * DAY_MS)).toBeNull();
 
     // 10 days later when memory has decayed (R < 0.88), resurfaces as a refresh
