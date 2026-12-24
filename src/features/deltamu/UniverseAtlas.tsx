@@ -88,6 +88,7 @@ const LABELS: { tier: number; x: number; y: number; text: string; tone: string }
  *  with clear vertical separation instead of reusing the title positions. */
 const SEALED_POS: Record<number, { x: number; y: number }> = {
   2: { x: 350, y: 558 },
+  6: { x: 865, y: 515 },
   7: { x: 470, y: 190 },
   8: { x: 900, y: 138 },
   9: { x: 470, y: 88 },

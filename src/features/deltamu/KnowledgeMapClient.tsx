@@ -103,10 +103,14 @@ const COMPACT_TIER_NAME: Partial<Record<MathTier, string>> = {
   8: "Trig & Precalc",
 };
 
-function sealedTierLabel(tier: MathTier, count: number): string {
+function sealedTierShortLabel(tier: MathTier): string {
   const rawName = TIER_LABELS[tier].title.split("·")[1]?.trim() ?? `Unit ${tier}`;
   const name = COMPACT_TIER_NAME[tier] ?? rawName;
-  return `Unit ${tier} · ${name} — ${count} upcoming topics`;
+  return `Unit ${tier} · ${name}`;
+}
+
+function sealedTierLabel(tier: MathTier, count: number): string {
+  return `${sealedTierShortLabel(tier)} — ${count} upcoming topics`;
 }
 
 function sectorSpotlight(tier: number) {
@@ -504,7 +508,7 @@ export function KnowledgeMapClient() {
               type="button"
               onClick={() => setInspectorOpen(false)}
               aria-label="Close topic details"
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)]"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)] sm:h-10 sm:w-10"
             >
               <X className="h-4 w-4" aria-hidden />
             </button>
@@ -628,7 +632,7 @@ export function KnowledgeMapClient() {
                       ) : !msUnlocked ? (
                         <Lock className="h-3.5 w-3.5 shrink-0 text-[var(--muted)]" aria-hidden />
                       ) : null}
-                      <span className="min-w-0 truncate">{ms.title} →</span>
+                      <span className="min-w-0 line-clamp-2 leading-snug">{ms.title} →</span>
                     </span>
                     <span
                       className={`tabular shrink-0 font-mono text-[10px] uppercase tracking-[0.08em] ${
@@ -643,7 +647,7 @@ export function KnowledgeMapClient() {
                         ? `Cleared · ${msCompletion.bestAccuracyPct}%`
                         : msUnlocked
                           ? "Multi-Step"
-                          : `${msReadyCount}/${ms.requiredNodeIds.length} prereqs`}
+                          : `${msReadyCount}/${ms.requiredNodeIds.length} ready`}
                     </span>
                   </Link>
                 );
@@ -714,7 +718,7 @@ export function KnowledgeMapClient() {
                     type="button"
                     onClick={() => selectNode(p.id, true)}
                     className={[
-                      "inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius)] border px-2.5 py-1 text-xs transition-colors",
+                      "inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] border px-2.5 py-1 text-xs transition-colors sm:min-h-9",
                       done
                         ? "border-[var(--ok)]/40 bg-[var(--bg)] text-[var(--ok)]"
                         : "border-[var(--hairline)] bg-[var(--bg)] text-[var(--ink)] hover:border-[var(--accent)]",
@@ -745,7 +749,7 @@ export function KnowledgeMapClient() {
                   key={d.id}
                   type="button"
                   onClick={() => selectNode(d.id, true)}
-                  className="inline-flex min-h-9 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-2.5 py-1 text-xs text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)]"
+                  className="inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-2.5 py-1 text-xs text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)] sm:min-h-9"
                 >
                   {d.shortTitle}
                 </button>
@@ -778,7 +782,7 @@ export function KnowledgeMapClient() {
                 {selectedTierSentinel.status === "ready" ? (
                   <Link
                     href={selectedTierSentinel.href}
-                    className="inline-flex min-h-9 shrink-0 items-center rounded-[var(--radius)] bg-[var(--accent)] px-3 text-xs font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+                    className="inline-flex min-h-11 shrink-0 items-center rounded-[var(--radius)] bg-[var(--accent)] px-3 text-xs font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] sm:min-h-9"
                   >
                     Start Check →
                   </Link>
@@ -828,7 +832,7 @@ export function KnowledgeMapClient() {
         {/* Optional Collapsible Worked Examples */}
         {selected.workedExamples.length > 0 ? (
           <details className="group border-t border-[var(--hairline)] pt-3">
-            <summary className="flex min-h-9 cursor-pointer list-none items-center justify-between text-xs font-medium text-[var(--muted)] outline-none hover:text-[var(--ink)] [&::-webkit-details-marker]:hidden">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-xs font-medium text-[var(--muted)] outline-none hover:text-[var(--ink)] sm:min-h-9 [&::-webkit-details-marker]:hidden">
               <span>Worked examples ({selected.workedExamples.length})</span>
               <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" aria-hidden />
             </summary>
@@ -1282,9 +1286,12 @@ export function KnowledgeMapClient() {
                 type="button"
                 aria-label="Show course summary"
                 onClick={() => setHudHidden(false)}
-                className="tabular relative z-40 mx-3 mt-3 inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] uppercase tracking-[0.1em] text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:absolute lg:left-4 lg:top-4 lg:mx-0 lg:mt-0 lg:min-h-10"
+                className="tabular relative z-40 mx-3 mt-3 inline-flex min-h-11 items-center self-start rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] uppercase tracking-[0.1em] text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:absolute lg:left-4 lg:top-4 lg:mx-0 lg:mt-0 lg:min-h-10"
               >
-                {profile.masteredCount}/{KNOWLEDGE_GRAPH.length} Mastered · {frontier.length} Ready · {dueSet.size} Due
+                <span className="lg:hidden">Course Overview</span>
+                <span className="hidden lg:inline">
+                  {profile.masteredCount}/{KNOWLEDGE_GRAPH.length} Mastered · {frontier.length} Ready · {dueSet.size} Due
+                </span>
               </button>
             ) : (
               <aside className="atlas-hud relative z-40 mx-3 mt-3 max-w-full rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[color-mix(in_srgb,var(--surface)_94%,transparent)] p-3.5 lg:absolute lg:left-4 lg:top-4 lg:mx-0 lg:mt-0 lg:max-h-[calc(100%-7.5rem)] lg:w-[260px] lg:overflow-y-auto">
@@ -1417,38 +1424,43 @@ export function KnowledgeMapClient() {
           </UniverseAtlas>
         </div>
       ) : (
-        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col lg:min-h-0 lg:overflow-hidden">
-          <SkillTreeCanvas
-            nodes={activeGraphNodes}
-            statusMap={statusMap}
-            dueSet={dueSet}
-            slipSet={slipIds}
-            selectedId={selectedId}
-            hoveredId={hoveredId}
-            query={query}
-            filter={filter}
-            tierFilter={tierFilter}
-            pathOn={pathOn}
-            onTogglePath={() => setPathOn((current) => !current)}
-            onSelect={(id) => selectNode(id, true)}
-            onHover={setHoveredId}
-            domainLabel={(node) => DOMAIN_LABELS[node.domain]}
-            fogActive={!peekFullSyllabus}
-            visibilityById={fog.byNode}
-            unlockHint={(id) => getUnlockHint(id, state.mastery)}
-            sealedGates={sealedTiers.map((summary) => ({
-              tier: summary.tier,
-              label: sealedTierLabel(summary.tier, summary.total),
-            }))}
-            activeId={corridorId}
-            masteryMap={state.mastery}
-            sentinelProgressByTier={sentinelProgressByTier}
-            sentinelNodeIds={sentinelNodeIds}
-          />
+        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col lg:min-h-0 lg:flex-row lg:overflow-hidden">
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+            <SkillTreeCanvas
+              nodes={activeGraphNodes}
+              statusMap={statusMap}
+              dueSet={dueSet}
+              slipSet={slipIds}
+              selectedId={selectedId}
+              hoveredId={hoveredId}
+              query={query}
+              filter={filter}
+              tierFilter={tierFilter}
+              pathOn={pathOn}
+              onTogglePath={() => setPathOn((current) => !current)}
+              onSelect={(id) => selectNode(id, true)}
+              onHover={setHoveredId}
+              domainLabel={(node) => DOMAIN_LABELS[node.domain]}
+              fogActive={!peekFullSyllabus}
+              visibilityById={fog.byNode}
+              unlockHint={(id) => getUnlockHint(id, state.mastery)}
+              sealedGates={sealedTiers.map((summary) => ({
+                tier: summary.tier,
+                label: sealedTierLabel(summary.tier, summary.total),
+                shortLabel: sealedTierShortLabel(summary.tier),
+                count: summary.total,
+              }))}
+              activeId={corridorId}
+              masteryMap={state.mastery}
+              sentinelProgressByTier={sentinelProgressByTier}
+              sentinelNodeIds={sentinelNodeIds}
+              drawerOpen={inspectorOpen}
+            />
+          </div>
           {inspectorOpen ? (
             <aside
               aria-label="Selected topic details"
-              className="z-40 hidden min-h-0 w-[360px] max-w-[calc(100%-2rem)] flex-col overflow-y-auto border-l border-[var(--hairline)] bg-[var(--surface)] p-5 sm:p-6 lg:absolute lg:inset-y-0 lg:right-0 lg:flex"
+              className="z-30 hidden min-h-0 w-[360px] shrink-0 flex-col overflow-y-auto border-l border-[var(--hairline)] bg-[var(--surface)] p-5 sm:p-6 lg:flex"
             >
               {renderTopicDrawer()}
             </aside>

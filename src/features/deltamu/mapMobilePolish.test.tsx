@@ -168,5 +168,45 @@ describe("Knowledge Map & Mobile Touch Ergonomics (PR 4)", () => {
     const activeBadge = container.querySelector("[data-active-node-badge]");
     expect(activeBadge).toBeTruthy();
     expect(activeBadge?.className).toContain("z-30");
+
+    const sealedTier6 = container.querySelector('[data-sealed-tier="6"]');
+    expect(sealedTier6).toBeTruthy();
+  });
+
+  it("flows upcoming units directly inside skill-tree-scroll and matches desktop unit totals on mobile", async () => {
+    const now = Date.now();
+    const state = createInitialState(now);
+    state.mastery["place-value"] = {
+      nodeId: "place-value",
+      status: "mastered",
+      masteryScore: 100,
+      stabilityDays: 2,
+      reps: 3,
+      lapses: 0,
+      lastReviewedAt: now - 3 * 86400000,
+      dueAt: now - 1000,
+      avgResponseMs: 9000,
+      updatedAt: now - 3 * 86400000,
+      everMastered: true,
+    };
+    writeLocalDeltaMuState(state);
+
+    render(<KnowledgeMapClient />);
+
+    const scrollRegion = await screen.findByTestId("skill-tree-scroll");
+    const upcoming = screen.getByTestId("map-upcoming-units");
+    expect(scrollRegion.contains(upcoming)).toBe(true);
+
+    // Mobile unit count shows full Unit 1 denominator (1/5) even when 1 review is due
+    const mobileCount = screen.getByTestId("mobile-tier-count-1");
+    expect(mobileCount.textContent).toBe("1/5");
+
+    // Expand Unit 1 and open Place Value drawer -> verify plain-English copy and 44px mobile targets
+    fireEvent.click(screen.getByRole("button", { name: /Expand Unit 1 · Foundations/i }));
+    fireEvent.click(screen.getAllByRole("button", { name: /Place Value/i })[0]!);
+    const drawer = (await screen.findAllByTestId("map-topic-drawer"))[0]!;
+    expect(drawer.textContent).not.toMatch(/prereqs/i);
+    const closeBtn = drawer.querySelector('button[aria-label="Close topic details"]');
+    expect(closeBtn?.className).toContain("h-11");
   });
 });

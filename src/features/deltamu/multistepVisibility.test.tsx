@@ -250,7 +250,7 @@ describe("Malex 2.0 Step 4 — Multistep Depth Visibility (/character, /map, /re
     const expBtn = screen.getAllByRole("button", { name: /Integer Exponents|Exponent Rules/i })[0]!;
     fireEvent.click(expBtn);
     const expMsLinks = screen.getAllByTestId(/map-folio-multistep-link/);
-    expect(expMsLinks.some((el) => el.textContent?.includes("2/3 prereqs"))).toBe(true);
+    expect(expMsLinks.some((el) => el.textContent?.includes("2/3 ready"))).toBe(true);
     expect(document.querySelectorAll(".katex-error")).toHaveLength(0);
   }, 15_000);
 
