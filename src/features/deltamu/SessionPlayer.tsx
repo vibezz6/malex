@@ -26,7 +26,7 @@ import {
 } from "./copilotEngine";
 import { checkMathAnswer } from "./answerCheck";
 import { LessonDiagram } from "./LessonDiagram";
-import { difficultyForMastery, difficultyLabel } from "./difficulty";
+import { difficultyForMastery } from "./difficulty";
 import { generateProblem } from "./generators";
 import { LESSON_TRANSFER_PATTERNS } from "./lessonTransfer";
 import { drillProblemSeed } from "./quickCheckSeeds";
@@ -1054,10 +1054,10 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
     return (
       <div className="min-h-dvh bg-[var(--bg)] px-4 py-10">
         <div className="mx-auto w-full min-w-0 max-w-xl rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-6 shadow-[var(--sheet-shadow)] sm:p-8">
-          <p className="prep-meta">Interleaved Review</p>
+          <p className="prep-meta">Smart Review</p>
           <h1 className="prep-display mt-2">Nothing is ready to mix yet</h1>
           <p className="mt-2.5 text-sm leading-relaxed text-[var(--muted)]">
-            Interleaved review mixes mastered topics in one sitting. Continue on
+            Smart review mixes mastered topics in one sitting. Continue on
             Today&rsquo;s Feed, and this queue will be here once a topic is mastered.
           </p>
           <Link
@@ -1076,7 +1076,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
     return (
       <div className="min-h-dvh bg-[var(--bg)] px-4 py-10">
         <div className="mx-auto w-full min-w-0 max-w-xl rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-6 shadow-[var(--sheet-shadow)] sm:p-8">
-          <p className="prep-meta">Slip Repair</p>
+          <p className="prep-meta">Mistake Practice</p>
           <h1 className="prep-display mt-2">No recurring slips to repair</h1>
           <p className="mt-2.5 text-sm leading-relaxed text-[var(--muted)]">
             Recurring slips show up here after a miss. Keep practicing, and this
@@ -1440,23 +1440,20 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <h1 className="min-w-0 text-sm font-medium text-[var(--muted)]">
               {isSlips
-                ? `Slip Repair · ${Math.min(
+                ? `Mistake Practice · ${Math.min(
                     slipTargets.length,
                     sessionTotal + (feedback ? 0 : 1),
                   )} of ${slipTargets.length}`
                 : isInterleaved
-                  ? `${activeNode ? `${activeNode.title} · ${DOMAIN_LABELS[activeNode.domain]}` : "Interleaved Review"} · ${problemOrdinal}/${reviewNodes.length}`
+                  ? `${activeNode ? `${activeNode.title} · ${DOMAIN_LABELS[activeNode.domain]}` : "Smart Review"} · ${problemOrdinal}/${reviewNodes.length}`
                   : isBoss && activeSentinel
-                    ? `Unit ${activeSentinel.roman} Mastery Exam · ${activeSentinel.shortTitle}`
+                    ? `Unit ${activeSentinel.tier} Mastery Check · ${activeSentinel.shortTitle}`
                     : isQuiz
-                      ? `${quizTier ? `Unit ${quizTier} Checkpoint` : "Cumulative Quiz"} · ${Math.min(5, sessionTotal + (feedback ? 0 : 1))} of 5`
+                      ? `${quizTier ? `Unit ${quizTier} Checkpoint` : "Mixed Quiz"} · ${Math.min(5, sessionTotal + (feedback ? 0 : 1))} of 5`
                     : isReview
                       ? `Review · ${activeNode?.title ?? ""}`
                       : activeNode?.title}
             </h1>
-            <span className="shrink-0 rounded-full bg-[var(--surface-2)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--muted)]">
-              {difficultyLabel(questionDifficulty)}
-            </span>
             {mode === "lesson" && currentMastery?.status !== "mastered" ? (
               <span
                 data-testid="session-kp-gate-status"
@@ -1579,7 +1576,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
             className="mt-5 flex flex-wrap items-center justify-center gap-1.5 text-[11px]"
           >
             <span className="inline-flex items-center rounded-full border border-[color-mix(in_srgb,var(--accent)_35%,var(--hairline))] bg-[var(--surface-2)] px-2.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-[var(--accent-text)]">
-              {transferTag.label}
+              {transferTag.source === "bridge" ? "Calculus Preview" : "Extra Challenge"}
             </span>
             <span className="text-[var(--muted)]">{transferTag.detail}</span>
           </div>

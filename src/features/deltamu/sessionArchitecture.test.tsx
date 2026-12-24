@@ -60,14 +60,14 @@ describe("Sprint 8B — Decomposed SessionPlayer Modules & Active Transfer/Bridg
     cleanup();
   });
 
-  it("SessionCompletionView surfaces Structural Transfer & Calculus 1 Bridge links and suppresses duplicates inside active transfer/bridge runs", () => {
+  it("SessionCompletionView surfaces Extra Challenge on all units, gates Calculus Previews to Units 7–9, and suppresses duplicates inside active runs", () => {
     const state = createInitialState(Date.now());
-    const node = getNode("integer-exponents")!;
+    const earlyNode = getNode("integer-exponents")!;
 
     render(
       <SessionCompletionView
         state={state}
-        node={node}
+        node={earlyNode}
         isQuiz={false}
         isBoss={false}
         isReview={false}
@@ -87,10 +87,36 @@ describe("Sprint 8B — Decomposed SessionPlayer Modules & Active Transfer/Bridg
 
     const transferLink = screen.getByTestId("completion-transfer-link");
     expect(transferLink.getAttribute("href")).toBe("/session/integer-exponents?mode=review&transfer=1");
-    const bridgeLink = screen.getByTestId("completion-bridge-link");
-    expect(bridgeLink.getAttribute("href")).toBe(
-      "/session/derivatives-power-chain?mode=review&bridge=bridge-exponents-to-power-rule",
+    expect(screen.queryByTestId("completion-bridge-link")).toBeNull();
+    expect(document.querySelectorAll(".katex-error")).toHaveLength(0);
+
+    cleanup();
+
+    const upperNode = getNode("exponentials-logarithms")!;
+    render(
+      <SessionCompletionView
+        state={state}
+        node={upperNode}
+        isQuiz={false}
+        isBoss={false}
+        isReview={false}
+        isInterleaved={false}
+        quizTier={undefined}
+        activeSentinel={null}
+        bossCrestAwardedXp={0}
+        sessionTotal={4}
+        sessionCorrect={4}
+        sessionXp={32}
+        fireSummary={[]}
+        fireDetailsSummary={[]}
+        quizOutcomes={[]}
+        onRetryBoss={() => {}}
+      />,
     );
+
+    const bridgeLink = screen.getByTestId("completion-bridge-link");
+    expect(bridgeLink.getAttribute("href")).toContain("bridge=");
+    expect(bridgeLink.textContent).toContain("Calculus Preview");
     expect(document.querySelectorAll(".katex-error")).toHaveLength(0);
 
     cleanup();
@@ -98,7 +124,7 @@ describe("Sprint 8B — Decomposed SessionPlayer Modules & Active Transfer/Bridg
     render(
       <SessionCompletionView
         state={state}
-        node={node}
+        node={upperNode}
         isQuiz={false}
         isBoss={false}
         isReview={true}
@@ -120,7 +146,7 @@ describe("Sprint 8B — Decomposed SessionPlayer Modules & Active Transfer/Bridg
 
     expect(screen.queryByTestId("completion-transfer-link")).toBeNull();
     expect(screen.queryByTestId("completion-bridge-link")).toBeNull();
-    expect(screen.getByText("Calculus 1 Bridge Complete")).toBeTruthy();
+    expect(screen.getByText("Calculus Preview Complete")).toBeTruthy();
   });
 
   it("SessionLearnStage renders extracted KP 1 Learn view and invokes onStartPractice", () => {
@@ -144,6 +170,7 @@ describe("Sprint 8B — Decomposed SessionPlayer Modules & Active Transfer/Bridg
 
     expect(screen.getByText(node.title)).toBeTruthy();
     const startButtons = screen.getAllByRole("button", { name: /Start Practice/i });
+    expect(startButtons).toHaveLength(1);
     fireEvent.click(startButtons[0]!);
     expect(onStartPractice).toHaveBeenCalledTimes(1);
     expect(document.querySelectorAll(".katex-error")).toHaveLength(0);

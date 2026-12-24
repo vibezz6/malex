@@ -70,7 +70,7 @@ describe("kpGate — True Adaptive Per-KP Mastery Gating", () => {
     expect(r.nextGate.cleanStreakInKp).toBe(0);
     expect(r.nextGate.needsRecovery).toBe(true);
     expect(r.targetMasteryScore).toBe(35);
-    expect(kpGateStatusLabel(r.nextGate)).toBe(`Point 2 · Recovery 0/${MIN_CLEAN_SOLVES_PER_KP}`);
+    expect(kpGateStatusLabel(r.nextGate)).toBe(`Step 2 of 3 · Retry 0/${MIN_CLEAN_SOLVES_PER_KP}`);
     gate = r.nextGate;
 
     // 1 clean recovery solve is not enough yet -> stays in KP 2 at 55%

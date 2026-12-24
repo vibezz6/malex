@@ -7,7 +7,7 @@ import { MathText } from "@/features/stem/desk/StemMath";
 import { getNode } from "../graph";
 import type { MathKeypadMode } from "../MathKeypad";
 import type { SessionKeyTarget } from "../sessionKeys";
-import { formatFireCreditSummary, type QuizTopicDiagnostic } from "../taskFeed";
+import type { QuizTopicDiagnostic } from "../taskFeed";
 import type { CommonTrapNote, FireCreditDetail, GeneratedProblem } from "../types";
 
 const MATH_SYNTAX_PATTERN = /[\\^/_*+()=<>√π]|sqrt|pi/i;
@@ -28,12 +28,17 @@ const NUMERIC_FORMAT_CONSTRAINTS = new Set([
  * Context-aware keypad selector driven by the expected answer shape & format constraint
  * rather than blindly dumping 16 algebra/trig symbols onto simple numeric answers at Tier 3+.
  */
+const NUMERIC_TUPLE_RE =
+  /^\(\s*-?\d+(?:\.\d+|\/\d+)?\s*(?:,\s*-?\d+(?:\.\d+|\/\d+)?\s*)+\)$/;
+
 export function keypadModeForProblem(
   tier: number | undefined,
   problem: GeneratedProblem,
 ): MathKeypadMode {
   void tier;
   const answer = (problem.answer ?? "").trim();
+  if (NUMERIC_TUPLE_RE.test(answer)) return "tuple";
+
   const needsAdvanced =
     /sin|cos|tan|ln|log|∞|±|\bi\b|e\^|[|,]/i.test(answer) ||
     problem.formatConstraint === "standard-complex" ||
@@ -301,7 +306,7 @@ export function CommonTrapCallout({ trap }: { trap?: CommonTrapNote }) {
   return (
     <div className="mt-4 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--ochre)_35%,var(--hairline))] bg-[var(--surface-2)]/70 p-3.5">
       <p className="text-[11px] font-medium tracking-[0.02em] text-[var(--ochre)]">
-        <span className="uppercase tracking-[0.12em]">Common Trap</span>
+        <span className="uppercase tracking-[0.12em]">Common Mistake</span>
         {" · "}
         <span className="normal-case font-semibold">
           <MathText text={trap.title} />
@@ -327,9 +332,14 @@ export function FireCreditNote({
   details?: FireCreditDetail[];
 }) {
   const titles = refreshedMemoryTitles(nodeIds);
-  const credit = formatFireCreditSummary(nodeIds.length);
   const validDetails = details && details.length > 0 ? details : [];
-  if (titles.length === 0 && validDetails.length === 0 && !credit) return null;
+  const refreshedCount = validDetails.length > 0 ? validDetails.length : titles.length || nodeIds.length;
+  if (refreshedCount <= 0) return null;
+
+  const heading =
+    refreshedCount === 1
+      ? "Also refreshed 1 earlier skill"
+      : `Also refreshed ${refreshedCount} earlier skills`;
 
   const totalSavedMin = Math.round(
     validDetails.reduce((sum, item) => sum + item.savedReviewMinutes, 0),
@@ -337,11 +347,14 @@ export function FireCreditNote({
   const clearedCount = validDetails.filter((item) => item.clearedFromDue).length;
 
   return (
-    <div className="mt-5 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface-2)]/80 p-4">
+    <div
+      data-testid="session-refreshed-skills"
+      className="mt-5 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface-2)]/80 p-4"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--ink)]">
           <Flame className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" aria-hidden />
-          <span>FIRe Chain-Reaction Cascade</span>
+          <span>{heading}</span>
         </div>
         {totalSavedMin > 0 ? (
           <span className="tabular rounded-full border border-[color-mix(in_srgb,var(--ok)_30%,var(--hairline))] bg-[var(--surface)] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[var(--ok)]">
@@ -360,7 +373,7 @@ export function FireCreditNote({
               <span className="font-medium text-[var(--ink)]">{item.title}</span>
               <span className="tabular flex items-center gap-2 font-mono text-[11px] text-[var(--muted)]">
                 {item.deltaDays > 0 ? (
-                  <span className="text-[var(--ok)]">+{item.deltaDays}d stability</span>
+                  <span className="text-[var(--ok)]">+{item.deltaDays}d memory</span>
                 ) : null}
                 {item.clearedFromDue ? (
                   <span className="rounded-full bg-[color-mix(in_srgb,var(--ok)_12%,var(--surface))] px-2 py-0.5 text-[10px] font-semibold text-[var(--ok)]">
@@ -382,9 +395,6 @@ export function FireCreditNote({
             </span>
           ))}
         </div>
-      ) : null}
-      {credit ? (
-        <p className="mt-2.5 text-xs leading-relaxed text-[var(--ok)]">{credit}</p>
       ) : null}
     </div>
   );

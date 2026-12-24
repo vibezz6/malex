@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, BookOpen, ChevronDown, PenTool } from "lucide-react";
+import { ArrowRight, ChevronDown, PenTool } from "lucide-react";
 import { MathText } from "@/features/stem/desk/StemMath";
 import { ConceptLab } from "../ConceptLab";
 import { ConceptLabCompactProvider } from "../ConceptLabShell";
@@ -11,13 +11,10 @@ import { DOMAIN_LABELS } from "../graph";
 import { LessonDiagram } from "../LessonDiagram";
 import type { InterludeStage } from "../lessonStages";
 import { MathWorkbench, ScratchpadToggle, WorkbenchLayout } from "../MathWorkbench";
-import { QuickCheck } from "../QuickCheck";
 import type { KnowledgeNode } from "../types";
 import type { WorkbenchPrefs, WorkbenchTab } from "../workbenchPrefs";
 import { WorkedExampleCard } from "../WorkedExampleCard";
 import { CommonTrapCallout, StudioHud, type StudioMobileAction } from "./SessionChrome";
-
-const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"] as const;
 
 interface SharedStageProps {
   node: KnowledgeNode;
@@ -85,31 +82,18 @@ export function SessionLearnStage({
       }
     >
       <section className="mx-auto w-full min-w-0 max-w-[660px] rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-5 shadow-[var(--sheet-shadow)] sm:p-7">
-        {/* Compact Header */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-[var(--muted)]">
-              Unit {ROMAN[node.tier] ?? node.tier} · {DOMAIN_LABELS[node.domain]}
-            </p>
-            <h1 className="atelier-serif mt-0.5 text-2xl font-normal tracking-tight text-[var(--ink)] sm:text-[1.85rem]">
-              {node.title}
-            </h1>
-          </div>
-          <button
-            type="button"
-            onClick={onStartPractice}
-            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)]"
-          >
-            <span>Start Practice</span>
-            <ArrowRight className="h-4 w-4" aria-hidden />
-          </button>
+        {/* Compact Plain Header */}
+        <div className="min-w-0">
+          <p className="text-xs font-medium text-[var(--muted)]">
+            Unit {node.tier} · {DOMAIN_LABELS[node.domain]}
+          </p>
+          <h1 className="atelier-serif mt-0.5 text-2xl font-normal tracking-tight text-[var(--ink)] sm:text-[1.85rem]">
+            {node.title}
+          </h1>
         </div>
 
-        {/* Core Idea + Formula (compact so Worked Example #1 stays immediately above the fold) */}
+        {/* Core Idea + Formula */}
         <div className="mt-4 min-w-0 space-y-3 border-t border-[var(--hairline)] pt-4">
-          <p className="text-xs font-medium uppercase tracking-[0.12em] text-[var(--muted)]">
-            Core Idea
-          </p>
           <p className="text-[15px] leading-relaxed text-[var(--ink)]">
             <MathText text={node.idea} />
           </p>
@@ -120,95 +104,97 @@ export function SessionLearnStage({
           ) : null}
         </div>
 
-        {/* Worked Example #1 — Immediately Above the Fold */}
-        <div className="mt-5 space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-xs font-medium uppercase tracking-[0.12em] text-[var(--muted)]">
-              Point 1 of 3 · Worked Example
-            </h2>
-            <span className="font-mono text-[11px] text-[var(--muted)]">
-              Points 2 &amp; 3 unlock as you practice
-            </span>
-          </div>
+        {/* Single Crisp Worked Example */}
+        <div className="mt-5 space-y-2.5">
+          <h2 className="text-xs font-medium uppercase tracking-[0.12em] text-[var(--muted)]">
+            Worked Example
+          </h2>
           <WorkedExampleCard
             key={kp1?.workedExample.title ?? node.workedExamples[0].title}
             example={kp1?.workedExample ?? node.workedExamples[0]}
-            kicker={`Example 1 · ${kp1?.title ?? node.workedExamples[0].title}`}
+            kicker={kp1?.title ?? node.workedExamples[0].title}
             initialView="step"
           />
-          <CommonTrapCallout trap={kp1?.commonTrap} />
         </div>
 
-        <QuickCheck key={node.id} nodeId={node.id} />
-
-        {/* Calm Collapsible Visual Companion (never hijacks above-the-fold teaching) */}
-        {hasConceptLab(node.id) ? (
-          <details
-            data-testid="learn-visual-lab-disclosure"
-            className="group mt-5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)]/50"
-          >
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 text-sm font-medium text-[var(--ink)] outline-none transition-colors hover:text-[var(--accent-text)] focus-visible:shadow-[var(--focus-ring)] [&::-webkit-details-marker]:hidden">
-              <span>Explore visually</span>
-              <span className="inline-flex items-center gap-1.5 text-xs font-normal text-[var(--muted)]">
-                <span>Interactive diagram</span>
-                <ChevronDown
-                  className="h-4 w-4 transition-transform group-open:rotate-180"
-                  aria-hidden
-                />
-              </span>
-            </summary>
-            <div className="border-t border-[var(--hairline)] px-3 pb-3 pt-1">
-              <ConceptLabCompactProvider value={true}>
-                <ConceptLab key={node.id} nodeId={node.id} />
-              </ConceptLabCompactProvider>
-            </div>
-          </details>
-        ) : node.diagram ? (
-          <div className="mt-5">
-            <LessonDiagram diagram={node.diagram} />
-          </div>
-        ) : null}
-
-        {/* Subtle, tier-appropriate Calculus connection (omitted on Units I–III Foundations/Fractions/Ratios) */}
-        {node.calculusBridge && node.tier >= 4 ? (
-          <p
-            data-testid="learn-calculus-note"
-            className="mt-4 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)]/40 px-3.5 py-2.5 text-xs leading-relaxed text-[var(--muted)]"
-          >
-            <span className="mr-1.5 font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--ink)]">
-              {node.tier >= 9 ? "Calculus connection" : "Looking ahead"}
-            </span>
-            <MathText text={node.calculusBridge} />
-          </p>
-        ) : null}
-
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--hairline)] pt-5">
-          <div className="flex flex-wrap items-center gap-4">
-            <Link
-              href={`/mentor?topic=${encodeURIComponent(node.id)}`}
-              className="inline-flex min-h-10 items-center text-xs font-medium text-[var(--muted)] underline decoration-[var(--hairline)] underline-offset-4 transition-colors hover:text-[var(--ink)] hover:decoration-[var(--accent)]"
-            >
-              Ask AI Mentor
-            </Link>
-            {node.lessonSlug ? (
-              <Link
-                href={`/learn/${node.lessonSlug}`}
-                className="inline-flex min-h-10 items-center gap-1.5 text-xs text-[var(--muted)] hover:text-[var(--ink)]"
-              >
-                <BookOpen className="h-3.5 w-3.5" aria-hidden />
-                <span>Paper-first desk view</span>
-              </Link>
-            ) : null}
-          </div>
-
+        {/* Single Prominent Primary CTA */}
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
             onClick={onStartPractice}
-            className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)]"
+            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-6 py-2.5 text-sm font-semibold text-[var(--accent-fg)] shadow-[var(--sheet-shadow)] transition-colors hover:bg-[var(--accent-hover)] sm:w-auto"
           >
             <span>Start Practice</span>
             <ArrowRight className="h-4 w-4" aria-hidden />
           </button>
+
+          <Link
+            href={`/mentor?topic=${encodeURIComponent(node.id)}`}
+            className="inline-flex min-h-11 items-center text-xs font-medium text-[var(--muted)] underline decoration-[var(--hairline)] underline-offset-4 transition-colors hover:text-[var(--ink)] hover:decoration-[var(--accent)] sm:min-h-10"
+          >
+            Ask Tutor
+          </Link>
+        </div>
+
+        {/* Optional Calm Disclosures: Common Mistake & Visual */}
+        <div className="mt-5 space-y-2 border-t border-[var(--hairline)] pt-4">
+          {kp1?.commonTrap ? (
+            <details
+              data-testid="learn-common-mistake-disclosure"
+              className="group rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)]/40"
+            >
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2 text-xs font-medium text-[var(--muted)] outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] [&::-webkit-details-marker]:hidden">
+                <span>Common mistake to avoid</span>
+                <ChevronDown
+                  className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180"
+                  aria-hidden
+                />
+              </summary>
+              <div className="border-t border-[var(--hairline)] px-3.5 pb-3.5 pt-1">
+                <CommonTrapCallout trap={kp1.commonTrap} />
+              </div>
+            </details>
+          ) : null}
+
+          {hasConceptLab(node.id) ? (
+            <details
+              data-testid="learn-visual-lab-disclosure"
+              className="group rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)]/40"
+            >
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2 text-xs font-medium text-[var(--muted)] outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] [&::-webkit-details-marker]:hidden">
+                <span>Explore visually</span>
+                <span className="inline-flex items-center gap-1.5 font-normal text-[var(--muted)]">
+                  <span>Interactive visual</span>
+                  <ChevronDown
+                    className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180"
+                    aria-hidden
+                  />
+                </span>
+              </summary>
+              <div className="border-t border-[var(--hairline)] px-3 pb-3 pt-1">
+                <ConceptLabCompactProvider value={true}>
+                  <ConceptLab key={node.id} nodeId={node.id} />
+                </ConceptLabCompactProvider>
+              </div>
+            </details>
+          ) : node.diagram ? (
+            <div className="pt-1">
+              <LessonDiagram diagram={node.diagram} />
+            </div>
+          ) : null}
+
+          {/* Calculus connection only on Units 7–9 */}
+          {node.calculusBridge && node.tier >= 7 ? (
+            <p
+              data-testid="learn-calculus-note"
+              className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)]/40 px-3.5 py-2.5 text-xs leading-relaxed text-[var(--muted)]"
+            >
+              <span className="mr-1.5 font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--ink)]">
+                {node.tier >= 9 ? "Calculus connection" : "Looking ahead"}
+              </span>
+              <MathText text={node.calculusBridge} />
+            </p>
+          ) : null}
         </div>
       </section>
     </WorkbenchLayout>
@@ -276,23 +262,33 @@ export function SessionInterludeStage({
       <section className="mx-auto w-full min-w-0 max-w-[660px] rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-6 shadow-[var(--sheet-shadow)] sm:p-8">
         {interludeStage === 2 ? (
           <>
-            <p className="text-xs font-medium text-[var(--muted)]">Point 2 of 3 · Core</p>
+            <p className="text-xs font-medium text-[var(--muted)]">Step 2 of 3 · Next Idea</p>
             <h1 className="atelier-serif mt-1.5 text-2xl font-normal tracking-tight text-[var(--ink)] sm:text-3xl">
-              <MathText text={kp2?.title ?? "Core Worked Example"} />
+              <MathText text={kp2?.title ?? "Next Worked Example"} />
             </h1>
             <p className="mt-1 text-sm text-[var(--muted)]">
               <MathText text={kp2?.intuition ?? node.title} />
             </p>
             <div className="mt-5 min-w-0">
-              <WorkedExampleCard example={example} kicker={`Example 2 · ${example.title}`} initialView="step" />
+              <WorkedExampleCard example={example} kicker={example.title} initialView="step" />
             </div>
-            <CommonTrapCallout trap={kp2?.commonTrap} />
+            {kp2?.commonTrap ? (
+              <details className="group mt-4 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)]/40">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2 text-xs font-medium text-[var(--muted)] outline-none hover:text-[var(--ink)] [&::-webkit-details-marker]:hidden">
+                  <span>Common mistake to avoid</span>
+                  <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden />
+                </summary>
+                <div className="border-t border-[var(--hairline)] px-3.5 pb-3.5 pt-1">
+                  <CommonTrapCallout trap={kp2.commonTrap} />
+                </div>
+              </details>
+            ) : null}
           </>
         ) : (
           <>
-            <p className="text-xs font-medium text-[var(--muted)]">Point 3 of 3 · Mastery</p>
+            <p className="text-xs font-medium text-[var(--muted)]">Step 3 of 3 · Final Check</p>
             <h1 className="atelier-serif mt-1.5 text-2xl font-normal tracking-tight text-[var(--ink)] sm:text-3xl">
-              <MathText text={kp3?.title ?? "Final Mastery Check"} />
+              <MathText text={kp3?.title ?? "Final Practice"} />
             </h1>
             <p className="mt-1 text-sm text-[var(--muted)]">
               <MathText text={kp3?.intuition ?? node.idea} />
@@ -301,12 +297,22 @@ export function SessionInterludeStage({
               <div className="mt-5 min-w-0">
                 <WorkedExampleCard
                   example={kp3.workedExample}
-                  kicker={`Example 3 · ${kp3.workedExample.title}`}
+                  kicker={kp3.workedExample.title}
                   initialView="step"
                 />
               </div>
             ) : null}
-            <CommonTrapCallout trap={kp3?.commonTrap} />
+            {kp3?.commonTrap ? (
+              <details className="group mt-4 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)]/40">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2 text-xs font-medium text-[var(--muted)] outline-none hover:text-[var(--ink)] [&::-webkit-details-marker]:hidden">
+                  <span>Common mistake to avoid</span>
+                  <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden />
+                </summary>
+                <div className="border-t border-[var(--hairline)] px-3.5 pb-3.5 pt-1">
+                  <CommonTrapCallout trap={kp3.commonTrap} />
+                </div>
+              </details>
+            ) : null}
             {node.formula ? (
               <div className="mt-4 min-w-0 max-w-full overflow-x-auto rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)]/60 px-4 py-3 text-center text-base text-[var(--ink)]">
                 <MathText text={`$${node.formula}$`} />
@@ -322,7 +328,7 @@ export function SessionInterludeStage({
             className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)]"
           >
             <span>
-              {interludeStage === 2 ? "Continue to Core Practice" : "Start Mastery Check"}
+              {interludeStage === 2 ? "Continue Practice" : "Start Final Check"}
             </span>
             <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
           </button>

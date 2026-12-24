@@ -12,7 +12,7 @@ export async function generateMetadata({
   const { slug } = await params;
   const item = getClinicBySlug(slug);
   return {
-    title: item ? `${item.title} · Flaw Clinic` : "Algebraic Flaw Clinic",
+    title: item ? `${item.title} · Spot the Mistake` : "Spot the Mistake",
   };
 }
 

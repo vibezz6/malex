@@ -30,7 +30,7 @@ export function FogOfWarReveal({ result }: { result: DiagnosticResult }) {
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] px-4 py-2.5">
         <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--ink)]">
           <Compass className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden />
-          <span>Frontier Breach · Tier {constellation.breachTier}</span>
+          <span>Starting Point · Unit {constellation.breachTier}</span>
         </span>
         <div className="flex flex-wrap items-center gap-3 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
           <span className="inline-flex items-center gap-1.5">
@@ -39,14 +39,14 @@ export function FogOfWarReveal({ result }: { result: DiagnosticResult }) {
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-[var(--accent)]" aria-hidden />
-            <span>{constellation.frontierCount} unlocked</span>
+            <span>{constellation.frontierCount} ready</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span
               className="h-2 w-2 rounded-full bg-[var(--muted)] opacity-45"
               aria-hidden
             />
-            <span>{constellation.unchartedCount} in fog</span>
+            <span>{constellation.unchartedCount} upcoming</span>
           </span>
         </div>
       </div>
@@ -56,7 +56,7 @@ export function FogOfWarReveal({ result }: { result: DiagnosticResult }) {
           viewBox={`0 0 ${constellation.width} ${constellation.height}`}
           className="h-auto w-full select-none"
           role="img"
-          aria-label={`Knowledge constellation showing ${constellation.creditedCount} credited topics, ${constellation.frontierCount} frontier topics at Tier ${constellation.breachTier}, and ${constellation.unchartedCount} unexplored topics in the fog.`}
+          aria-label={`Course placement map showing ${constellation.creditedCount} credited topics, ${constellation.frontierCount} ready topics at Unit ${constellation.breachTier}, and ${constellation.unchartedCount} upcoming topics.`}
         >
           <defs>
             <linearGradient id="malex-fog-veil" x1="0%" y1="0%" x2="100%" y2="0%">
@@ -170,7 +170,7 @@ export function FogOfWarReveal({ result }: { result: DiagnosticResult }) {
                 key={node.id}
                 role="button"
                 tabIndex={0}
-                aria-label={`Select frontier topic: Tier ${node.tier} ${node.title}`}
+                aria-label={`Select ready topic: Unit ${node.tier} ${node.title}`}
                 onClick={() => setSelectedId(node.id)}
                 onMouseEnter={() => setSelectedId(node.id)}
                 onFocus={() => setSelectedId(node.id)}
@@ -220,7 +220,7 @@ export function FogOfWarReveal({ result }: { result: DiagnosticResult }) {
                   : 0.55
               }
             >
-              T{col.tier}
+              U{col.tier}
             </text>
           ))}
         </svg>
@@ -231,7 +231,7 @@ export function FogOfWarReveal({ result }: { result: DiagnosticResult }) {
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hairline)] bg-[var(--surface)] px-4 py-2.5 text-xs">
           <div className="min-w-0">
             <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--accent-text)]">
-              Tier {selected.tier} Beacon
+              Unit {selected.tier} · Ready
             </span>
             <p className="truncate font-medium text-[var(--ink)]">{selected.title}</p>
           </div>

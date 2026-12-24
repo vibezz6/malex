@@ -62,8 +62,6 @@ import type { FireCreditDetail, GeneratedProblem } from "./types";
 import { useDeltaMuState } from "./useDeltaMuState";
 import { useWorkbenchPrefs } from "./workbenchPrefs";
 
-const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"] as const;
-
 interface ClinicPlayerProps {
   /** Specific clinic slug from /session/clinic/[slug]. Omit on /session/clinic to show directory. */
   slug?: string;
@@ -397,17 +395,17 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
       <div className="min-h-dvh bg-[var(--bg)] px-4 py-12">
         <div className="mx-auto w-full min-w-0 max-w-xl rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-6 shadow-[var(--sheet-shadow)]">
           <h1 className="atelier-serif text-xl font-normal text-[var(--ink)]">
-            Flaw Clinic not found
+            Exercise not found
           </h1>
           <p className="mt-2 text-sm text-[var(--muted)]">
-            That clinic slug does not match an available Algebraic Flaw Clinic.
+            That link does not match an available Spot the Mistake exercise.
           </p>
           <Link
             href="/session/clinic"
             className="mt-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-[var(--accent-text)] hover:underline"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden />
-            <span>Browse Flaw Clinics</span>
+            <span>Browse Spot the Mistake</span>
           </Link>
         </div>
       </div>
@@ -424,13 +422,13 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
         >
           <div className="inline-flex items-center gap-2 rounded-full border border-[var(--hairline)] bg-[var(--surface-2)] px-3 py-1 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">
             <Lock className="h-3.5 w-3.5" aria-hidden />
-            <span>Unit {ROMAN[meta.tier]} Flaw Clinic · Locked</span>
+            <span>Unit {meta.tier} · Spot the Mistake · Locked</span>
           </div>
           <h1 className="atelier-serif mt-3 text-2xl font-normal tracking-tight text-[var(--ink)] sm:text-3xl">
             {meta.title}
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
-            Unlock <span className="font-medium text-[var(--ink)]">{node?.title ?? meta.nodeId}</span> first so you can inspect and repair this flaw with the right foundation in place.
+            Start <span className="font-medium text-[var(--ink)]">{node?.title ?? meta.nodeId}</span> first so you have the right foundation for this exercise.
           </p>
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <Link
@@ -445,7 +443,7 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
               className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-[var(--muted)] hover:text-[var(--ink)]"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden />
-              <span>All Flaw Clinics</span>
+              <span>All Exercises</span>
             </Link>
           </div>
         </section>
@@ -464,14 +462,14 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
     return (
       <AtelierCompletionSheet
         testId="clinic-complete"
-        badge={`Flaw Repaired · Unit ${ROMAN[problem.tier]}`}
+        badge={`Mistake Fixed · Unit ${problem.tier}`}
         title={problem.title}
-        subtitle={<MathText text={problem.calcImpact} />}
+        subtitle={problem.tier >= 7 ? <MathText text={problem.calcImpact} /> : "You spotted the wrong step and worked out the right answer."}
         metrics={[
           { label: "XP Earned", value: `+${completion.xpEarned}`, accent: true },
           { label: "Clean Accuracy", value: `${completion.accuracyPct}%` },
           {
-            label: "Clinics Cleared",
+            label: "Cleared",
             value: `${summaryAfter.completedClinics} / ${summaryAfter.totalClinics}`,
           },
         ]}
@@ -482,7 +480,7 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
                 href={nextRec.href}
                 className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)]"
               >
-                <span>Next Clinic: {nextRec.flawTag}</span>
+                <span>Next: {nextRec.flawTag}</span>
                 <ArrowRight className="h-4 w-4" aria-hidden />
               </Link>
             ) : (
@@ -506,7 +504,7 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
               href="/session/clinic"
               className="inline-flex min-h-11 items-center px-3 py-2 text-sm font-medium text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
             >
-              All Flaw Clinics
+              All Exercises
             </Link>
           </>
         }
@@ -564,8 +562,8 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
         <StudioHud
           progressPct={progressPct}
           exitHref="/session/clinic"
-          exitLabel="← Clinics"
-          exitAria="Back to Algebraic Flaw Clinics"
+          exitLabel="← Back"
+          exitAria="Back to Spot the Mistake"
           desktopActions={
             <>
               {canUseCopilot ? (
@@ -637,13 +635,13 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
         <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
           <div className="min-w-0">
             <p className="os-kicker text-[var(--muted)]">
-              Algebraic Flaw Clinic · Unit {ROMAN[problem.tier]} · {problem.flawTag}
+              Spot the Mistake · Unit {problem.tier} · {problem.flawTag}
             </p>
             <h1 className="atelier-serif mt-0.5 text-lg font-normal tracking-tight text-[var(--ink)] sm:mt-1 sm:text-2xl">
               {problem.title}
             </h1>
           </div>
-          <nav aria-label="Flaw Clinic stages" className="flex shrink-0 items-center gap-1.5">
+          <nav aria-label="Exercise steps" className="flex shrink-0 items-center gap-1.5">
             <span
               data-testid="clinic-stage-spot"
               data-state={stage === "repair" ? "done" : "active"}
@@ -692,7 +690,7 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
             <>
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--accent-text)]">
-                  Step 1 of 2 · Click the line where the mathematical flaw occurs
+                  Step 1 of 2 · Click the line with the mistake
                 </p>
               </div>
               <div className="mt-2.5 space-y-2 sm:mt-3 sm:space-y-2.5">
@@ -741,7 +739,7 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
                   >
                     <div className="min-w-0 flex-1">
                       <span className="block font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--ochre)]">
-                        {line.label} · Flaw Spotted
+                        {line.label} · Mistake Spotted
                       </span>
                       <div className="mt-0.5 overflow-x-auto text-sm leading-relaxed text-[var(--ink)] sm:text-base">
                         <MathText text={line.math} />
@@ -811,17 +809,19 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
                 </span>
                 <MathText text={problem.counterexample} />
               </p>
-              <p className="text-xs leading-relaxed text-[var(--muted)]">
-                <span className="font-mono font-medium uppercase tracking-[0.08em] text-[var(--accent-text)]">
-                  Calculus I impact:{" "}
-                </span>
-                <MathText text={problem.calcImpact} />
-              </p>
+              {problem.tier >= 7 ? (
+                <p className="text-xs leading-relaxed text-[var(--muted)]">
+                  <span className="font-mono font-medium uppercase tracking-[0.08em] text-[var(--accent-text)]">
+                    Why it matters in Calculus:{" "}
+                  </span>
+                  <MathText text={problem.calcImpact} />
+                </p>
+              ) : null}
             </div>
 
             <div>
               <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--accent-text)]">
-                Step 2 of 2 · Repair &amp; Solve Correctly
+                Step 2 of 2 · Solve It Correctly
               </p>
               <div className="mt-2 mb-3.5 min-w-0 max-w-full overflow-x-auto text-center text-lg font-medium leading-snug text-[var(--ink)] sm:mt-2.5 sm:mb-5 sm:text-xl">
                 <MathText text={problem.repairPrompt} />
@@ -930,7 +930,7 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
                       disabled={!typed.trim()}
                       className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-6 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:bg-[var(--disabled-bg)] disabled:text-[var(--disabled-fg)] sm:w-auto"
                     >
-                      <span>Check Repair</span>
+                      <span>Check Answer</span>
                       <ArrowRight className="h-4 w-4" aria-hidden />
                     </button>
                   </div>
@@ -952,7 +952,7 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
                         {feedback.correct ? (
                           <>
                             <CheckCircle2 className="h-5 w-5 text-[var(--ok)]" aria-hidden />
-                            <span className="text-[var(--ok)]">Flaw cleanly repaired</span>
+                            <span className="text-[var(--ok)]">Fixed cleanly</span>
                           </>
                         ) : (
                           <span className="text-[var(--ochre)]">
@@ -1019,7 +1019,7 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
                       </div>
                     ) : (
                       <span className="font-mono text-[11px] text-[var(--muted)]">
-                        Enter finishes clinic
+                        Enter continues
                       </span>
                     )}
 
@@ -1031,7 +1031,7 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
                           onClick={handleFinishClinic}
                           className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)]"
                         >
-                          <span>Finish Clinic</span>
+                          <span>Finish</span>
                           <ArrowRight className="h-3.5 w-3.5" aria-hidden />
                         </button>
                       ) : (
@@ -1043,7 +1043,7 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
                           onClick={handleFinishClinic}
                           className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)]"
                         >
-                          <span>Finish Clinic</span>
+                          <span>Finish</span>
                           <ArrowRight className="h-4 w-4" aria-hidden />
                         </button>
                       )}

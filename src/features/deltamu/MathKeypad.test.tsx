@@ -164,8 +164,24 @@ describe("MathKeypad", () => {
     expect(keypadModeForProblem(4, { ...base, answer: "3^4", formatConstraint: "evaluated-exponent" })).toBe("algebra");
     expect(keypadModeForProblem(6, { ...base, answer: "2√5" })).toBe("algebra");
 
-    expect(keypadModeForProblem(5, { ...base, answer: "(2, -5)" })).toBe("full");
+    expect(keypadModeForProblem(5, { ...base, answer: "(2, -5)" })).toBe("tuple");
     expect(keypadModeForProblem(8, { ...base, answer: "cos(x)" })).toBe("full");
     expect(keypadModeForProblem(7, { ...base, answer: "3 + 2i", formatConstraint: "standard-complex" })).toBe("full");
+  });
+
+  it("renders compact tuple keypad with comma and without algebra/inequality/function keys for ordered pairs", () => {
+    const inserted: string[] = [];
+    render(
+      <MathKeypad
+        mode="tuple"
+        onInsert={(token) => inserted.push(token)}
+        onBackspace={() => undefined}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Insert comma" }));
+    expect(inserted).toEqual([", "]);
+    expect(screen.queryByRole("button", { name: "Functions" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Insert variable x" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Insert greater than" })).toBeNull();
   });
 });

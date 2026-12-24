@@ -66,14 +66,14 @@ export function buildCalibrationPulse(
     if (nextTier > prevTier) {
       return {
         tone: "ok",
-        label: `Tier ${nextTier} ↑`,
-        detail: `Sharp recall — stepping up to Tier ${nextTier}`,
+        label: `Unit ${nextTier} ↑`,
+        detail: `Nice — stepping up to Unit ${nextTier}`,
       };
     }
     return {
       tone: "ok",
-      label: `Tier ${prevTier} ✓`,
-      detail: `Mastery verified at Tier ${prevTier}`,
+      label: `Unit ${prevTier} ✓`,
+      detail: `Checked off in Unit ${prevTier}`,
     };
   }
 
@@ -81,35 +81,35 @@ export function buildCalibrationPulse(
     if (nextTier > prevTier) {
       return {
         tone: "accent",
-        label: `Tier ${nextTier} ↑`,
-        detail: `Verified — advancing to Tier ${nextTier}`,
+        label: `Unit ${nextTier} ↑`,
+        detail: `Solid — moving up to Unit ${nextTier}`,
       };
     }
     return {
       tone: "accent",
-      label: `Tier ${prevTier} · Calibrating`,
-      detail: `Solid recall — pinpointing depth at Tier ${prevTier}`,
+      label: `Unit ${prevTier} · Checking`,
+      detail: `Good work — finding your exact spot in Unit ${prevTier}`,
     };
   }
 
   if (outcome === "skipped") {
     return {
       tone: "neutral",
-      label: "Frontier signal",
+      label: "Good to know",
       detail:
         nextTier < prevTier
-          ? `Noted — calibrating cleanly to Tier ${nextTier}`
-          : `Noted — anchoring a fresh Tier ${nextTier} start`,
+          ? `Noted — checking Unit ${nextTier} next`
+          : `Noted — setting a clean Unit ${nextTier} start`,
     };
   }
 
   return {
     tone: "neutral",
-    label: "Frontier edge",
+    label: "Found your level",
     detail:
       nextTier < prevTier
-        ? `Edge found — refining placement at Tier ${nextTier}`
-        : `Edge found — starting cleanly at Tier ${nextTier}`,
+        ? `Checking Unit ${nextTier} to find your best starting spot`
+        : `Starting cleanly in Unit ${nextTier}`,
   };
 }
 

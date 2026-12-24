@@ -37,21 +37,21 @@ test.describe("Malex core UI", () => {
     const fallbackTag = page.getByTestId("session-transfer-tag");
     await expect(fallbackTag).toBeVisible({ timeout: 15_000 });
     await expect(fallbackTag).toHaveAttribute("data-transfer-source", "fallback");
-    await expect(fallbackTag).toContainText("Structural Transfer");
+    await expect(fallbackTag).toContainText("Extra Challenge");
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
     await page.goto("/session/place-value?mode=review&transfer=1");
     const placeValueTransferTag = page.getByTestId("session-transfer-tag");
     await expect(placeValueTransferTag).toBeVisible({ timeout: 15_000 });
     await expect(placeValueTransferTag).toHaveAttribute("data-transfer-source", "transfer");
-    await expect(placeValueTransferTag).toContainText("Structural Transfer");
+    await expect(placeValueTransferTag).toContainText("Extra Challenge");
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
     await page.goto("/session/order-of-ops?mode=review&transfer=1");
     const liveTransferTag = page.getByTestId("session-transfer-tag");
     await expect(liveTransferTag).toBeVisible({ timeout: 15_000 });
     await expect(liveTransferTag).toHaveAttribute("data-transfer-source", "transfer");
-    await expect(liveTransferTag).toContainText("Structural Transfer");
+    await expect(liveTransferTag).toContainText("Extra Challenge");
     await expect(liveTransferTag).toContainText("Order of Ops");
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
@@ -61,7 +61,7 @@ test.describe("Malex core UI", () => {
     const liveBridgeTag = page.getByTestId("session-transfer-tag");
     await expect(liveBridgeTag).toBeVisible({ timeout: 15_000 });
     await expect(liveBridgeTag).toHaveAttribute("data-transfer-source", "bridge");
-    await expect(liveBridgeTag).toContainText("Calculus 1 Bridge");
+    await expect(liveBridgeTag).toContainText("Calculus Preview");
     await expect(liveBridgeTag).toContainText("Derivatives");
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
@@ -69,7 +69,7 @@ test.describe("Malex core UI", () => {
     const liveCalcTransferTag = page.getByTestId("session-transfer-tag");
     await expect(liveCalcTransferTag).toBeVisible({ timeout: 15_000 });
     await expect(liveCalcTransferTag).toHaveAttribute("data-transfer-source", "transfer");
-    await expect(liveCalcTransferTag).toContainText("Structural Transfer");
+    await expect(liveCalcTransferTag).toContainText("Extra Challenge");
     await expect(page.locator(".katex-error")).toHaveCount(0);
     expect(pageErrors).toEqual([]);
   });
@@ -116,7 +116,7 @@ test.describe("Malex core UI", () => {
 
     await carryLink.click();
     await expect(page).toHaveURL(/\/diagnostic\?warmup=1/, { timeout: 15_000 });
-    await expect(page.getByText(/Move 01 · \+5 XP/i)).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText(/Warm-up complete/i)).toBeVisible({ timeout: 10_000 });
 
     // Walk placement cleanly via "I haven't learned this yet" until Fog-of-War Reveal renders
     for (let i = 0; i < 10; i += 1) {
@@ -655,14 +655,14 @@ test.describe("Malex core UI", () => {
     const w10TransferTag = page.getByTestId("session-transfer-tag");
     await expect(w10TransferTag).toBeVisible({ timeout: 15_000 });
     await expect(w10TransferTag).toHaveAttribute("data-transfer-source", "transfer");
-    await expect(w10TransferTag).toContainText("Structural Transfer");
+    await expect(w10TransferTag).toContainText("Extra Challenge");
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
     await page.goto("/session/definite-integrals?mode=review&bridge=bridge-area-to-definite-integrals");
     const w10BridgeTag = page.getByTestId("session-transfer-tag");
     await expect(w10BridgeTag).toBeVisible({ timeout: 15_000 });
     await expect(w10BridgeTag).toHaveAttribute("data-transfer-source", "bridge");
-    await expect(w10BridgeTag).toContainText("Calculus 1 Bridge");
+    await expect(w10BridgeTag).toContainText("Calculus Preview");
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
     // Wave 11 Reverse-Transfer Hubs (Tier VII Bayes + Tier IX MVT) render cleanly with zero KaTeX errors
@@ -670,14 +670,14 @@ test.describe("Malex core UI", () => {
     const w11BayesTag = page.getByTestId("session-transfer-tag");
     await expect(w11BayesTag).toBeVisible({ timeout: 15_000 });
     await expect(w11BayesTag).toHaveAttribute("data-transfer-source", "transfer");
-    await expect(w11BayesTag).toContainText("Structural Transfer");
+    await expect(w11BayesTag).toContainText("Extra Challenge");
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
     await page.goto("/session/mean-value-theorem-curve-sketching?mode=review&transfer=1");
     const w11MvtTag = page.getByTestId("session-transfer-tag");
     await expect(w11MvtTag).toBeVisible({ timeout: 15_000 });
     await expect(w11MvtTag).toHaveAttribute("data-transfer-source", "transfer");
-    await expect(w11MvtTag).toContainText("Structural Transfer");
+    await expect(w11MvtTag).toContainText("Extra Challenge");
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
     // Progress & Map depth visibility (while /today stays clean without side chips)
@@ -748,8 +748,8 @@ test.describe("Malex core UI", () => {
     }
 
     await expect(depthCleared).toBeVisible({ timeout: 15_000 });
-    await expect(depthCleared).toContainText("Transfer Cleared");
-    await expect(depthCleared).toContainText("1 / 82 Structural Transfer Hubs cleared");
+    await expect(depthCleared).toContainText("Extra Challenge Cleared");
+    await expect(depthCleared).toContainText("1 / 82 Extra Challenges cleared");
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
     // Reload and verify completion persists in localStorage and across /character, /map, /review, /today
@@ -924,9 +924,9 @@ test.describe("Malex core UI", () => {
     // Completion screen with FIRe Cascade and persisted Wave 13 completion
     const completeView = page.getByTestId("multistep-complete");
     await expect(completeView).toBeVisible({ timeout: 15_000 });
-    await expect(completeView).toContainText("Multistep Synthesis Complete");
+    await expect(completeView).toContainText("Multi-Step Complete");
     await expect(completeView).toContainText("100%");
-    await expect(completeView).toContainText("FIRe Chain-Reaction Cascade");
+    await expect(completeView).toContainText(/Also refreshed \d+ earlier skills?/i);
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
     const persistedMultistep = await page.evaluate(() => {
@@ -1058,7 +1058,7 @@ test.describe("Malex core UI", () => {
 
     const complete = page.getByTestId("clinic-complete");
     await expect(complete).toBeVisible({ timeout: 15_000 });
-    await expect(complete).toContainText("Flaw Repaired");
+    await expect(complete).toContainText("Mistake Fixed");
     await expect(complete).toContainText("100%");
     await expect(page.locator(".katex-error")).toHaveCount(0);
 

@@ -170,9 +170,9 @@ export function recordKpAttempt(
 /** Calm academic readout for the drill header pill. */
 export function kpGateStatusLabel(gate: KpGateState): string {
   if (gate.needsRecovery) {
-    return `Point ${gate.activeKp} · Recovery ${gate.cleanStreakInKp}/${MIN_CLEAN_SOLVES_PER_KP}`;
+    return `Step ${gate.activeKp} of 3 · Retry ${gate.cleanStreakInKp}/${MIN_CLEAN_SOLVES_PER_KP}`;
   }
-  return `Point ${gate.activeKp} · ${gate.cleanStreakInKp}/${MIN_CLEAN_SOLVES_PER_KP}`;
+  return `Step ${gate.activeKp} of 3 · ${gate.cleanStreakInKp}/${MIN_CLEAN_SOLVES_PER_KP}`;
 }
 
 /**

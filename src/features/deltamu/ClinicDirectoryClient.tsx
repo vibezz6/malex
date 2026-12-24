@@ -12,8 +12,6 @@ import {
 import { getNode } from "./graph";
 import { useDeltaMuState } from "./useDeltaMuState";
 
-const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"] as const;
-
 /**
  * Pure metadata-backed Algebraic Flaw Clinic directory.
  * Kept strictly free of `clinicGenerators` and `ClinicPlayer` so browsing /session/clinic
@@ -38,13 +36,12 @@ export function ClinicDirectoryClient() {
       <header className="rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-5 shadow-[var(--sheet-shadow)] sm:p-7">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
-            <p className="os-kicker text-[var(--muted)]">Foundations → Calculus I</p>
+            <p className="os-kicker text-[var(--muted)]">Units 1–9 · Common Mistakes</p>
             <h1 className="atelier-serif mt-1 text-2xl font-normal tracking-tight text-[var(--ink)] sm:text-3xl">
-              Algebraic Flaw Clinic
+              Spot the Mistake
             </h1>
             <p className="mt-1.5 text-sm leading-relaxed text-[var(--muted)]">
-              Spot the single broken move in a worked solution, inspect why it fails with a concrete
-              counterexample, and repair the exact answer.
+              Find the wrong step in a worked solution, see why it breaks, and fix the answer.
             </p>
           </div>
           <Link
@@ -72,10 +69,10 @@ export function ClinicDirectoryClient() {
             >
               <span>
                 {summary.recommendedClinic.matchesActiveSlip
-                  ? "Repair Matched Slip →"
+                  ? "Fix Recent Mistake →"
                   : summary.recommendedClinic.completed
-                    ? "Revisit Clinic →"
-                    : "Start Recommended Clinic →"}
+                    ? "Practice Again →"
+                    : "Start Next Exercise →"}
               </span>
             </Link>
           ) : null}
@@ -87,7 +84,7 @@ export function ClinicDirectoryClient() {
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={pct}
-          aria-label="Algebraic Flaw Clinic completion progress"
+          aria-label="Spot the Mistake completion progress"
         >
           <div
             className="h-full rounded-full bg-[var(--progress-fill)] transition-all duration-300"
@@ -97,7 +94,7 @@ export function ClinicDirectoryClient() {
       </header>
 
       <section
-        aria-label="All 12 Algebraic Flaw Clinics"
+        aria-label="All 12 Spot the Mistake exercises"
         className="overflow-hidden rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] shadow-[var(--sheet-shadow)]"
       >
         <ul className="divide-y divide-[var(--hairline)]">
@@ -121,7 +118,7 @@ export function ClinicDirectoryClient() {
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--accent-text)]">
-                        Unit {ROMAN[clinic.tier]} · {clinic.flawTag}
+                        Unit {clinic.tier} · {clinic.flawTag}
                       </span>
                       {rec ? (
                         <span className="inline-flex items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--ok)_35%,var(--hairline))] bg-[color-mix(in_srgb,var(--ok)_8%,var(--surface))] px-2 py-0.5 font-mono text-[10px] text-[var(--ok)]">
@@ -141,7 +138,7 @@ export function ClinicDirectoryClient() {
                     </p>
                   </div>
                   <span className="shrink-0 text-xs font-medium text-[var(--accent-text)] transition-transform group-hover:translate-x-0.5">
-                    {rec ? "Revisit →" : unlocked ? "Inspect →" : "Study Topic →"}
+                    {rec ? "Practice Again →" : unlocked ? "Start →" : "Study Topic →"}
                   </span>
                 </Link>
               </li>
