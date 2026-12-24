@@ -20,6 +20,9 @@ Runs **Meta's `Muse-Glimmer-1.5-30B`** (QAD INT4 + **DFlash-2** speculative draf
 - **Wave 13 (`export-wave13-jobs.mjs` / `verify-wave13-results.mjs`):**
   **28 Sequential Multistep (Part a → b → c) Synthesis Tasks across Tiers IV–IX** (4 Tier IV, 5 Tier V, 5 Tier VI, 5 Tier VII, 4 Tier VIII, 5 Tier IX) using the Wave 12 `"..." + tex("...") + "..."` string-concatenation prompt pattern. Auto-extracts verified modules plus pure metadata `wave13Multistep/catalog.ts` and isolated registration `wave13Multistep/index.ts`.
 
+- **Wave 14 (`export-wave14-jobs.mjs` / `verify-wave14-results.mjs`):**
+  **15 Sequential Multistep (Part a → b → c) Synthesis Tasks across Units I–III** (5 Unit I, 5 Unit II, 5 Unit III) completing 100% Units I–IX Multistep coverage (49 total tasks). Uses the hardened Wave 14 string-concatenation `tex(...)` prompt + strict excess-property & part-title guards. Auto-extracts verified modules plus pure metadata `wave14Multistep/catalog.ts` and isolated registration `wave14Multistep/index.ts`.
+
 ## Quick Run Guide (AUTO Wave Detection)
 
 1. Export the desired wave locally (e.g. `node scripts/colab-factory/export-wave5-jobs.mjs`) and upload `scripts/colab-factory/out/wave5_jobs.jsonl` into **`My Drive/malex-colab/`**.
