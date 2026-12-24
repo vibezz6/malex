@@ -11,10 +11,10 @@ export const COPILOT_PERSONAS: ReadonlyArray<{
   label: string;
   tagline: string;
 }> = [
-  { id: "coach", label: "Coach", tagline: "Calm mentor beside you" },
-  { id: "feynman", label: "Feynman", tagline: "Visual & physical intuition" },
-  { id: "socratic", label: "Socratic", tagline: "Questions only, zero handouts" },
-  { id: "speedrun", label: "Speedrun", tagline: "Crisp 3-bullet scan" },
+  { id: "coach", label: "Calm", tagline: "Step-by-step guidance" },
+  { id: "feynman", label: "Visual", tagline: "Intuition & plain examples" },
+  { id: "socratic", label: "Guided", tagline: "Short questions to help you spot it" },
+  { id: "speedrun", label: "Brief", tagline: "Quick 3-bullet scan" },
 ];
 
 export const CODEX_PIN_XP = 5;
@@ -321,7 +321,7 @@ export function buildCopilotInlineActions(nodeId: string): CopilotInlineAction[]
   if (hasConceptLab(nodeId)) {
     actions.push({
       kind: "concept-lab",
-      label: "Open Concept Lab",
+      label: "Open Visual",
       href: `/labs?lab=${encodeURIComponent(nodeId)}`,
     });
   }
@@ -329,7 +329,7 @@ export function buildCopilotInlineActions(nodeId: string): CopilotInlineAction[]
   if (prereqs[0]) {
     actions.push({
       kind: "prerequisite",
-      label: `Prereq: ${prereqs[0].shortTitle}`,
+      label: `Earlier: ${prereqs[0].shortTitle}`,
       href: `/session/${prereqs[0].id}`,
     });
   }

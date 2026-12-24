@@ -231,14 +231,16 @@ describe("PrereqRescueCard UI", () => {
 });
 
 describe("LockedSectorGate UI", () => {
-  it("renders missing prerequisites, 1-click unlock path, and Test Out via Diagnostic link", () => {
+  it("renders missing prerequisites in plain English with 1-click unlock path and 3-Min Placement link", () => {
     const node = getNode("taylor-maclaurin-series")!;
     render(<LockedSectorGate node={node} mastery={{}} />);
 
-    expect(screen.getByRole("region", { name: /locked sector gate/i })).toBeTruthy();
+    const gate = screen.getByRole("region", { name: /locked topic gate/i });
+    expect(gate).toBeTruthy();
     expect(screen.getByRole("heading", { name: node.title })).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/Locked Sector|Frontier|Tier \d+|Test Out/i);
 
-    const diagLink = screen.getByRole("link", { name: /test out via diagnostic/i });
+    const diagLink = screen.getByRole("link", { name: /take 3-min placement/i });
     expect(diagLink.getAttribute("href")).toBe("/diagnostic");
 
     const nextStepLink = screen.getByRole("link", { name: /start place value/i });

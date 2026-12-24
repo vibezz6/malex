@@ -289,7 +289,7 @@ describe("Malex 2.0 Step 5 — Algebraic Flaw Clinic Engine, Persistence, Isolat
     fireEvent.click(screen.getByTestId("clinic-line-2"));
     expect(screen.getByTestId("clinic-spot-note").textContent).toContain("Line 2 is mathematically valid");
 
-    expect(screen.getByLabelText("Open Co-Pilot")).toBeTruthy();
+    expect(screen.getByLabelText("Open Tutor")).toBeTruthy();
 
     // Click flawed Line 1 -> unlocks Stage 2 + Flaw Breakdown + collapses valid lines for fold compactness
     fireEvent.click(screen.getByTestId("clinic-line-1"));
@@ -355,5 +355,14 @@ describe("Malex 2.0 Step 5 — Algebraic Flaw Clinic Engine, Persistence, Isolat
     expect(reviewClinic.getAttribute("href")).toBe("/session/clinic/clinic-pemdas-left-to-right");
     expect(reviewClinic.textContent).toContain("Practice Again →");
     expect(document.querySelectorAll(".katex-error")).toHaveLength(0);
+  });
+
+  it("shows a calm Day-0 starter CTA on ClinicDirectoryClient when 0 exercises are unlocked", async () => {
+    const { ClinicDirectoryClient } = await import("./ClinicDirectoryClient");
+    writeLocalDeltaMuState(createInitialState(Date.now()));
+    render(<ClinicDirectoryClient />);
+    const cta = await screen.findByTestId("clinic-directory-day0-cta");
+    expect(cta.textContent).toContain("Start Place Value");
+    expect(cta.getAttribute("href")).toBe("/session/place-value");
   });
 });

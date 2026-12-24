@@ -304,7 +304,7 @@ describe("MathWorkbench exam-locked Lab tab", () => {
 
   it("enables the Lab tab for Concept Lab topics and renders <ConceptLab> inside the drawer", () => {
     render(<WorkbenchHost labNodeId="slope-intercept" examMode={false} />);
-    const labTab = screen.getByRole("tab", { name: "Lab" });
+    const labTab = screen.getByRole("tab", { name: "Visual" });
     expect((labTab as HTMLButtonElement).disabled).toBe(false);
 
     fireEvent.click(labTab);
@@ -314,11 +314,11 @@ describe("MathWorkbench exam-locked Lab tab", () => {
 
   it("locks the Lab tab in examMode and when the topic has no Concept Lab", () => {
     const { rerender } = render(<WorkbenchHost labNodeId="slope-intercept" examMode={true} />);
-    const examLabTab = screen.getByRole("tab", { name: "Lab" });
+    const examLabTab = screen.getByRole("tab", { name: "Visual" });
     expect((examLabTab as HTMLButtonElement).disabled).toBe(true);
     expect(screen.queryByRole("region", { name: /interactive lab:/i })).toBeNull();
 
     rerender(<WorkbenchHost labNodeId={null} examMode={false} />);
-    expect((screen.getByRole("tab", { name: "Lab" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("tab", { name: "Visual" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });

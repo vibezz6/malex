@@ -222,10 +222,27 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
     });
   }, []);
 
-  const openCopilotDrawer = useCallback(() => {
-    setScratchpadOpen(true);
-    setWorkbenchTab("copilot");
-  }, [setScratchpadOpen, setWorkbenchTab]);
+  const toggleTutorDrawer = useCallback(() => {
+    if (scratchpadOpen && workbenchTab === "copilot") {
+      setScratchpadOpen(false);
+    } else {
+      setScratchpadOpen(true);
+      setWorkbenchTab("copilot");
+    }
+  }, [scratchpadOpen, setScratchpadOpen, setWorkbenchTab, workbenchTab]);
+
+  const toggleScratchpadDrawer = useCallback(() => {
+    if (scratchpadOpen && workbenchTab === "copilot") {
+      setWorkbenchTab("draw");
+      return;
+    }
+    if (!scratchpadOpen && workbenchTab === "copilot") {
+      setWorkbenchTab("draw");
+      setScratchpadOpen(true);
+      return;
+    }
+    toggleScratchpad();
+  }, [scratchpadOpen, setScratchpadOpen, setWorkbenchTab, toggleScratchpad, workbenchTab]);
 
   const insertToken = useCallback((token: string) => {
     setMathDoc((current) => insertKeypadToken(current, token));
@@ -528,16 +545,16 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
       label: scratchpadOpen ? "Hide Scratchpad" : "Scratchpad",
       icon: <PenTool className="h-3.5 w-3.5" aria-hidden />,
       active: scratchpadOpen && workbenchTab !== "copilot",
-      onClick: toggleScratchpad,
+      onClick: toggleScratchpadDrawer,
     },
     ...(canUseCopilot
       ? [
           {
             id: "copilot",
-            label: "Socratic Co-Pilot",
+            label: "Math Tutor",
             icon: <Sparkles className="h-3.5 w-3.5" aria-hidden />,
             active: scratchpadOpen && workbenchTab === "copilot",
-            onClick: openCopilotDrawer,
+            onClick: toggleTutorDrawer,
           },
         ]
       : []),
@@ -569,8 +586,9 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
               {canUseCopilot ? (
                 <button
                   type="button"
-                  onClick={openCopilotDrawer}
-                  aria-label="Open Co-Pilot"
+                  onClick={toggleTutorDrawer}
+                  aria-label="Open Tutor"
+                  aria-pressed={scratchpadOpen && workbenchTab === "copilot"}
                   className={
                     scratchpadOpen && workbenchTab === "copilot"
                       ? "inline-flex min-h-9 shrink-0 items-center gap-1 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--accent)_40%,var(--hairline))] bg-[var(--accent-soft)] px-2.5 text-xs font-medium text-[var(--accent-text)] transition-colors"
@@ -578,10 +596,10 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
                   }
                 >
                   <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                  <span>Co-Pilot</span>
+                  <span>Tutor</span>
                 </button>
               ) : null}
-              <ScratchpadToggle pressed={scratchpadOpen} onClick={toggleScratchpad} />
+              <ScratchpadToggle pressed={scratchpadOpen && (!canUseCopilot || workbenchTab !== "copilot")} onClick={toggleScratchpadDrawer} />
               <button
                 type="button"
                 aria-label={soundMuted ? "Unmute sound effects" : "Mute sound effects"}

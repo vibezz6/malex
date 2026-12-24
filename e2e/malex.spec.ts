@@ -180,14 +180,14 @@ test.describe("Malex core UI", () => {
     await expect(jumpBtn).toBeVisible({ timeout: 15_000 });
     await jumpBtn.click();
 
-    const openCopilotBtn = page.getByRole("button", { name: "Open Co-Pilot" });
+    const openCopilotBtn = page.getByRole("button", { name: "Open Tutor" });
     await expect(openCopilotBtn).toBeVisible({ timeout: 15_000 });
     await openCopilotBtn.click();
 
-    const copilotPanel = page.getByLabel("Socratic AI Co-Pilot");
+    const copilotPanel = page.getByLabel("Math Tutor");
     await expect(copilotPanel).toBeVisible({ timeout: 10_000 });
 
-    await copilotPanel.getByRole("button", { name: "Speedrun" }).click();
+    await copilotPanel.getByRole("button", { name: "Brief" }).click();
     await copilotPanel.getByRole("button", { name: /1 · Nudge/i }).click();
 
     const pinBtn = copilotPanel.getByRole("button", { name: /Save to Notes/i });
@@ -199,7 +199,7 @@ test.describe("Malex core UI", () => {
     await expect(page.getByLabel("Saved study note")).toBeVisible();
 
     // Workbench Lab tab embeds the interactive Concept Lab in lessons
-    const labTab = page.getByRole("tab", { name: "Lab" });
+    const labTab = page.getByRole("tab", { name: "Visual" });
     await expect(labTab).toBeEnabled();
     await labTab.click();
     await expect(page.getByRole("region", { name: /Interactive lab:/i })).toBeVisible({
@@ -208,14 +208,14 @@ test.describe("Malex core UI", () => {
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
     await page.goto("/session/quiz");
-    await expect(page.getByRole("button", { name: "Open Co-Pilot" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Open Tutor" })).toHaveCount(0);
     const scratchBtn = page.getByRole("button", { name: "Scratchpad" });
     await expect(scratchBtn).toBeVisible({ timeout: 15_000 });
     if ((await scratchBtn.getAttribute("aria-pressed")) !== "true") {
       await scratchBtn.click();
     }
-    await expect(page.getByRole("tab", { name: "Co-Pilot" })).toBeDisabled();
-    await expect(page.getByRole("tab", { name: "Lab" })).toBeDisabled();
+    await expect(page.getByRole("tab", { name: "Tutor" })).toBeDisabled();
+    await expect(page.getByRole("tab", { name: "Visual" })).toBeDisabled();
     await expect(page.locator(".katex-error")).toHaveCount(0);
     expect(pageErrors).toEqual([]);
   });
@@ -254,7 +254,7 @@ test.describe("Malex core UI", () => {
     await expect(synthesisTag).toContainText("Order of Ops");
     await expect(synthesisTag).toContainText("Factors & GCF/LCM");
     await expect(synthesisTag).toContainText("Negatives");
-    await expect(page.getByRole("button", { name: "Open Co-Pilot" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Open Tutor" })).toHaveCount(0);
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
     // Open Tier IX Calculus 1 Sentinel Boss checkpoint and verify live synthesis source
@@ -264,7 +264,7 @@ test.describe("Malex core UI", () => {
     await expect(t9Tag).toHaveAttribute("data-synthesis-source", "synthesis");
     await expect(t9Tag).toContainText("Cross-Concept Synthesis");
     await expect(t9Tag).toContainText("Derivatives");
-    await expect(page.getByRole("button", { name: "Open Co-Pilot" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Open Tutor" })).toHaveCount(0);
     await expect(page.locator(".katex-error")).toHaveCount(0);
     expect(pageErrors).toEqual([]);
   });
@@ -298,12 +298,12 @@ test.describe("Malex core UI", () => {
     page.on("pageerror", (err) => pageErrors.push(err.message));
 
     await page.goto("/session/taylor-maclaurin-series");
-    const gate = page.getByRole("region", { name: /locked sector gate/i });
+    const gate = page.getByRole("region", { name: /locked topic gate/i });
     await expect(gate).toBeVisible({ timeout: 15_000 });
     await expect(
       gate.getByRole("heading", { name: /Taylor & Maclaurin Polynomials and Power Series/i }),
     ).toBeVisible();
-    await expect(gate.getByRole("link", { name: /test out via diagnostic/i })).toHaveAttribute(
+    await expect(gate.getByRole("link", { name: /take 3-min placement/i })).toHaveAttribute(
       "href",
       "/diagnostic",
     );
@@ -313,14 +313,14 @@ test.describe("Malex core UI", () => {
     await nextPrereqLink.click();
 
     await expect(page).toHaveURL(/\/session\/place-value/, { timeout: 15_000 });
-    await expect(page.getByRole("region", { name: /locked sector gate/i })).toHaveCount(0);
+    await expect(page.getByRole("region", { name: /locked topic gate/i })).toHaveCount(0);
     await expect(page.getByRole("button", { name: /start practice/i }).first()).toBeVisible({
       timeout: 15_000,
     });
 
     for (const specialRoute of ["/session/review", "/session/quiz", "/session/slips"]) {
       await page.goto(specialRoute);
-      await expect(page.getByRole("region", { name: /locked sector gate/i })).toHaveCount(0);
+      await expect(page.getByRole("region", { name: /locked topic gate/i })).toHaveCount(0);
       await expect(page.locator(".katex-error")).toHaveCount(0);
     }
 

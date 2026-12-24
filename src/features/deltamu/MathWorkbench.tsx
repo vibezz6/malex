@@ -420,8 +420,8 @@ export function ScratchpadToggle({
       onClick={onClick}
       className={
         pressed
-          ? "inline-flex min-h-9 shrink-0 items-center rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--accent)_40%,var(--hairline))] bg-[var(--accent-soft)] px-3 text-xs font-medium text-[var(--accent-text)] outline-none transition-colors focus-visible:shadow-[var(--focus-ring)]"
-          : "inline-flex min-h-9 shrink-0 items-center rounded-[var(--radius)] border border-transparent bg-transparent px-3 text-xs font-medium text-[var(--muted)] outline-none transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
+          ? "inline-flex min-h-11 shrink-0 items-center rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--accent)_40%,var(--hairline))] bg-[var(--accent-soft)] px-3 text-xs font-medium text-[var(--accent-text)] outline-none transition-colors focus-visible:shadow-[var(--focus-ring)] sm:min-h-9"
+          : "inline-flex min-h-11 shrink-0 items-center rounded-[var(--radius)] border border-transparent bg-transparent px-3 text-xs font-medium text-[var(--muted)] outline-none transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] sm:min-h-9"
       }
     >
       Scratchpad
@@ -467,7 +467,7 @@ export function WorkbenchLayout({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="inline-flex min-h-10 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--ink)] hover:border-[var(--accent)]"
+                  className="inline-flex min-h-11 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--ink)] hover:border-[var(--accent)] sm:min-h-10"
                 >
                   Close
                 </button>
@@ -483,7 +483,7 @@ export function WorkbenchLayout({
 
 function tabClass(selected: boolean, disabled: boolean): string {
   const base =
-    "inline-flex min-h-10 shrink-0 items-center rounded-[calc(var(--radius)-2px)] px-3 text-xs font-medium outline-none transition-colors focus-visible:shadow-[var(--focus-ring)]";
+    "inline-flex min-h-11 shrink-0 items-center rounded-[calc(var(--radius)-2px)] px-3 text-xs font-medium outline-none transition-colors focus-visible:shadow-[var(--focus-ring)] sm:min-h-10";
   if (disabled) {
     return `${base} cursor-not-allowed text-[var(--muted)]/50`;
   }
@@ -573,9 +573,9 @@ export function MathWorkbench({
     { id: "draw", label: "Draw", name: "Draw", disabled: false },
     { id: "tools", label: "Calculator", name: "Tools", disabled: examMode },
     { id: "reference", label: "Reference", name: "Reference", disabled: !referenceAvailable },
-    { id: "lab", label: "Lab", name: "Lab", disabled: !labAvailable },
+    { id: "lab", label: "Visual", name: "Visual", disabled: !labAvailable },
     { id: "steps", label: "Steps", name: "Steps", disabled: examMode },
-    { id: "copilot", label: "Co-Pilot", name: "Co-Pilot", disabled: !copilotAvailable },
+    { id: "copilot", label: "Tutor", name: "Tutor", disabled: !copilotAvailable },
   ];
 
   return (
@@ -604,7 +604,7 @@ export function MathWorkbench({
               aria-disabled={item.disabled ? "true" : undefined}
               title={
                 showMissionDot
-                  ? `${labRemainingMissions} lab ${labRemainingMissions === 1 ? "mission" : "missions"} ready`
+                  ? `${labRemainingMissions} visual ${labRemainingMissions === 1 ? "check" : "checks"} ready`
                   : undefined
               }
               onClick={() => {
