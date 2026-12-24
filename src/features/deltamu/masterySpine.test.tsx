@@ -188,7 +188,8 @@ describe("Foundations → Calculus 1 Mastery Spine (Tiers I–IX)", () => {
     expect(masteryCount.textContent).toContain(`0/${KNOWLEDGE_GRAPH.length} Mastered`);
     expect(screen.queryByTestId("map-mastery-spine")).toBeNull();
 
-    // Toggle Units I–IX focus ON: switches non-destructively to 82 spine nodes
+    // Open calm View popover and toggle Units 1–9 only ON: switches non-destructively to 82 spine nodes
+    fireEvent.click(screen.getByTestId("map-view-options-toggle"));
     const spineSwitch = screen.getByTestId("map-spine-focus-toggle");
     expect(spineSwitch.getAttribute("aria-checked")).toBe("false");
     fireEvent.click(spineSwitch);
@@ -197,8 +198,8 @@ describe("Foundations → Calculus 1 Mastery Spine (Tiers I–IX)", () => {
       expect(screen.getByTestId("map-mastery-count").textContent).toContain(`0/${SPINE_NODES.length} Mastered`);
     });
 
-    // Tier dropdown focuses Unit I cleanly
-    const tierSelect = screen.getByLabelText("Tier filter") as HTMLSelectElement;
+    // Unit dropdown focuses Unit 1 cleanly
+    const tierSelect = screen.getByLabelText("Unit filter") as HTMLSelectElement;
     fireEvent.change(tierSelect, { target: { value: "1" } });
     expect(tierSelect.value).toBe("1");
     fireEvent.change(tierSelect, { target: { value: "all" } });

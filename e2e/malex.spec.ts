@@ -231,12 +231,12 @@ test.describe("Malex core UI", () => {
     await expect(page.getByRole("region", { name: "Skill tree" })).toBeVisible({ timeout: 15_000 });
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
-    // Click a visible Day-0 Unit Exam node card (Negatives) and verify folio opens with FIRe reach
+    // Click a visible Day-0 Unit Check node card (Negatives) and verify drawer opens cleanly
     const negCard = page.getByRole("button", { name: /Negatives\. Integers/i }).first();
     await expect(negCard).toBeVisible({ timeout: 10_000 });
     await negCard.click();
-    await expect(page.getByText(/FIRe reach:/i).first()).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByText(/Unit I Mastery Exam Topic/i).first()).toBeVisible();
+    await expect(page.getByText(/Also refreshes \d+ earlier skills?/i).first()).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText(/Unit 1 Mastery Check/i).first()).toBeVisible();
 
     // Open Unit I Mastery Exam directly and verify calm whole-quiz timer (no Blitz toggle)
     await page.goto("/session/quiz?tier=1&boss=1");
@@ -275,7 +275,7 @@ test.describe("Malex core UI", () => {
 
     await page.goto("/map?view=tree");
     await expect(page.getByTestId("map-mastery-count")).toContainText("0/90 Mastered", { timeout: 15_000 });
-    await expect(page.getByText(/Unit IX · Calculus — 19 upcoming topics/i)).toBeVisible();
+    await expect(page.getByText(/Unit 9 · Calculus — 19 upcoming topics/i)).toBeVisible();
     await expect(page.getByText(/theorems sealed/i)).toHaveCount(0);
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
@@ -478,19 +478,19 @@ test.describe("Malex core UI", () => {
       );
     });
 
-    await page.goto("/map?view=tree");
-    const statusFilter = page.getByLabel("Status filter");
-    await expect(statusFilter).toBeVisible({ timeout: 15_000 });
-    await statusFilter.selectOption("has-lab");
+    await page.goto("/map");
+    await page.getByTestId("map-view-options-toggle").click();
+    await page.getByTestId("map-filter-mode-has-lab").click();
+    await expect(page.getByTestId("map-active-mode-banner")).toContainText("Visuals");
 
-    // Click lab-backed Tier 1 node (Negatives) and jump straight into its Concept Lab
+    // Click visual-backed Unit 1 node (Negatives) and jump straight into its visual
     const negCard = page.getByRole("button", { name: /Negatives\. Integers/i }).first();
     await expect(negCard).toBeVisible({ timeout: 10_000 });
     await negCard.click();
 
-    const openLabLink = page.getByRole("link", { name: /Open Concept Lab/i }).first();
+    const openLabLink = page.getByTestId("map-folio-visual-link").first();
     await expect(openLabLink).toBeVisible({ timeout: 10_000 });
-    await expect(openLabLink).toContainText("1/3 Checks");
+    await expect(openLabLink).toContainText("1/3 done");
     await openLabLink.click();
 
     await expect(page).toHaveURL(/\/labs\?lab=integers-negatives/, { timeout: 15_000 });
@@ -631,12 +631,13 @@ test.describe("Malex core UI", () => {
     await openTierMap.click();
 
     await expect(page).toHaveURL(/\/map\?view=tree&spine=1&tier=9/, { timeout: 15_000 });
+    await expect(page.getByTestId("map-mastery-count")).toContainText("0/82 Mastered", { timeout: 15_000 });
+    await page.getByTestId("map-view-options-toggle").click();
     const spineToggle = page.getByTestId("map-spine-focus-toggle");
-    await expect(spineToggle).toBeVisible({ timeout: 15_000 });
+    await expect(spineToggle).toBeVisible({ timeout: 10_000 });
     await expect(spineToggle).toHaveAttribute("aria-checked", "true");
-    await expect(page.getByTestId("map-mastery-count")).toContainText("0/82 Mastered");
 
-    // Toggling Units I–IX off restores full 90-node readout non-destructively
+    // Toggling Units 1–9 off restores full 90-node readout non-destructively
     await spineToggle.click();
     await expect(spineToggle).toHaveAttribute("aria-checked", "false");
     await expect(page.getByTestId("map-mastery-count")).toContainText("0/90 Mastered");
@@ -691,7 +692,7 @@ test.describe("Malex core UI", () => {
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
     await page.goto("/map?view=tree&filter=has-transfer");
-    await expect(page.getByLabel("Status filter")).toHaveValue("has-transfer");
+    await expect(page.getByTestId("map-active-mode-banner")).toContainText("Extra Challenges");
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
     await page.goto("/today");
@@ -950,7 +951,7 @@ test.describe("Malex core UI", () => {
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
     await page.goto("/map?view=tree&filter=has-multistep");
-    await expect(page.getByLabel("Status filter")).toHaveValue("has-multistep");
+    await expect(page.getByTestId("map-active-mode-banner")).toContainText("Multi-Step");
     const slopeNode = page.getByRole("button", { name: /Slope & Lines|Coordinate Plane, Slope/i }).first();
     await expect(slopeNode).toBeVisible({ timeout: 15_000 });
     await slopeNode.click();

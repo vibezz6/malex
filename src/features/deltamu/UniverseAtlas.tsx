@@ -44,30 +44,17 @@ export function scaleAtlasFrameAround(
   return { x: px - fx * w, y: py - fy * h, w, h };
 }
 const POLAR = { x: 710, y: 340 };
-const ROMAN: Record<number, string> = {
-  1: "I",
-  2: "II",
-  3: "III",
-  4: "IV",
-  5: "V",
-  6: "VI",
-  7: "VII",
-  8: "VIII",
-  9: "IX",
-  10: "X",
-};
-
 export const SECTOR_NAME: Record<number, string> = {
-  1: "FOUNDATIONS",
-  2: "FRACTIONS",
-  3: "RATIOS",
-  4: "PRE-ALGEBRA",
-  5: "LINEAR SPACE",
-  6: "GEOMETRY & DATA",
-  7: "ALGEBRA II",
-  8: "TRIG & PRECALC",
-  9: "CALCULUS I",
-  10: "LINEAR ALGEBRA",
+  1: "Foundations",
+  2: "Fractions & Decimals",
+  3: "Ratios & Percents",
+  4: "Pre-Algebra",
+  5: "Linear Equations & Graphs",
+  6: "Geometry & Data",
+  7: "Algebra II",
+  8: "Trig & Precalc",
+  9: "Calculus",
+  10: "Linear Algebra",
 };
 
 /** Star clusters sit in the open corridor between the 260px HUD and 310px inspector. */
@@ -85,16 +72,16 @@ const ANCHOR: Record<number, { x: number; y: number }> = {
 };
 
 const LABELS: { tier: number; x: number; y: number; text: string; tone: string }[] = [
-  { tier: 1, x: 450, y: 680, text: "I · FOUNDATIONS", tone: "var(--ok)" },
-  { tier: 2, x: 405, y: 600, text: "II · FRACTIONS", tone: "var(--ok)" },
-  { tier: 3, x: 560, y: 490, text: "III · RATIOS", tone: "var(--muted)" },
-  { tier: 4, x: 500, y: 340, text: "IV · PRE-ALGEBRA", tone: "var(--muted)" },
-  { tier: 5, x: 710, y: 250, text: "V · LINEAR SPACE", tone: "var(--accent)" },
-  { tier: 6, x: 740, y: 575, text: "VI · GEOMETRY & DATA", tone: "var(--ochre)" },
-  { tier: 7, x: 540, y: 175, text: "VII · ALGEBRA II", tone: "var(--accent)" },
-  { tier: 8, x: 770, y: 95, text: "VIII · TRIG & PRECALC", tone: "var(--muted)" },
-  { tier: 9, x: 500, y: 91, text: "IX · CALCULUS I SINGULARITY", tone: "var(--accent)" },
-  { tier: 10, x: 900, y: 655, text: "X · LINEAR ALGEBRA", tone: "var(--ochre)" },
+  { tier: 1, x: 450, y: 680, text: "Unit 1 · Foundations", tone: "var(--ok)" },
+  { tier: 2, x: 405, y: 600, text: "Unit 2 · Fractions", tone: "var(--ok)" },
+  { tier: 3, x: 560, y: 490, text: "Unit 3 · Ratios", tone: "var(--muted)" },
+  { tier: 4, x: 500, y: 340, text: "Unit 4 · Pre-Algebra", tone: "var(--muted)" },
+  { tier: 5, x: 710, y: 250, text: "Unit 5 · Linear Equations", tone: "var(--accent)" },
+  { tier: 6, x: 740, y: 575, text: "Unit 6 · Geometry & Data", tone: "var(--ochre)" },
+  { tier: 7, x: 540, y: 175, text: "Unit 7 · Algebra II", tone: "var(--accent)" },
+  { tier: 8, x: 770, y: 95, text: "Unit 8 · Trig & Precalc", tone: "var(--muted)" },
+  { tier: 9, x: 500, y: 91, text: "Unit 9 · Calculus", tone: "var(--accent)" },
+  { tier: 10, x: 900, y: 655, text: "Unit 10 · Linear Algebra", tone: "var(--ochre)" },
 ];
 
 /** Sealed badges are wider than cluster titles, so they get their own columns
@@ -563,7 +550,7 @@ export function UniverseAtlas({
                   }}
                 >
                   <span className="inline-flex items-center gap-1 font-mono text-[9px] uppercase leading-tight tracking-[0.06em] text-[var(--muted)] sm:hidden">
-                    <Lock className="h-2.5 w-2.5 shrink-0" aria-hidden /><span>{ROMAN[label.tier]}</span>
+                    <Lock className="h-2.5 w-2.5 shrink-0" aria-hidden /><span>U{label.tier}</span>
                   </span>
                   <span className="hidden truncate font-mono text-[10px] uppercase leading-tight tracking-[0.05em] text-[var(--muted)] sm:inline">
                     {marker.label}
@@ -575,7 +562,7 @@ export function UniverseAtlas({
             <button
               key={label.text}
               type="button"
-              aria-label={`Sector ${ROMAN[label.tier]} ${label.text}`}
+              aria-label={label.text}
               aria-pressed={isolatedTier === label.tier}
               onClick={() => onIsolate?.(label.tier)}
               className="absolute z-20 inline-flex w-max -translate-x-1/2 flex-col items-center justify-center border border-transparent bg-transparent text-center opacity-100 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] max-md:min-h-8 max-md:min-w-8"
@@ -589,13 +576,13 @@ export function UniverseAtlas({
                 style={{ color: label.tone }}
               >
                 <span className="sm:hidden" aria-hidden="true">
-                  {ROMAN[label.tier]}
+                  U{label.tier}
                 </span>
                 <span className="hidden sm:inline">{label.text}</span>
               </span>
               <span className="sr-only sm:hidden">{label.text}</span>
               <span className="hidden font-mono text-[10px] tabular-nums leading-tight text-[var(--muted)] sm:block">
-                {tierPct(label.tier)}% charted
+                {tierPct(label.tier)}% mastered
               </span>
             </button>
             );
@@ -630,7 +617,7 @@ export function UniverseAtlas({
                       borderColor: dist < 0 ? "var(--ok)" : "var(--accent)",
                     }}
                   >
-                    {dist < 0 ? `PREREQ ${dist}` : `UNLOCKS +${dist}`}
+                    {dist < 0 ? "BUILDS ON" : "UNLOCKS"}
                   </span>
                 );
               })

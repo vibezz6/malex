@@ -31,7 +31,7 @@ test.describe("viewports", () => {
       await assertNoOverflow(page);
 
       await page.goto("/map");
-      await expect(page.getByRole("region", { name: "Universe star atlas" })).toBeVisible();
+      await expect(page.getByRole("region", { name: "Skill tree" })).toBeVisible();
       await assertNoOverflow(page);
 
       await page.goto("/learn/prep-proportions");
