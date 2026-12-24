@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { MathText } from "@/features/stem/desk/StemMath";
+import { computeClinicSummary } from "./clinicRegistry";
 import { getFrontierNodes, getNode } from "./graph";
-import { pickScheduledMultistepTask } from "./multistepRegistry";
+import { getTotalLabMissionProgress } from "./labMissionRegistry";
+import { computeMultistepSummary, pickScheduledMultistepTask } from "./multistepRegistry";
 import { getNextReadySentinel, SENTINEL_BOSS_SEGMENTS, SENTINEL_CREST_XP } from "./sentinels";
 import { activeMistakeSlips } from "./storage";
 import {
@@ -57,6 +59,9 @@ export function TodayFeedClient() {
   const firstSlipNode = openSlips[0] ? getNode(openSlips[0].nodeId) : undefined;
   const readySentinel = getNextReadySentinel(state);
   const scheduledMultistep = pickScheduledMultistepTask(state, now);
+  const clinicSummary = computeClinicSummary(state);
+  const multistepSummary = computeMultistepSummary(state);
+  const labProgress = getTotalLabMissionProgress(state);
 
   const deck: StudyDeckCard[] = [];
   const usedNodeIds = new Set<string>();
@@ -407,6 +412,46 @@ export function TodayFeedClient() {
           );
         })}
       </section>
+
+      {/* Quiet 1-Row Depth Studio Strip (1-tap access without cluttering the 4-card queue) */}
+      <nav
+        aria-label="Depth practice modes"
+        data-testid="today-depth-shelf"
+        className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)]/80 px-4 py-2.5"
+      >
+        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
+          Depth Studio
+        </span>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Link
+            href="/labs"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+          >
+            <span>Concept Labs</span>
+            <span className="tabular font-mono text-[10px] text-[var(--muted)]">
+              {labProgress.completed}/{labProgress.total}
+            </span>
+          </Link>
+          <Link
+            href="/map?view=tree&filter=has-multistep"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+          >
+            <span>Multistep</span>
+            <span className="tabular font-mono text-[10px] text-[var(--muted)]">
+              {multistepSummary.completedMultisteps}/{multistepSummary.totalMultisteps}
+            </span>
+          </Link>
+          <Link
+            href="/session/clinic"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+          >
+            <span>Flaw Clinics</span>
+            <span className="tabular font-mono text-[10px] text-[var(--muted)]">
+              {clinicSummary.completedClinics}/{clinicSummary.totalClinics}
+            </span>
+          </Link>
+        </div>
+      </nav>
 
       <footer className="flex flex-wrap items-center justify-between gap-3 px-1 pt-1 text-xs text-[var(--muted)]">
         <span className="tabular">

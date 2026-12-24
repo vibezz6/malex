@@ -5,13 +5,17 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 import { useOptionalDeltaMuContext } from "@/features/deltamu/DeltaMuContext";
+import { isClinicUnlocked, listClinicCatalog } from "@/features/deltamu/clinicRegistry";
+import type { ClinicCatalogItem } from "@/features/deltamu/clinicTypes";
 import {
   DOMAIN_LABELS,
   KNOWLEDGE_GRAPH,
   TIER_LABELS,
 } from "@/features/deltamu/graph";
-import type { KnowledgeNode } from "@/features/deltamu/types";
 import { createInitialState } from "@/features/deltamu/mastery";
+import { isMultistepUnlocked, listMultistepCatalog } from "@/features/deltamu/multistepRegistry";
+import type { MultistepCatalogItem } from "@/features/deltamu/multistepTypes";
+import type { KnowledgeNode } from "@/features/deltamu/types";
 import {
   computeFogSummary,
   getUnlockHint,
@@ -24,9 +28,9 @@ const TIER_ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", 
 
 const VISIBILITY_LABEL: Record<NodeVisibility, string> = {
   mastered: "Mastered",
-  frontier: "Frontier",
+  frontier: "Ready",
   "next-wave": "Next wave",
-  sealed: "Sealed",
+  sealed: "Locked",
 };
 
 interface ConceptItem {
@@ -46,7 +50,18 @@ interface ActionItem {
   run: () => void;
 }
 
-type PaletteItem = ConceptItem | ActionItem;
+interface DepthItem {
+  kind: "depth";
+  id: string;
+  badge: "Flaw Clinic" | "Multistep";
+  title: string;
+  subtitle: string;
+  unlocked: boolean;
+  href: string;
+  score: number;
+}
+
+type PaletteItem = ActionItem | DepthItem | ConceptItem;
 
 function isSubsequence(needle: string, haystack: string): boolean {
   let at = 0;
@@ -136,49 +151,97 @@ export function CommandPalette({
     const actions: ActionItem[] = [
       {
         kind: "action",
-        id: "action-next-frontier",
-        title: "Launch Next Frontier",
-        hint: nextFrontier ? nextFrontier.title : "Today's Feed",
+        id: "action-next-lesson",
+        title: "Continue Next Lesson",
+        hint: nextFrontier ? nextFrontier.shortTitle : "Today's Study",
         score: 0,
         run: () => router.push(nextFrontier ? `/session/${nextFrontier.id}` : "/today"),
       },
       {
         kind: "action",
         id: "action-review",
-        title: "Start Review Flight",
-        hint: "/review",
+        title: "Spaced Review Queue",
+        hint: "Memory curve & slips",
         score: 0,
         run: () => router.push("/review"),
       },
       {
         kind: "action",
-        id: "action-universe",
-        title: "Open Universe",
-        hint: "/map?view=universe",
-        score: 0,
-        run: () => router.push("/map?view=universe"),
-      },
-      {
-        kind: "action",
         id: "action-skill-tree",
-        title: "Open Skill Tree",
-        hint: "/map?view=tree",
+        title: "Knowledge Map (Tree)",
+        hint: "Units I–IX",
         score: 0,
         run: () => router.push("/map?view=tree"),
       },
       {
         kind: "action",
+        id: "action-universe",
+        title: "Universe Constellation",
+        hint: "Visual atlas",
+        score: 0,
+        run: () => router.push("/map?view=universe"),
+      },
+      {
+        kind: "action",
+        id: "action-progress",
+        title: "Progress & Mastery Depth",
+        hint: "Course ETA & units",
+        score: 0,
+        run: () => router.push("/character"),
+      },
+      {
+        kind: "action",
+        id: "action-labs",
+        title: "Concept Labs",
+        hint: "42 visual instruments",
+        score: 0,
+        run: () => router.push("/labs"),
+      },
+      {
+        kind: "action",
+        id: "action-clinics",
+        title: "Algebraic Flaw Clinics",
+        hint: "12 spot & repair drills",
+        score: 0,
+        run: () => router.push("/session/clinic"),
+      },
+      {
+        kind: "action",
+        id: "action-multistep",
+        title: "Multistep Synthesis",
+        hint: "49 part a→b→c chains",
+        score: 0,
+        run: () => router.push("/map?view=tree&filter=has-multistep"),
+      },
+      {
+        kind: "action",
         id: "action-mentor",
-        title: "Open AI Mentor",
-        hint: "/mentor",
+        title: "AI Mentor",
+        hint: "Socratic math tutor",
         score: 0,
         run: () => router.push("/mentor"),
       },
       {
         kind: "action",
+        id: "action-notes",
+        title: "Study Notes",
+        hint: "Personal vault",
+        score: 0,
+        run: () => router.push("/notebook"),
+      },
+      {
+        kind: "action",
+        id: "action-settings",
+        title: "Preferences & Palettes",
+        hint: "Themes & backup",
+        score: 0,
+        run: () => router.push("/settings"),
+      },
+      {
+        kind: "action",
         id: "action-theme",
         title: "Toggle Light / Dark Theme",
-        hint: "Warm Atelier Paper / Obsidian Monolith",
+        hint: "Sakura Light / Obsidian Rose",
         score: 0,
         run: toggleThemePersisted,
       },
@@ -192,6 +255,44 @@ export function CommandPalette({
       }))
       .filter((action) => !searching || action.score >= 0)
       .sort((a, b) => b.score - a.score);
+
+    const scoredDepth: DepthItem[] = searching
+      ? [
+          ...listClinicCatalog().map((clinic: ClinicCatalogItem) => {
+            const unlocked = isClinicUnlocked(clinic, state);
+            return {
+              kind: "depth" as const,
+              id: `clinic-${clinic.slug}`,
+              badge: "Flaw Clinic" as const,
+              title: clinic.title,
+              subtitle: `Unit ${TIER_ROMAN[clinic.tier]} · ${clinic.flawTag}`,
+              unlocked,
+              href: unlocked
+                ? `/session/clinic/${encodeURIComponent(clinic.slug)}`
+                : "/session/clinic",
+              score: fuzzyScore(query, [clinic.title, clinic.flawTag, clinic.subtitle, "clinic", "flaw"]),
+            };
+          }),
+          ...listMultistepCatalog().map((task: MultistepCatalogItem) => {
+            const unlocked = isMultistepUnlocked(task, state);
+            return {
+              kind: "depth" as const,
+              id: `multistep-${task.slug}`,
+              badge: "Multistep" as const,
+              title: task.title,
+              subtitle: `Unit ${TIER_ROMAN[task.tier]} · Parts a→b→c`,
+              unlocked,
+              href: unlocked
+                ? `/session/multistep/${encodeURIComponent(task.slug)}`
+                : "/map?view=tree&filter=has-multistep",
+              score: fuzzyScore(query, [task.title, task.subtitle, "multistep", "synthesis"]),
+            };
+          }),
+        ]
+          .filter((item) => item.score >= 0)
+          .sort((a, b) => b.score - a.score)
+          .slice(0, 8)
+      : [];
 
     const scoredConcepts: ConceptItem[] = KNOWLEDGE_GRAPH.map((node) => ({
       kind: "concept" as const,
@@ -210,17 +311,17 @@ export function CommandPalette({
     }))
       .filter((item) => !searching || item.score >= 0)
       .sort((a, b) => b.score - a.score || a.node.tier - b.node.tier)
-      .slice(0, searching ? 20 : KNOWLEDGE_GRAPH.length);
+      .slice(0, searching ? 16 : 24);
 
-    return [...scoredActions, ...scoredConcepts];
-  }, [query, router, state.mastery]);
+    return [...scoredActions, ...scoredDepth, ...scoredConcepts];
+  }, [query, router, state]);
 
   useEffect(() => {
     setActiveIndex(0);
   }, [query]);
 
   useEffect(() => {
-    rowRefs.current.get(activeIndex)?.scrollIntoView({ block: "nearest" });
+    rowRefs.current.get(activeIndex)?.scrollIntoView?.({ block: "nearest" });
   }, [activeIndex, open]);
 
   if (!open) return null;
@@ -231,8 +332,12 @@ export function CommandPalette({
       item.run();
       return;
     }
+    if (item.kind === "depth") {
+      router.push(item.href);
+      return;
+    }
     if (item.visibility === "sealed") {
-      router.push("/map?view=universe");
+      router.push("/map?view=tree");
       return;
     }
     router.push(`/session/${item.node.id}`);
@@ -257,19 +362,21 @@ export function CommandPalette({
     }
   };
 
-  const actionItems = items.filter((item) => item.kind === "action");
-  const conceptItems = items.filter((item) => item.kind === "concept");
+  const actionItems = items.filter((item): item is ActionItem => item.kind === "action");
+  const depthItems = items.filter((item): item is DepthItem => item.kind === "depth");
+  const conceptItems = items.filter((item): item is ConceptItem => item.kind === "concept");
 
   const renderItem = (item: PaletteItem, index: number) => {
     const active = index === activeIndex;
     const rowClass = cn(
-      "flex min-w-0 items-center gap-2 border-l-2 px-3 py-2.5",
+      "flex min-w-0 items-center gap-2 rounded-[var(--radius)] border-l-2 px-3 py-2 transition-colors",
       active
         ? "border-[var(--accent)] bg-[var(--surface-2)]"
         : "border-transparent bg-transparent",
     );
     const linkClass =
-      "inline-flex min-h-11 shrink-0 items-center px-1.5 text-xs font-medium text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]";
+      "inline-flex min-h-10 shrink-0 items-center rounded-[var(--radius)] px-2 text-xs font-medium text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]";
+
     if (item.kind === "action") {
       return (
         <li
@@ -290,16 +397,54 @@ export function CommandPalette({
             data-active={active ? "true" : undefined}
             aria-current={active ? "true" : undefined}
             onClick={() => execute(item)}
-            className="flex min-w-0 flex-1 items-center gap-3 text-left outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+            className="flex min-h-8 min-w-0 flex-1 items-center gap-3 text-left outline-none focus-visible:shadow-[var(--focus-ring)]"
           >
             <span className="min-w-0 flex-1 break-words text-sm text-[var(--ink)]">{item.title}</span>
-            <span className="shrink-0 truncate font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--muted)]">
+            <span className="shrink-0 truncate font-mono text-[11px] text-[var(--muted)]">
               {item.hint}
             </span>
           </button>
         </li>
       );
     }
+
+    if (item.kind === "depth") {
+      return (
+        <li
+          key={item.id}
+          ref={(el) => {
+            if (el) rowRefs.current.set(index, el);
+            else rowRefs.current.delete(index);
+          }}
+          data-palette-index={index}
+          data-active={active ? "true" : undefined}
+          aria-current={active ? "true" : undefined}
+          className={rowClass}
+          onMouseEnter={() => setActiveIndex(index)}
+        >
+          <button
+            type="button"
+            id={`palette-item-${item.id}`}
+            data-active={active ? "true" : undefined}
+            aria-current={active ? "true" : undefined}
+            onClick={() => execute(item)}
+            className="flex min-h-9 min-w-0 flex-1 items-center gap-3 text-left outline-none focus-visible:shadow-[var(--focus-ring)]"
+          >
+            <span className="shrink-0 rounded-full border border-[var(--hairline)] bg-[var(--surface-2)] px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--accent-text)]">
+              {item.badge}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block break-words text-sm text-[var(--ink)]">{item.title}</span>
+              <span className="block break-words text-xs text-[var(--muted)]">{item.subtitle}</span>
+            </span>
+            <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--muted)]">
+              {item.unlocked ? "Open →" : "Locked"}
+            </span>
+          </button>
+        </li>
+      );
+    }
+
     const { node, visibility } = item;
     if (visibility === "sealed") {
       return (
@@ -321,23 +466,24 @@ export function CommandPalette({
             data-active={active ? "true" : undefined}
             aria-current={active ? "true" : undefined}
             onClick={() => execute(item)}
-            className="flex min-w-0 flex-1 items-center gap-3 text-left outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+            className="flex min-w-0 flex-1 items-center gap-3 text-left outline-none focus-visible:shadow-[var(--focus-ring)]"
           >
             <span className="min-w-0 flex-1">
               <span className="block break-words text-sm text-[var(--muted)]">
-                Locked topic · Tier {TIER_ROMAN[node.tier]}
+                Locked topic · Unit {TIER_ROMAN[node.tier]}
               </span>
               <span className="block break-words text-xs text-[var(--muted)]">
                 {getUnlockHint(node.id, state.mastery)}
               </span>
             </span>
-            <span className="shrink-0 border border-[var(--hairline)] px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--muted)]">
-              Sealed
+            <span className="shrink-0 rounded-full border border-[var(--hairline)] px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--muted)]">
+              Locked
             </span>
           </button>
         </li>
       );
     }
+
     return (
       <li
         key={item.id}
@@ -357,7 +503,7 @@ export function CommandPalette({
           data-active={active ? "true" : undefined}
           aria-current={active ? "true" : undefined}
           onClick={() => execute(item)}
-          className="flex min-w-0 flex-1 items-center gap-3 text-left outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+          className="flex min-w-0 flex-1 items-center gap-3 text-left outline-none focus-visible:shadow-[var(--focus-ring)]"
         >
           <span className="min-w-0 flex-1">
             <span className="block break-words text-sm text-[var(--ink)]">{node.title}</span>
@@ -365,23 +511,17 @@ export function CommandPalette({
               {TIER_LABELS[node.tier].title}
             </span>
           </span>
-          <span className="tabular shrink-0 font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--accent)]">
+          <span className="tabular shrink-0 font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--accent-text)]">
             {VISIBILITY_LABEL[visibility]}
           </span>
-          <span aria-hidden className="shrink-0 text-sm text-[var(--accent)]">
+          <span aria-hidden className="shrink-0 text-sm text-[var(--accent-text)]">
             →
           </span>
         </button>
-        <Link
-          href={`/notebook?node=${node.id}`}
-          className={linkClass}
-        >
+        <Link href={`/notebook?node=${node.id}`} onClick={close} className={linkClass}>
           Notes
         </Link>
-        <Link
-          href={`/mentor?node=${node.id}&topic=${node.id}`}
-          className={linkClass}
-        >
+        <Link href={`/mentor?node=${node.id}&topic=${node.id}`} onClick={close} className={linkClass}>
           Mentor
         </Link>
       </li>
@@ -394,15 +534,15 @@ export function CommandPalette({
         type="button"
         aria-label="Close command palette"
         onClick={close}
-        className="absolute inset-0 cursor-default bg-[color-mix(in_srgb,var(--bg)_72%,transparent)]"
+        className="absolute inset-0 cursor-default bg-[color-mix(in_srgb,var(--bg)_72%,transparent)] backdrop-blur-[2px]"
       />
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Command palette"
-        className="relative w-full min-w-0 max-w-xl border border-[var(--hairline)] bg-[var(--surface)]"
+        className="relative w-full min-w-0 max-w-xl overflow-hidden rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] shadow-[var(--sheet-shadow)]"
       >
-        <div className="flex items-center gap-2 border-b border-[var(--hairline)] px-3 focus-within:border-[var(--accent)]">
+        <div className="flex items-center gap-2.5 border-b border-[var(--hairline)] px-3.5 focus-within:border-[var(--accent)]">
           <Search className="h-4 w-4 shrink-0 text-[var(--muted)]" aria-hidden />
           <input
             ref={inputRef}
@@ -415,21 +555,29 @@ export function CommandPalette({
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={onInputKeyDown}
-            placeholder="Search topics, actions…"
+            placeholder="Jump to topics, clinics, multisteps, labs…"
             className="min-h-12 min-w-0 flex-1 bg-transparent text-sm text-[var(--ink)] outline-none ring-0 placeholder:text-[var(--muted)] focus:outline-none focus:ring-0 focus-visible:outline-none"
           />
-          <kbd className="shrink-0 border border-[var(--hairline)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--muted)]">
+          <kbd className="shrink-0 rounded-[5px] border border-[var(--hairline)] bg-[var(--surface-2)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--muted)]">
             ESC
           </kbd>
         </div>
 
-        <div className="max-h-[55vh] overflow-y-auto">
+        <div className="max-h-[56vh] overflow-y-auto p-1.5">
           {actionItems.length > 0 ? (
             <div>
-              <p className="px-3 pb-1 pt-2.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
+              <p className="px-3 pb-1 pt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
                 Quick actions
               </p>
               <ul>{actionItems.map((item) => renderItem(item, items.indexOf(item)))}</ul>
+            </div>
+          ) : null}
+          {depthItems.length > 0 ? (
+            <div>
+              <p className="px-3 pb-1 pt-2.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
+                Depth studio
+              </p>
+              <ul>{depthItems.map((item) => renderItem(item, items.indexOf(item)))}</ul>
             </div>
           ) : null}
           {conceptItems.length > 0 ? (
@@ -445,8 +593,8 @@ export function CommandPalette({
           ) : null}
         </div>
 
-        <p className="border-t border-[var(--hairline)] px-3 py-2 font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--muted)]">
-          Arrow keys navigate · Enter opens · Esc closes
+        <p className="border-t border-[var(--hairline)] bg-[var(--surface-2)]/60 px-3.5 py-2 font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--muted)]">
+          ↑↓ navigate · Enter opens · Esc closes
         </p>
       </div>
     </div>

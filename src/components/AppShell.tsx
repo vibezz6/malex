@@ -137,6 +137,8 @@ function AppShellInner({
   const secondaryLinks = APP_NAV_LINKS.filter((link) =>
     (SECONDARY_NAV_CODES as readonly string[]).includes(link.code),
   );
+  const depthLinks = secondaryLinks.filter((link) => link.group === "depth");
+  const toolLinks = secondaryLinks.filter((link) => link.group === "tools");
   const secondaryActive = secondaryLinks.some((link) => active(link));
   const tabs = APP_NAV_LINKS.filter((link) =>
     (MOBILE_TAB_CODES as readonly string[]).includes(link.code),
@@ -187,9 +189,12 @@ function AppShellInner({
               {moreOpen ? (
                 <div
                   role="menu"
-                  className="absolute left-1/2 top-full z-50 mt-2 w-48 -translate-x-1/2 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-1.5 shadow-[var(--sheet-shadow)]"
+                  className="absolute left-1/2 top-full z-50 mt-2 w-64 -translate-x-1/2 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-2 shadow-[var(--sheet-shadow)]"
                 >
-                  {secondaryLinks.map((link) => {
+                  <p className="px-2.5 pb-1 pt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
+                    Depth Studio
+                  </p>
+                  {depthLinks.map((link) => {
                     const isCurrent = active(link);
                     return (
                       <Link
@@ -197,16 +202,58 @@ function AppShellInner({
                         href={link.href}
                         role="menuitem"
                         aria-current={isCurrent ? "page" : undefined}
+                        onClick={() => setMoreOpen(false)}
                         className={cn(
-                          "flex min-h-10 items-center justify-between rounded-[var(--radius)] px-3 text-sm transition-colors",
+                          "flex min-h-11 items-center justify-between gap-2 rounded-[var(--radius)] px-2.5 py-1.5 transition-colors",
                           isCurrent
-                            ? "bg-[var(--surface-2)] font-medium text-[var(--ink)]"
-                            : "text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]",
+                            ? "bg-[var(--surface-2)] text-[var(--ink)]"
+                            : "text-[var(--ink)] hover:bg-[var(--surface-2)]",
                         )}
                       >
-                        <span>{link.label}</span>
+                        <span className="min-w-0">
+                          <span className={cn("block text-sm", isCurrent ? "font-medium" : "font-normal")}>
+                            {link.label}
+                          </span>
+                          <span className="block text-[11px] text-[var(--muted)]">
+                            {link.description}
+                          </span>
+                        </span>
                         {isCurrent ? (
-                          <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent)]" aria-hidden />
+                          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]" aria-hidden />
+                        ) : null}
+                      </Link>
+                    );
+                  })}
+                  <div className="my-1.5 border-t border-[var(--hairline)]" />
+                  <p className="px-2.5 pb-1 pt-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
+                    Studio Tools
+                  </p>
+                  {toolLinks.map((link) => {
+                    const isCurrent = active(link);
+                    return (
+                      <Link
+                        key={link.code}
+                        href={link.href}
+                        role="menuitem"
+                        aria-current={isCurrent ? "page" : undefined}
+                        onClick={() => setMoreOpen(false)}
+                        className={cn(
+                          "flex min-h-11 items-center justify-between gap-2 rounded-[var(--radius)] px-2.5 py-1.5 transition-colors",
+                          isCurrent
+                            ? "bg-[var(--surface-2)] text-[var(--ink)]"
+                            : "text-[var(--ink)] hover:bg-[var(--surface-2)]",
+                        )}
+                      >
+                        <span className="min-w-0">
+                          <span className={cn("block text-sm", isCurrent ? "font-medium" : "font-normal")}>
+                            {link.label}
+                          </span>
+                          <span className="block text-[11px] text-[var(--muted)]">
+                            {link.description}
+                          </span>
+                        </span>
+                        {isCurrent ? (
+                          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]" aria-hidden />
                         ) : null}
                       </Link>
                     );

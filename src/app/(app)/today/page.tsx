@@ -90,7 +90,7 @@ async function ClassicDeskArchive() {
   const lastSlug = device?.lastSlug ?? null;
 
   return (
-    <details className="group mx-auto max-w-2xl border-t border-[var(--hairline)] pt-3">
+    <details className="group mx-auto max-w-3xl border-t border-[var(--hairline)] pt-2 opacity-75 transition-opacity hover:opacity-100 open:opacity-100">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-2 text-xs text-[var(--muted)] hover:text-[var(--ink)] [&::-webkit-details-marker]:hidden">
         <span>Classic desk archive</span>
         <span className="font-mono text-[11px] text-[var(--accent-text)] group-open:hidden">
