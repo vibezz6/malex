@@ -1,13 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { CheckCircle2 } from "lucide-react";
+import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { MathText } from "@/features/stem/desk/StemMath";
 import { computeClinicSummary } from "./clinicRegistry";
 import { getFrontierNodes, getNode } from "./graph";
-import { getTotalLabMissionProgress } from "./labMissionRegistry";
 import { computeMultistepSummary, pickScheduledMultistepTask } from "./multistepRegistry";
-import { getNextReadySentinel, SENTINEL_BOSS_SEGMENTS, SENTINEL_CREST_XP } from "./sentinels";
+import { getNextReadySentinel, SENTINEL_BOSS_SEGMENTS } from "./sentinels";
 import { activeMistakeSlips } from "./storage";
 import {
   buildCompressedReviewPlan,
@@ -20,7 +19,25 @@ import {
 import { useDeltaMuState } from "./useDeltaMuState";
 
 const DAILY_XP_GOALS = [15, 30, 50, 75, 100] as const;
-const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"] as const;
+
+const ROMAN_TO_ARABIC: Record<string, string> = {
+  I: "1",
+  II: "2",
+  III: "3",
+  IV: "4",
+  V: "5",
+  VI: "6",
+  VII: "7",
+  VIII: "8",
+  IX: "9",
+  X: "10",
+};
+
+function toPlainUnitTitle(raw: string): string {
+  return raw.replace(/\bUnit (X|IX|VIII|VII|VI|V|IV|III|II|I)\b/g, (_, r: string) => {
+    return `Unit ${ROMAN_TO_ARABIC[r] ?? r}`;
+  });
+}
 
 interface StudyDeckCard {
   id: string;
@@ -52,6 +69,9 @@ export function TodayFeedClient() {
   const stats = getDailyStats(state, now);
   const summary = summarizeDailyQueue(state, now);
   const eta = computeCourseProgressAndEta(state, now);
+  const unitHeading = toPlainUnitTitle(eta.currentUnitTitle);
+  const showCompletionEta = eta.masteredTopics > 0 || !eta.usingGoalPace;
+
   const frontier = getFrontierNodes(state.mastery);
   const dueNodes = getDueReviewNodes(state, now);
   const compressedReview = buildCompressedReviewPlan(state, now);
@@ -62,30 +82,29 @@ export function TodayFeedClient() {
   const scheduledMultistep = pickScheduledMultistepTask(state, now);
   const clinicSummary = computeClinicSummary(state);
   const multistepSummary = computeMultistepSummary(state);
-  const labProgress = getTotalLabMissionProgress(state);
 
   const deck: StudyDeckCard[] = [];
   const usedNodeIds = new Set<string>();
 
-  // 1. Open Mistake Repair (elevated first when recurring slips exist)
+  // 1. Open Mistake Repair (first when recurring slips exist)
   if (openSlips.length > 0) {
     const countLabel =
-      openSlips.length === 1 ? "1 recurring mistake" : `${openSlips.length} recurring mistakes`;
+      openSlips.length === 1 ? "1 recent mistake" : `${openSlips.length} recent mistakes`;
     deck.push({
       id: "deck-repair",
-      category: firstSlipNode ? `Repair · Unit ${ROMAN[firstSlipNode.tier]}` : "Repair",
+      category: firstSlipNode ? `Practice Mistakes · Unit ${firstSlipNode.tier}` : "Practice Mistakes",
       tone: "ochre",
-      title: firstSlipNode ? `Repair: ${firstSlipNode.title}` : "Mistake Repair",
-      subtitle: `Clear ${countLabel} unassisted to lock in the method.`,
-      meta: `~${Math.max(3, openSlips.length * 3)} min · +15 XP`,
+      title: firstSlipNode ? `Fix mistakes in ${firstSlipNode.title}` : "Practice Mistakes",
+      subtitle: `Work through ${countLabel} on your own to lock in the method.`,
+      meta: `~${Math.max(3, openSlips.length * 3)} min`,
       href: "/session/slips",
-      ctaLabel: "Start Repair →",
+      ctaLabel: "Practice Mistakes →",
       featured: true,
       testId: "today-task-repair",
     });
   }
 
-  // 2. Next Frontier Lesson
+  // 2. Next Ready Lesson
   const primaryLesson = frontier[0];
   if (primaryLesson) {
     usedNodeIds.add(primaryLesson.id);
@@ -95,12 +114,12 @@ export function TodayFeedClient() {
       id: `deck-lesson-${primaryLesson.id}`,
       category:
         progress > 0
-          ? `Lesson · Unit ${ROMAN[primaryLesson.tier]} · ${progress}%`
-          : `Lesson · Unit ${ROMAN[primaryLesson.tier]}`,
+          ? `Unit ${primaryLesson.tier} · ${progress}% done`
+          : `Unit ${primaryLesson.tier} · Next Lesson`,
       tone: "accent",
       title: primaryLesson.title,
       subtitle: primaryLesson.idea,
-      meta: `~6 min · +${primaryLesson.xpValue + 16} XP`,
+      meta: "~6 min",
       href: `/session/${primaryLesson.id}`,
       ctaLabel: progress > 0 ? "Continue Lesson →" : "Start Lesson →",
       featured: deck.length === 0,
@@ -108,7 +127,7 @@ export function TodayFeedClient() {
     });
   }
 
-  // 3. Always-On FIRe-Compressed Spaced Review (when due topics exist)
+  // 3. Smart Review (when due topics exist)
   const hasDueReview = Boolean(compressedReview && dueNodes.length > 0);
   if (hasDueReview && compressedReview) {
     const isCompressed = compressedReview.compressedCount > 0;
@@ -116,19 +135,15 @@ export function TodayFeedClient() {
     const count = compressedReview.nodeIds.length;
     deck.push({
       id: "deck-review",
-      category: isCompressed ? "Review · FIRe Compressed" : "Spaced Review",
+      category: "Smart Review",
       tone: "ochre",
-      title: singleDue
-        ? `Review: ${singleDue.node.title}`
-        : isCompressed
-          ? "Compressed Spaced Review"
-          : "Interleaved Spaced Review",
+      title: singleDue ? `Review: ${singleDue.node.title}` : "Smart Review",
       subtitle: isCompressed
-        ? `${count} high-leverage ${count === 1 ? "problem refreshes" : "problems refresh"} all ${compressedReview.totalSkillsRefreshed} due topics.`
+        ? `${count} quick ${count === 1 ? "problem refreshes" : "problems refresh"} all ${compressedReview.totalSkillsRefreshed} due skills.`
         : singleDue
-          ? `Memory retention ~${Math.round(singleDue.retrievability * 100)}% · keep this foundation sharp.`
-          : `${dueNodes.length} due topics mixed weakest memory first.`,
-      meta: `~${compressedReview.estMinutes} min · +${singleDue ? 12 : 30} XP`,
+          ? "A quick refresher keeps this skill sharp before it fades."
+          : `${dueNodes.length} due skills mixed together, starting with what fades soonest.`,
+      meta: `~${compressedReview.estMinutes} min`,
       href: singleDue ? `/session/${singleDue.node.id}?mode=review` : "/session/review",
       ctaLabel: "Start Review →",
       featured: deck.length === 0,
@@ -136,28 +151,28 @@ export function TodayFeedClient() {
     });
   }
 
-  // 4. Unit Mastery Exam (when ready) OR Due Cumulative Quiz
+  // 4. Unit Check (when ready) OR Scheduled Mixed Quiz
   if (readySentinel) {
     deck.push({
       id: `deck-unit-exam-${readySentinel.tier}`,
-      category: `Unit ${readySentinel.sentinel.roman} Mastery Exam`,
+      category: `Unit ${readySentinel.tier} Mastery Check`,
       tone: "ochre",
       title: readySentinel.sentinel.shortTitle,
-      subtitle: `${SENTINEL_BOSS_SEGMENTS} closed-book synthesis problems · ${readySentinel.sentinel.synthesisChallengeFocus}`,
-      meta: `~8 min · +${SENTINEL_CREST_XP} XP`,
+      subtitle: `${SENTINEL_BOSS_SEGMENTS} closed-book problems covering everything in Unit ${readySentinel.tier}.`,
+      meta: "~8 min",
       href: readySentinel.href,
-      ctaLabel: "Start Exam →",
+      ctaLabel: "Start Check →",
       featured: deck.length === 0,
       testId: "today-task-quiz",
     });
   } else if (quizStatus.eligible && quizStatus.due) {
     deck.push({
       id: "deck-cumulative-quiz",
-      category: "Cumulative Quiz · Scheduled",
+      category: "Mixed Quiz",
       tone: "accent",
       title: "Cumulative Quiz (5 Problems)",
-      subtitle: `Scheduled recall check across your ${stats.masteredCount} mastered topics · calm whole-quiz timer.`,
-      meta: "~6 min · +30 XP",
+      subtitle: `A quick recall check across your ${stats.masteredCount} mastered topics.`,
+      meta: "~6 min",
       href: "/session/quiz",
       ctaLabel: "Start Quiz →",
       featured: deck.length === 0 || (openSlips.length === 0 && dueNodes.length === 0),
@@ -165,34 +180,31 @@ export function TodayFeedClient() {
     });
   }
 
-  // 4b. Unlocked Multistep Synthesis (Part a -> b -> c) across Tiers IV–IX
+  // 5. Unlocked Multi-Step Problem (when scheduled)
   if (scheduledMultistep) {
     deck.push({
       id: `deck-multistep-${scheduledMultistep.task.slug}`,
-      category:
-        scheduledMultistep.reason === "refresh"
-          ? `Multistep Refresh · Unit ${ROMAN[scheduledMultistep.task.tier]}`
-          : `Multistep · Unit ${ROMAN[scheduledMultistep.task.tier]}`,
+      category: `Unit ${scheduledMultistep.task.tier} · Multi-Step`,
       tone: "accent",
       title: scheduledMultistep.task.title,
       subtitle: `${scheduledMultistep.task.subtitle} Connects ${scheduledMultistep.prereqLabels.join(", ")}.`,
-      meta: `Parts a→b→c · ~${scheduledMultistep.task.estMinutes} min · +${scheduledMultistep.task.xpReward} XP`,
+      meta: `Parts a→b→c · ~${scheduledMultistep.task.estMinutes} min`,
       href: scheduledMultistep.href,
-      ctaLabel: "Start Multistep →",
+      ctaLabel: "Start Multi-Step →",
       featured: deck.length === 0,
       testId: "today-task-multistep",
     });
   }
 
-  // 4c. Optional Cumulative Quiz (when eligible but not yet due) & Clear Review Status
-  if (!readySentinel && quizStatus.eligible && !quizStatus.due) {
+  // 6. Optional Cumulative Quiz (when eligible but not yet due)
+  if (!readySentinel && quizStatus.eligible && !quizStatus.due && deck.length < 3) {
     deck.push({
       id: "deck-cumulative-quiz",
-      category: "Cumulative Quiz",
+      category: "Mixed Quiz",
       tone: "muted",
       title: "Cumulative Quiz (5 Problems)",
-      subtitle: `Mixed recall check across ${stats.masteredCount} mastered topics · next scheduled in ${quizStatus.xpUntilNextQuiz} XP.`,
-      meta: "~6 min · +25 XP",
+      subtitle: `A mixed recall check across your ${stats.masteredCount} mastered topics.`,
+      meta: "~6 min",
       href: "/session/quiz",
       ctaLabel: "Start Quiz →",
       featured: deck.length === 0,
@@ -200,128 +212,104 @@ export function TodayFeedClient() {
     });
   }
 
-  if (!hasDueReview && stats.masteredCount > 0) {
-    const nextUpcoming = summary.upcomingReviews[0];
-    deck.push({
-      id: "deck-review-clear",
-      category: "Spaced Review · Up to date",
-      tone: "ok",
-      title: "Memory Queue Clear",
-      subtitle: nextUpcoming
-        ? `All mastered topics are holding steady · next due: ${nextUpcoming.title}.`
-        : "All mastered topics are holding steady · inspect retention curve anytime.",
-      meta: `${stats.masteredCount} tracked`,
-      href: "/review",
-      ctaLabel: "View Review →",
-      testId: "today-task-review",
-    });
-  }
-
-  // 5. Placement Diagnostic (for early learners) or Second Frontier Lesson (keeps deck balanced at 3–4 cards)
-  if (!state.diagnosticCompletedAt && stats.masteredCount < 3 && deck.length < 4) {
+  // 7. Placement Check (calm secondary option for new learners)
+  if (!state.diagnosticCompletedAt && stats.masteredCount < 3 && deck.length < 3) {
     deck.push({
       id: "deck-placement",
-      category: "Placement",
+      category: "Optional · ~3 min",
       tone: "muted",
-      title: "Placement Diagnostic",
-      subtitle: "Already know the basics? Place directly into your true starting unit in ~5 minutes.",
-      meta: "~5 min · adaptive",
+      title: "Already know the basics?",
+      subtitle: "Take a quick placement check to jump straight to your starting unit.",
+      meta: "Adaptive",
       href: "/diagnostic",
       ctaLabel: "Take Placement →",
       testId: "today-task-placement",
     });
   }
 
+  // 8. Second Ready Lesson (only when learner has started and room remains)
   const secondLesson = frontier.find((node) => !usedNodeIds.has(node.id));
-  if (secondLesson && deck.length < 4) {
+  if (secondLesson && stats.masteredCount > 0 && deck.length < 3) {
     const rec = state.mastery[secondLesson.id];
     const progress = rec?.status === "learning" ? rec.masteryScore : 0;
     deck.push({
       id: `deck-lesson-${secondLesson.id}`,
-      category: `Lesson · Unit ${ROMAN[secondLesson.tier]}`,
+      category: `Unit ${secondLesson.tier} · Up Next`,
       tone: "muted",
       title: secondLesson.title,
       subtitle: secondLesson.idea,
-      meta: `~6 min · +${secondLesson.xpValue + 16} XP`,
+      meta: "~6 min",
       href: `/session/${secondLesson.id}`,
       ctaLabel: progress > 0 ? "Continue Lesson →" : "Start Lesson →",
     });
   }
 
-  if (deck.length < 3) {
-    deck.push({
-      id: "deck-map",
-      category: "Curriculum",
-      tone: "muted",
-      title: "Foundations → Calculus I Map",
-      subtitle: "Inspect all 82 course topics across Units I–IX and see how prerequisites connect.",
-      meta: `${eta.masteredTopics}/${eta.totalTopics} mastered`,
-      href: "/map?view=tree",
-      ctaLabel: "Open Map →",
-    });
-  }
-
-  // Ensure exactly one card carries primary solid button emphasis
   const primaryIdx = deck.findIndex((c) => c.featured);
   const featuredIndex = primaryIdx === -1 ? 0 : primaryIdx;
+  const heroCard = deck[featuredIndex] ?? null;
+  const secondaryCards = deck.filter((_, i) => i !== featuredIndex).slice(0, 3);
+
+  // Progressive disclosure: only show unlocked extra practice once learner has mastered >= 1 topic
+  const extraPracticeLinks =
+    stats.masteredCount > 0
+      ? [
+          { href: "/labs", label: "Visuals" },
+          ...(multistepSummary.unlockedMultisteps > 0
+            ? [{ href: "/map?view=tree&filter=has-multistep", label: "Multi-Step" }]
+            : []),
+          ...(clinicSummary.unlockedClinics > 0
+            ? [{ href: "/session/clinic", label: "Spot the Mistake" }]
+            : []),
+        ]
+      : [];
 
   return (
-    <div className="mx-auto w-full max-w-3xl min-w-0 space-y-5 pb-10">
-      {/* Course Progress, Daily XP Pace & Estimated Calculus I Completion */}
+    <div className="mx-auto w-full max-w-3xl min-w-0 space-y-5 pb-16 sm:pb-10">
+      {/* Compact Header: Unit Progress + Daily Pace */}
       <section
         aria-label="Course progress and pace"
-        className="min-w-0 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-5 shadow-[var(--sheet-shadow)] sm:p-6"
+        data-testid="today-header"
+        className="min-w-0 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-5 shadow-[var(--sheet-shadow)] sm:px-6 sm:py-5"
       >
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            <p className="os-kicker text-[var(--muted)]">{eta.courseTitle}</p>
-            <h1 className="atelier-serif mt-1 text-2xl font-normal tracking-tight text-[var(--ink)] sm:text-3xl">
-              Today&rsquo;s Study
+            <h1 className="atelier-serif text-2xl font-normal tracking-tight text-[var(--ink)] sm:text-3xl">
+              Today
             </h1>
-            <p className="mt-1 text-xs text-[var(--muted)]">
-              <span>{eta.currentUnitTitle}</span>
+            <p className="mt-1 text-sm text-[var(--muted)]">
+              <span className="font-medium text-[var(--ink)]">{unitHeading}</span>
               <span className="mx-1.5" aria-hidden="true">
                 ·
               </span>
-              <span className="tabular font-mono text-[var(--ink)]">
-                {eta.masteredTopics} / {eta.totalTopics}
-              </span>{" "}
-              topics mastered ({eta.pct}%)
+              <span className="tabular">
+                {eta.masteredTopics} of {eta.totalTopics} topics
+              </span>
+              {eta.masteredTopics > 0 ? (
+                <span className="tabular text-[var(--muted)]"> ({eta.pct}%)</span>
+              ) : null}
             </p>
           </div>
 
-          <div
-            data-testid="today-calculus-eta"
-            className="min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3.5 py-2.5 text-left sm:text-right"
-          >
-            <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
-              Est. Calculus I Completion
-            </p>
-            <p className="atelier-serif mt-0.5 text-xl font-normal tracking-tight text-[var(--ink)]">
-              {eta.estimatedCompletionLabel}
-            </p>
-            <p className="tabular font-mono text-[10px] text-[var(--muted)]">
-              {eta.remainingTopics === 0
-                ? "All 82 course topics mastered"
-                : eta.usingGoalPace
-                  ? `At ${eta.paceXpPerDay} XP/day goal`
-                  : `At ${eta.paceXpPerDay} XP/day recent pace`}
-            </p>
-          </div>
-        </div>
-
-        <div
-          className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-[var(--sunken)]"
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={eta.pct}
-          aria-label="Foundations to Calculus I course progress"
-        >
-          <div
-            className="h-full rounded-full bg-[var(--progress-fill)] transition-all duration-300"
-            style={{ width: `${eta.pct}%` }}
-          />
+          {showCompletionEta ? (
+            <div
+              data-testid="today-calculus-eta"
+              className="min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3.5 py-2 text-left sm:text-right"
+            >
+              <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
+                Est. completion
+              </p>
+              <p className="atelier-serif mt-0.5 text-lg font-normal tracking-tight text-[var(--ink)]">
+                {eta.estimatedCompletionLabel}
+              </p>
+              <p className="tabular font-mono text-[10px] text-[var(--muted)]">
+                {eta.remainingTopics === 0
+                  ? "All 82 course topics mastered"
+                  : eta.usingGoalPace
+                    ? `At ${eta.paceXpPerDay} XP/day goal`
+                    : `At ${eta.paceXpPerDay} XP/day pace`}
+              </p>
+            </div>
+          ) : null}
         </div>
 
         <div className="mt-4 flex min-w-0 flex-wrap items-center gap-3 border-t border-[var(--hairline)] pt-3.5">
@@ -343,7 +331,7 @@ export function TodayFeedClient() {
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={summary.xpProgressPct}
-            aria-label="Daily XP goal progress"
+            aria-label="Daily pace progress"
           >
             <div
               className="h-full rounded-full bg-[var(--ok)] transition-all duration-300"
@@ -356,127 +344,138 @@ export function TodayFeedClient() {
               const nextGoal = nextDailyGoal(state.dailyGoalXp);
               commitState({ ...state, dailyGoalXp: nextGoal, updatedAt: Date.now() });
             }}
-            title="Click to adjust daily XP goal"
-            aria-label={`Daily goal ${summary.todayXp} of ${summary.dailyGoalXp} XP. Click to cycle target.`}
+            title="Click to adjust daily goal"
+            aria-label={`Daily goal ${summary.todayXp} of ${summary.dailyGoalXp} XP. Click to change target.`}
             className="tabular inline-flex min-h-11 shrink-0 items-center rounded-md border border-[var(--hairline)] bg-[var(--surface-2)] px-3 py-1 font-mono text-xs text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)] sm:min-h-8 sm:px-2.5"
           >
             <span className="font-semibold text-[var(--ink)]">{summary.todayXp}</span>
-            <span> / {summary.dailyGoalXp} XP</span>
+            <span className="mx-1">/</span>
+            <span>{summary.dailyGoalXp} XP</span>
           </button>
         </div>
       </section>
 
-      {/* Clean 3–4 Card Study Task Deck */}
-      <section aria-label="Study tasks" className="min-w-0 space-y-3">
-        {deck.slice(0, 4).map((card, index) => {
-          const isPrimary = index === featuredIndex;
-          const dotToneClass =
-            card.tone === "ochre"
-              ? "bg-[var(--ochre)]"
-              : card.tone === "ok"
-                ? "bg-[var(--ok)]"
-                : card.tone === "accent"
-                  ? "bg-[var(--accent)]"
-                  : "bg-[var(--muted)]";
+      {/* Hero Next Step */}
+      {heroCard ? (
+        <section aria-label="Next step" className="min-w-0">
+          <article
+            data-testid={heroCard.testId}
+            className="min-w-0 rounded-[var(--radius-lg)] border border-[color-mix(in_srgb,var(--accent)_42%,var(--hairline))] bg-[var(--surface)] p-6 shadow-[var(--sheet-shadow)] sm:p-7"
+          >
+            <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--muted)]">
+              <span
+                className={`h-2 w-2 shrink-0 rounded-full ${
+                  heroCard.tone === "ochre" ? "bg-[var(--ochre)]" : "bg-[var(--accent)]"
+                }`}
+                aria-hidden="true"
+              />
+              <span className="font-medium text-[var(--accent-text)]">{heroCard.category}</span>
+              <span aria-hidden="true">·</span>
+              <span className="tabular font-mono text-[11px]">{heroCard.meta}</span>
+            </div>
 
-          return (
-            <article
-              key={card.id}
-              data-testid={card.testId}
-              className={
-                isPrimary
-                  ? "min-w-0 rounded-[var(--radius-lg)] border border-[color-mix(in_srgb,var(--accent)_38%,var(--hairline))] bg-[var(--surface)] p-5 shadow-[var(--sheet-shadow)] sm:p-6"
-                  : "min-w-0 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-5 shadow-[var(--sheet-shadow)] transition-colors hover:border-[color-mix(in_srgb,var(--accent)_35%,var(--hairline))] sm:px-6 sm:py-5"
-              }
-            >
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className={`h-2 w-2 shrink-0 rounded-full ${dotToneClass}`} aria-hidden="true" />
-                    <span className="os-kicker text-[var(--muted)]">{card.category}</span>
-                    <span className="text-[var(--hairline)]" aria-hidden="true">
-                      ·
-                    </span>
-                    <span className="tabular font-mono text-[11px] text-[var(--muted)]">
-                      {card.meta}
-                    </span>
+            <h2 className="atelier-serif mt-2.5 text-2xl font-normal leading-snug tracking-tight text-[var(--ink)] sm:text-[1.85rem]">
+              {heroCard.title}
+            </h2>
+            <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-[var(--muted)]">
+              <MathText text={heroCard.subtitle} />
+            </p>
+
+            <div className="mt-5">
+              <Link
+                href={heroCard.href}
+                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-6 py-2.5 text-sm font-semibold text-[var(--accent-fg)] shadow-[var(--sheet-shadow)] transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:w-auto"
+              >
+                <span>{heroCard.ctaLabel.replace(/\s*→$/, "")}</span>
+                <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
+              </Link>
+            </div>
+          </article>
+        </section>
+      ) : null}
+
+      {/* Secondary Queue Items (only when genuinely relevant) */}
+      {secondaryCards.length > 0 ? (
+        <section aria-label="Up next" className="min-w-0 space-y-3">
+          {secondaryCards.map((card) => {
+            const dotToneClass =
+              card.tone === "ochre"
+                ? "bg-[var(--ochre)]"
+                : card.tone === "ok"
+                  ? "bg-[var(--ok)]"
+                  : card.tone === "accent"
+                    ? "bg-[var(--accent)]"
+                    : "bg-[var(--muted)]";
+
+            return (
+              <article
+                key={card.id}
+                data-testid={card.testId}
+                className="min-w-0 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-5 shadow-[var(--sheet-shadow)] transition-colors hover:border-[color-mix(in_srgb,var(--accent)_35%,var(--hairline))] sm:px-6 sm:py-5"
+              >
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--muted)]">
+                      <span className={`h-2 w-2 shrink-0 rounded-full ${dotToneClass}`} aria-hidden="true" />
+                      <span className="font-medium">{card.category}</span>
+                      {card.meta ? (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="tabular font-mono text-[11px]">{card.meta}</span>
+                        </>
+                      ) : null}
+                    </div>
+                    <h2 className="atelier-serif mt-1 text-xl font-normal leading-snug tracking-tight text-[var(--ink)]">
+                      {card.title}
+                    </h2>
+                    <p className="mt-1 text-sm leading-relaxed text-[var(--muted)]">
+                      <MathText text={card.subtitle} />
+                    </p>
                   </div>
-                  <h2 className="atelier-serif mt-1.5 text-xl font-normal leading-snug tracking-tight text-[var(--ink)] sm:text-2xl">
-                    {card.title}
-                  </h2>
-                  <p className="mt-1 text-sm leading-relaxed text-[var(--muted)]">
-                    <MathText text={card.subtitle} />
-                  </p>
+
+                  <Link
+                    href={card.href}
+                    className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-4 py-2 text-sm font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+                  >
+                    {card.ctaLabel}
+                  </Link>
                 </div>
+              </article>
+            );
+          })}
+        </section>
+      ) : null}
 
-                <Link
-                  href={card.href}
-                  className={
-                    isPrimary
-                      ? "inline-flex min-h-11 shrink-0 items-center justify-center rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
-                      : "inline-flex min-h-11 shrink-0 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-4 py-2 text-sm font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
-                  }
-                >
-                  {card.ctaLabel}
-                </Link>
-              </div>
-            </article>
-          );
-        })}
-      </section>
-
-      {/* Quiet 1-Row Depth Studio Strip (1-tap access without cluttering the 4-card queue) */}
-      <nav
-        aria-label="Depth practice modes"
-        data-testid="today-depth-shelf"
-        className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)]/80 px-4 py-2.5"
-      >
-        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
-          Depth Studio
-        </span>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Link
-            href="/labs"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] sm:min-h-9"
-          >
-            <span>Concept Labs</span>
-            <span className="tabular font-mono text-[10px] text-[var(--muted)]">
-              {labProgress.completed}/{labProgress.total}
-            </span>
-          </Link>
-          <Link
-            href="/map?view=tree&filter=has-multistep"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] sm:min-h-9"
-          >
-            <span>Multistep</span>
-            <span className="tabular font-mono text-[10px] text-[var(--muted)]">
-              {multistepSummary.completedMultisteps}/{multistepSummary.totalMultisteps}
-            </span>
-          </Link>
-          <Link
-            href="/session/clinic"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] sm:min-h-9"
-          >
-            <span>Flaw Clinics</span>
-            <span className="tabular font-mono text-[10px] text-[var(--muted)]">
-              {clinicSummary.completedClinics}/{clinicSummary.totalClinics}
-            </span>
-          </Link>
-        </div>
-      </nav>
+      {/* Progressive Disclosure: Extra Practice links appear naturally once topics unlock */}
+      {extraPracticeLinks.length > 0 ? (
+        <nav
+          aria-label="Extra practice"
+          data-testid="today-extra-practice"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)]/80 px-4 py-2.5"
+        >
+          <span className="text-xs font-medium text-[var(--muted)]">
+            Extra practice
+          </span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {extraPracticeLinks.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] sm:min-h-9"
+              >
+                {item.label}
+              </Link>
+            ))}
+          </div>
+        </nav>
+      ) : null}
 
       <footer className="flex flex-wrap items-center justify-between gap-3 px-1 pt-1 text-xs text-[var(--muted)]">
         <span className="tabular">
-          {eta.masteredTopics} / {eta.totalTopics} Foundations → Calculus I topics
+          {eta.masteredTopics} of {eta.totalTopics} topics mastered
           {stats.streakDays > 0 ? ` · ${stats.streakDays}d active` : ""}
         </span>
         <div className="flex flex-wrap items-center gap-4">
-          <Link
-            href="/character"
-            className="inline-flex min-h-11 items-center underline-offset-4 transition-colors hover:text-[var(--ink)] hover:underline sm:min-h-8"
-          >
-            View Progress
-          </Link>
           {state.diagnosticCompletedAt ? (
             <Link
               href="/diagnostic"

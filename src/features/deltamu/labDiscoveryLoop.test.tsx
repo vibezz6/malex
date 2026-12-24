@@ -137,7 +137,7 @@ describe("Lab Missions & Concept Lab Discovery Loop", () => {
 
     render(<TodayFeedClient />);
 
-    await screen.findByTestId("today-calculus-eta");
+    await screen.findByTestId("today-header");
     expect(screen.queryByTestId("today-lab-mission-chip")).toBeNull();
   });
 });
