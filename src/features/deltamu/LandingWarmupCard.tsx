@@ -133,13 +133,13 @@ export function LandingWarmupCard() {
                 onChange={(e) => setTyped(e.target.value)}
                 placeholder="Type answer"
                 aria-label="Warm-up answer for x"
-                className="atelier-field min-h-10 w-full rounded-[calc(var(--radius)-2px)] border-0 bg-transparent px-2 py-2 font-mono text-sm text-[var(--ink)] outline-none placeholder:text-[var(--muted)] focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--accent)_32%,transparent)]"
+                className="atelier-field min-h-11 sm:min-h-10 w-full rounded-[calc(var(--radius)-2px)] border-0 bg-transparent px-2 py-2 font-mono text-sm text-[var(--ink)] outline-none placeholder:text-[var(--muted)] focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--accent)_32%,transparent)]"
               />
             </div>
             <button
               type="submit"
               disabled={!typed.trim()}
-              className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3.5 text-xs font-semibold text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-4 sm:px-3.5 text-xs font-semibold text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] disabled:cursor-not-allowed disabled:opacity-50"
             >
               Check
             </button>

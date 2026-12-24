@@ -39,18 +39,24 @@ export default function LandingPage() {
         Skip to content
       </a>
       <div className="mx-auto w-full min-w-0 max-w-5xl">
-        {/* Minimal single-row top bar (no brand logo) */}
-        <header className="flex min-w-0 items-center justify-end gap-3 border-b border-[var(--hairline)] pb-4">
+        {/* Calm single-row editorial top bar */}
+        <header className="flex min-w-0 items-center justify-between gap-3 border-b border-[var(--hairline)] pb-4">
+          <Link
+            href="/"
+            className="atelier-serif inline-flex min-h-11 items-center text-lg font-medium tracking-tight text-[var(--ink)] transition-colors hover:text-[var(--accent-text)] sm:min-h-10"
+          >
+            Malex
+          </Link>
           <nav aria-label="Landing" className="flex shrink-0 items-center gap-1 sm:gap-2">
             <Link
               href="/today"
-              className="inline-flex min-h-10 items-center rounded-[var(--radius)] px-2.5 text-sm text-[var(--muted)] transition-colors hover:text-[var(--ink)] sm:px-3"
+              className="inline-flex min-h-11 items-center rounded-[var(--radius)] px-2.5 text-sm text-[var(--muted)] transition-colors hover:text-[var(--ink)] sm:min-h-10 sm:px-3"
             >
               Open Today
             </Link>
             <Link
               href="/login"
-              className="inline-flex min-h-10 items-center rounded-[var(--radius)] px-2.5 text-sm text-[var(--muted)] transition-colors hover:text-[var(--ink)] sm:px-3"
+              className="inline-flex min-h-11 items-center rounded-[var(--radius)] px-2.5 text-sm text-[var(--muted)] transition-colors hover:text-[var(--ink)] sm:min-h-10 sm:px-3"
             >
               Sign in
             </Link>
@@ -122,23 +128,28 @@ export default function LandingPage() {
             </p>
             <Link
               href="/map?view=universe"
-              className="inline-flex min-h-9 items-center gap-1 text-xs font-medium text-[var(--accent-text)] transition-colors hover:text-[var(--ink)]"
+              className="inline-flex min-h-11 items-center gap-1 text-xs font-medium text-[var(--accent-text)] transition-colors hover:text-[var(--ink)] sm:min-h-9"
             >
               <span>Explore full map</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden />
             </Link>
           </div>
 
-          <ol className="mt-3 flex max-w-full gap-2 overflow-x-auto pb-1">
+          <ol
+            data-testid="landing-atlas-grid"
+            className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3"
+          >
             {ATLAS.map((item) => (
               <li
                 key={item.tier}
-                className="min-w-[8.75rem] shrink-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 py-2.5"
+                className="flex min-w-0 items-baseline gap-2.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3.5 py-2.5 shadow-[var(--sheet-shadow)]"
               >
-                <p className="tabular font-mono text-[10px] text-[var(--accent-text)]">
+                <span className="tabular shrink-0 font-mono text-[10px] font-medium text-[var(--accent-text)]">
                   {String(item.tier).padStart(2, "0")}
-                </p>
-                <p className="mt-0.5 text-xs font-medium text-[var(--ink)]">{item.label}</p>
+                </span>
+                <span className="min-w-0 truncate text-xs font-medium text-[var(--ink)]">
+                  {item.label}
+                </span>
               </li>
             ))}
           </ol>

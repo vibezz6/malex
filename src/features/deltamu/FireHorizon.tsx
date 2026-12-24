@@ -383,9 +383,10 @@ export function FireHorizon({
           <path
             d={curvePath(modelStability)}
             fill="none"
-            stroke="var(--accent)"
+            stroke="var(--progress-fill)"
             strokeWidth="2.25"
             strokeLinecap="round"
+            className="transition-opacity duration-200"
           />
           {previewAfterFlight ? (
             <path
@@ -396,6 +397,7 @@ export function FireHorizon({
               strokeWidth="2"
               strokeDasharray="5 4"
               strokeLinecap="round"
+              className="malex-fire-cascade"
             />
           ) : null}
 
@@ -435,6 +437,7 @@ export function FireHorizon({
               fill={dotFill(point, projectedR)}
               stroke="var(--surface)"
               strokeWidth="1.75"
+              className="transition-all duration-200"
             />
           ))}
         </svg>
