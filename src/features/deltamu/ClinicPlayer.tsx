@@ -10,8 +10,10 @@ import {
   CheckCircle2,
   Lightbulb,
   Lock,
+  ChevronDown,
   PenTool,
   RotateCcw,
+  Sparkles,
   Volume2,
   VolumeX,
 } from "lucide-react";
@@ -137,6 +139,17 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
   const startTimeRef = useRef<number>(Date.now());
   const inputRef = useRef<HTMLInputElement | null>(null);
   const primaryActionRef = useRef<HTMLButtonElement | null>(null);
+  const attemptLockRef = useRef(false);
+  const submitGestureRef = useRef(false);
+  const submitGestureFrameRef = useRef<number | null>(null);
+
+  const clearSubmitGesture = useCallback(() => {
+    submitGestureRef.current = false;
+    if (submitGestureFrameRef.current !== null) {
+      cancelAnimationFrame(submitGestureFrameRef.current);
+      submitGestureFrameRef.current = null;
+    }
+  }, []);
 
   useEffect(() => {
     setSoundMutedState(isSoundMuted());
@@ -169,6 +182,40 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
     [problem, problemShim],
   );
 
+  useEffect(() => {
+    if (!feedback && !completion) {
+      attemptLockRef.current = false;
+      clearSubmitGesture();
+    }
+  }, [clearSubmitGesture, completion, feedback, stage, variationCount]);
+
+  useEffect(() => {
+    if (feedback && !completion) {
+      primaryActionRef.current?.focus({ preventScroll: true });
+    }
+  }, [completion, feedback]);
+
+  useEffect(() => {
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (event.key !== "Enter") return;
+      if (submitGestureFrameRef.current !== null) {
+        cancelAnimationFrame(submitGestureFrameRef.current);
+      }
+      submitGestureFrameRef.current = requestAnimationFrame(() => {
+        submitGestureFrameRef.current = null;
+        submitGestureRef.current = false;
+      });
+    };
+    const onBlur = () => clearSubmitGesture();
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", onBlur);
+    return () => {
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", onBlur);
+      clearSubmitGesture();
+    };
+  }, [clearSubmitGesture]);
+
   const toggleSound = useCallback(() => {
     setSoundMutedState((prev) => {
       const next = !prev;
@@ -176,6 +223,11 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
       return next;
     });
   }, []);
+
+  const openCopilotDrawer = useCallback(() => {
+    setScratchpadOpen(true);
+    setWorkbenchTab("copilot");
+  }, [setScratchpadOpen, setWorkbenchTab]);
 
   const insertToken = useCallback((token: string) => {
     setMathDoc((current) => insertKeypadToken(current, token));
@@ -208,9 +260,11 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
 
   const submitRepair = useCallback(
     (rawInput: string) => {
-      if (!problem || !problemShim || stage !== "repair" || feedback) return;
+      if (!problem || !problemShim || stage !== "repair" || feedback || attemptLockRef.current) return;
       const trimmed = rawInput.trim();
       if (!trimmed) return;
+      attemptLockRef.current = true;
+      submitGestureRef.current = true;
 
       const responseMs = Math.max(400, Date.now() - startTimeRef.current);
       const correct = checkMathAnswer(
@@ -253,6 +307,7 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
 
   const handleFreshVariation = useCallback(() => {
     if (!problem) return;
+    clearSubmitGesture();
     const nextSeed = (seed + (variationCount + 1) * 7919 + 131) >>> 0;
     const fresh = generateFreshClinicVariation(problem, nextSeed);
     setSeed(fresh.seed);
@@ -268,10 +323,11 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
     setFeedback(null);
     setCompletion(null);
     startTimeRef.current = Date.now();
-  }, [problem, seed, variationCount]);
+  }, [clearSubmitGesture, problem, seed, variationCount]);
 
   const handleFinishClinic = useCallback(() => {
     if (!problem || !feedback) return;
+    clearSubmitGesture();
     const spottedClean = wrongLines.length === 0;
     const repairedClean = feedback.correct && !feedback.assisted;
     const scoreCount = (spottedClean ? 1 : 0) + (repairedClean ? 1 : 0);
@@ -303,14 +359,14 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
       fireCreditedNodeIds: repairOutcome.fireCreditedNodeIds,
       fireDetails: repairOutcome.fireDetails,
     });
-  }, [commitState, feedback, problem, state, wrongLines.length]);
+  }, [clearSubmitGesture, commitState, feedback, problem, state, wrongLines.length]);
 
   useEffect(() => {
-    if (!feedback) return;
+    if (!feedback || completion) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Enter") return;
+      if (e.key !== "Enter" || e.repeat || submitGestureRef.current) return;
       const target = e.target as HTMLElement | null;
-      if (target && ["TEXTAREA", "INPUT", "A", "BUTTON"].includes(target.tagName)) return;
+      if (target && target.closest("[data-workbench], input, textarea, button, a")) return;
       e.preventDefault();
       if (feedback.correct && !feedback.assisted) {
         handleFinishClinic();
@@ -320,7 +376,7 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [feedback, handleFinishClinic, handleFreshVariation]);
+  }, [completion, feedback, handleFinishClinic, handleFreshVariation]);
 
   if (!ready) {
     return (
@@ -612,14 +668,27 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
   const progressPct = stage === "spot" ? 15 : feedback?.correct ? 100 : 55;
   const recoveryPrimary = Boolean(feedback && (!feedback.correct || feedback.assisted));
 
+  const canUseCopilot = Boolean(node && problemShim);
+
   const mobileActions: StudioMobileAction[] = [
     {
       id: "scratchpad",
       label: scratchpadOpen ? "Hide Scratchpad" : "Scratchpad",
       icon: <PenTool className="h-3.5 w-3.5" aria-hidden />,
-      active: scratchpadOpen,
+      active: scratchpadOpen && workbenchTab !== "copilot",
       onClick: toggleScratchpad,
     },
+    ...(canUseCopilot
+      ? [
+          {
+            id: "copilot",
+            label: "Socratic Co-Pilot",
+            icon: <Sparkles className="h-3.5 w-3.5" aria-hidden />,
+            active: scratchpadOpen && workbenchTab === "copilot",
+            onClick: openCopilotDrawer,
+          },
+        ]
+      : []),
     {
       id: "sound",
       label: soundMuted ? "Unmute sound" : "Mute sound",
@@ -645,6 +714,22 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
           exitAria="Back to Algebraic Flaw Clinics"
           desktopActions={
             <>
+              {canUseCopilot ? (
+                <button
+                  type="button"
+                  onClick={openCopilotDrawer}
+                  aria-label="Open Co-Pilot"
+                  className={
+                    scratchpadOpen && workbenchTab === "copilot"
+                      ? "inline-flex min-h-9 shrink-0 items-center gap-1 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--accent)_40%,var(--hairline))] bg-[var(--accent-soft)] px-2.5 text-xs font-medium text-[var(--accent-text)] transition-colors"
+                      : "inline-flex min-h-9 shrink-0 items-center gap-1 rounded-[var(--radius)] px-2.5 text-xs font-medium text-[var(--muted)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)]"
+                  }
+                >
+                  <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                  <span>Co-Pilot</span>
+                </button>
+              ) : null}
+              <ScratchpadToggle pressed={scratchpadOpen} onClick={toggleScratchpad} />
               <button
                 type="button"
                 aria-label={soundMuted ? "Unmute sound effects" : "Mute sound effects"}
@@ -652,12 +737,11 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
                 className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-[var(--radius)] text-[var(--muted)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)]"
               >
                 {soundMuted ? (
-                  <VolumeX className="h-4 w-4" aria-hidden />
+                  <VolumeX className="h-3.5 w-3.5" aria-hidden />
                 ) : (
-                  <Volume2 className="h-4 w-4" aria-hidden />
+                  <Volume2 className="h-3.5 w-3.5" aria-hidden />
                 )}
               </button>
-              <ScratchpadToggle pressed={scratchpadOpen} onClick={toggleScratchpad} />
             </>
           }
           mobileActions={mobileActions}
@@ -694,14 +778,14 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
         />
       }
     >
-      <section className="mx-auto w-full min-w-0 max-w-2xl rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-5 shadow-[var(--sheet-shadow)] sm:p-8">
+      <section className="mx-auto w-full min-w-0 max-w-2xl rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-4 shadow-[var(--sheet-shadow)] sm:p-8">
         {/* Header + 2-Stage Stepper */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
           <div className="min-w-0">
             <p className="os-kicker text-[var(--muted)]">
               Algebraic Flaw Clinic · Unit {ROMAN[problem.tier]} · {problem.flawTag}
             </p>
-            <h1 className="atelier-serif mt-1 text-xl font-normal tracking-tight text-[var(--ink)] sm:text-2xl">
+            <h1 className="atelier-serif mt-0.5 text-lg font-normal tracking-tight text-[var(--ink)] sm:mt-1 sm:text-2xl">
               {problem.title}
             </h1>
           </div>
@@ -740,96 +824,108 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
         {/* Problem Statement */}
         <div
           data-testid="clinic-problem-statement"
-          className="mt-5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)]/80 px-4 py-3.5 text-base leading-relaxed text-[var(--ink)]"
+          className="mt-3 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)]/80 px-3.5 py-2.5 text-sm leading-relaxed text-[var(--ink)] sm:mt-5 sm:px-4 sm:py-3.5 sm:text-base"
         >
-          <p className="mb-1 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
+          <p className="mb-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)] sm:mb-1">
             Problem
           </p>
           <MathText text={problem.problemStatement} />
         </div>
 
-        {/* Student Solution Lines (Clickable in Stage 1, Annotated in Stage 2) */}
-        <div className="mt-5">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--accent-text)]">
-              {stage === "spot"
-                ? "Step 1 of 2 · Click the line where the mathematical flaw occurs"
-                : "Flawed Student Work · Line " + String(problem.flawedLine) + " Flagged"}
-            </p>
-          </div>
-
-          <div className="mt-3 space-y-2.5">
-            {problem.studentLines.map((line) => {
-              const isFlawed = line.lineNumber === problem.flawedLine;
-              const wasWrongGuess = wrongLines.includes(line.lineNumber);
-              const revealedFlaw = stage === "repair" && isFlawed;
-
-              if (stage === "spot") {
-                return (
-                  <button
+        {/* Student Solution Lines (Clickable in Stage 1; focused flagged line + collapsible full work in Stage 2) */}
+        <div className="mt-3.5 sm:mt-5">
+          {stage === "spot" ? (
+            <>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--accent-text)]">
+                  Step 1 of 2 · Click the line where the mathematical flaw occurs
+                </p>
+              </div>
+              <div className="mt-2.5 space-y-2 sm:mt-3 sm:space-y-2.5">
+                {problem.studentLines.map((line) => {
+                  const wasWrongGuess = wrongLines.includes(line.lineNumber);
+                  return (
+                    <button
+                      key={line.lineNumber}
+                      type="button"
+                      data-testid={`clinic-line-${line.lineNumber}`}
+                      disabled={wasWrongGuess}
+                      onClick={() => handleSelectLine(line.lineNumber)}
+                      className={[
+                        "flex min-h-14 w-full items-start justify-between gap-3 rounded-[var(--radius)] border px-3.5 py-2.5 text-left outline-none transition-colors focus-visible:shadow-[var(--focus-ring)] sm:px-4 sm:py-3",
+                        wasWrongGuess
+                          ? "cursor-default border-[var(--hairline)] bg-[var(--surface-2)]/60 text-[var(--muted)] opacity-75"
+                          : "border-[var(--hairline)] bg-[var(--bg)] text-[var(--ink)] hover:border-[var(--accent)] hover:bg-[var(--surface-2)]/70",
+                      ].join(" ")}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <span className="block font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
+                          {line.label}
+                        </span>
+                        <div className="mt-1 overflow-x-auto text-sm leading-relaxed sm:text-base">
+                          <MathText text={line.math} />
+                        </div>
+                      </div>
+                      <span className="shrink-0 self-center font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--muted)]">
+                        {wasWrongGuess ? "Valid ✓" : "Flag →"}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          ) : (
+            <div className="space-y-2">
+              {problem.studentLines
+                .filter((line) => line.lineNumber === problem.flawedLine)
+                .map((line) => (
+                  <div
                     key={line.lineNumber}
-                    type="button"
                     data-testid={`clinic-line-${line.lineNumber}`}
-                    disabled={wasWrongGuess}
-                    onClick={() => handleSelectLine(line.lineNumber)}
-                    className={[
-                      "flex min-h-14 w-full items-start justify-between gap-3 rounded-[var(--radius)] border px-4 py-3 text-left outline-none transition-colors focus-visible:shadow-[var(--focus-ring)]",
-                      wasWrongGuess
-                        ? "cursor-default border-[var(--hairline)] bg-[var(--surface-2)]/60 text-[var(--muted)] opacity-75"
-                        : "border-[var(--hairline)] bg-[var(--bg)] text-[var(--ink)] hover:border-[var(--accent)] hover:bg-[var(--surface-2)]/70",
-                    ].join(" ")}
+                    data-flawed="true"
+                    className="flex items-start justify-between gap-3 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--ochre)_48%,var(--hairline))] bg-[color-mix(in_srgb,var(--ochre)_8%,var(--surface))] px-3.5 py-2.5 sm:px-4 sm:py-3"
                   >
                     <div className="min-w-0 flex-1">
-                      <span className="block font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
-                        {line.label}
+                      <span className="block font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--ochre)]">
+                        {line.label} · Flaw Spotted
                       </span>
-                      <div className="mt-1 overflow-x-auto text-sm leading-relaxed sm:text-base">
+                      <div className="mt-0.5 overflow-x-auto text-sm leading-relaxed text-[var(--ink)] sm:text-base">
                         <MathText text={line.math} />
                       </div>
                     </div>
-                    <span className="shrink-0 self-center font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--muted)]">
-                      {wasWrongGuess ? "Valid ✓" : "Flag →"}
-                    </span>
-                  </button>
-                );
-              }
-
-              return (
-                <div
-                  key={line.lineNumber}
-                  data-testid={`clinic-line-${line.lineNumber}`}
-                  data-flawed={revealedFlaw ? "true" : "false"}
-                  className={[
-                    "flex items-start justify-between gap-3 rounded-[var(--radius)] border px-4 py-3",
-                    revealedFlaw
-                      ? "border-[color-mix(in_srgb,var(--ochre)_48%,var(--hairline))] bg-[color-mix(in_srgb,var(--ochre)_8%,var(--surface))]"
-                      : "border-[var(--hairline)] bg-[var(--surface-2)]/40 text-[var(--muted)]",
-                  ].join(" ")}
-                >
-                  <div className="min-w-0 flex-1">
-                    <span
-                      className={`block font-mono text-[10px] uppercase tracking-[0.12em] ${
-                        revealedFlaw ? "font-semibold text-[var(--ochre)]" : "text-[var(--muted)]"
-                      }`}
-                    >
-                      {line.label}
-                      {revealedFlaw ? " · Flaw Spotted" : ""}
-                    </span>
-                    <div
-                      className={`mt-1 overflow-x-auto text-sm leading-relaxed sm:text-base ${
-                        revealedFlaw ? "text-[var(--ink)]" : ""
-                      }`}
-                    >
-                      <MathText text={line.math} />
-                    </div>
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--ochre)]" aria-hidden />
                   </div>
-                  {revealedFlaw ? (
-                    <AlertTriangle className="mt-1 h-4 w-4 shrink-0 text-[var(--ochre)]" aria-hidden />
-                  ) : null}
+                ))}
+              <details
+                data-testid="clinic-other-lines-disclosure"
+                className="group rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)]/40"
+              >
+                <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] [&::-webkit-details-marker]:hidden">
+                  <span>Show other student lines</span>
+                  <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" aria-hidden />
+                </summary>
+                <div className="space-y-1.5 border-t border-[var(--hairline)] p-2.5">
+                  {problem.studentLines
+                    .filter((line) => line.lineNumber !== problem.flawedLine)
+                    .map((line) => (
+                      <div
+                        key={line.lineNumber}
+                        data-testid={`clinic-line-${line.lineNumber}`}
+                        data-flawed="false"
+                        className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--muted)]"
+                      >
+                        <span className="block font-mono text-[10px] uppercase tracking-[0.1em]">
+                          {line.label} · Valid
+                        </span>
+                        <div className="mt-0.5 overflow-x-auto text-sm">
+                          <MathText text={line.math} />
+                        </div>
+                      </div>
+                    ))}
                 </div>
-              );
-            })}
-          </div>
+              </details>
+            </div>
+          )}
 
           {spotNote && stage === "spot" ? (
             <p
@@ -844,10 +940,10 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
 
         {/* Stage 2: Flaw Diagnosis + Counterexample + Repair Input */}
         {stage === "repair" ? (
-          <div data-testid="clinic-repair-stage" className="mt-6 space-y-5 border-t border-[var(--hairline)] pt-5">
+          <div data-testid="clinic-repair-stage" className="mt-4 space-y-4 border-t border-[var(--hairline)] pt-4 sm:mt-5 sm:space-y-5 sm:pt-5">
             <div
               data-testid="clinic-flaw-breakdown"
-              className="space-y-2.5 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--accent)_30%,var(--hairline))] bg-[var(--surface-2)]/70 p-4 text-sm"
+              className="space-y-2 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--accent)_30%,var(--hairline))] bg-[var(--surface-2)]/70 p-3.5 text-sm sm:p-4"
             >
               <p className="font-semibold text-[var(--ink)]">
                 Why Line {problem.flawedLine} breaks — {problem.flawName}
@@ -873,7 +969,7 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
               <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--accent-text)]">
                 Step 2 of 2 · Repair &amp; Solve Correctly
               </p>
-              <div className="mt-2.5 mb-5 min-w-0 max-w-full overflow-x-auto text-center text-lg font-medium leading-snug text-[var(--ink)] sm:text-xl">
+              <div className="mt-2 mb-3.5 min-w-0 max-w-full overflow-x-auto text-center text-lg font-medium leading-snug text-[var(--ink)] sm:mt-2.5 sm:mb-5 sm:text-xl">
                 <MathText text={problem.repairPrompt} />
               </div>
 
@@ -947,12 +1043,12 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
                     showDigits={useThumbPad}
                   />
 
-                  <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-                    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+                  <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:pt-2">
+                    <div className="flex min-w-0 flex-wrap items-center justify-center gap-x-3 gap-y-1 sm:justify-start">
                       <button
                         type="button"
                         onClick={() => setShowHint((h) => !h)}
-                        className="inline-flex min-h-10 items-center gap-1.5 px-1 text-xs font-medium text-[var(--muted)] transition-colors hover:text-[var(--accent-text)]"
+                        className="inline-flex min-h-11 items-center gap-1.5 px-1.5 text-xs font-medium text-[var(--muted)] transition-colors hover:text-[var(--accent-text)] sm:min-h-10 sm:px-1"
                       >
                         <Lightbulb className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden />
                         <span>{showHint ? "Hide hint" : "Hint"}</span>
@@ -960,15 +1056,16 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
                       <button
                         type="button"
                         onClick={() => setGuideCursor((n) => (n > 0 ? n : 1))}
-                        className="inline-flex min-h-10 items-center gap-1.5 px-1 text-xs font-medium text-[var(--muted)] transition-colors hover:text-[var(--accent-text)]"
+                        className="inline-flex min-h-11 items-center gap-1.5 px-1.5 text-xs font-medium text-[var(--muted)] transition-colors hover:text-[var(--accent-text)] sm:min-h-10 sm:px-1"
                       >
                         <span>Walk me through</span>
                       </button>
                       <button
                         type="button"
+                        data-testid="clinic-inputmode-toggle"
                         aria-pressed={useThumbPad}
                         onClick={() => setUseThumbPad((prev) => !prev)}
-                        className={`inline-flex min-h-10 items-center gap-1 px-1 font-mono text-[11px] text-[var(--muted)] transition-colors hover:text-[var(--ink)] ${useThumbPad ? "" : "sm:hidden"}`}
+                        className={`inline-flex min-h-11 items-center gap-1 px-1.5 font-mono text-[11px] text-[var(--muted)] transition-colors hover:text-[var(--ink)] sm:min-h-10 sm:px-1 ${useThumbPad ? "" : "sm:hidden"}`}
                       >
                         <span>{useThumbPad ? "Thumb Pad" : "OS Keys"}</span>
                       </button>
@@ -977,7 +1074,7 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
                       type="submit"
                       data-testid="clinic-check-btn"
                       disabled={!typed.trim()}
-                      className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-6 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:bg-[var(--disabled-bg)] disabled:text-[var(--disabled-fg)]"
+                      className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-6 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:bg-[var(--disabled-bg)] disabled:text-[var(--disabled-fg)] sm:w-auto"
                     >
                       <span>Check Repair</span>
                       <ArrowRight className="h-4 w-4" aria-hidden />
@@ -1050,17 +1147,22 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
                   {/* Single-CTA Recovery & Finish Bar */}
                   <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                     {recoveryPrimary ? (
-                      <button
-                        ref={primaryActionRef}
-                        type="button"
-                        data-testid="clinic-fresh-variation-btn"
-                        data-primary-cta="true"
-                        onClick={handleFreshVariation}
-                        className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)]"
-                      >
-                        <RotateCcw className="h-4 w-4" aria-hidden />
-                        <span>Try a Fresh Variation</span>
-                      </button>
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <button
+                          ref={primaryActionRef}
+                          type="button"
+                          data-testid="clinic-fresh-variation-btn"
+                          data-primary-cta="true"
+                          onClick={handleFreshVariation}
+                          className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)]"
+                        >
+                          <RotateCcw className="h-4 w-4" aria-hidden />
+                          <span>Try a Fresh Variation</span>
+                        </button>
+                        <span className="hidden font-mono text-[11px] text-[var(--muted)] sm:inline">
+                          Enter retries
+                        </span>
+                      </div>
                     ) : (
                       <span className="font-mono text-[11px] text-[var(--muted)]">
                         Enter finishes clinic

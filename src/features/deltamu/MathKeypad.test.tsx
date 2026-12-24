@@ -2,6 +2,8 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { MathKeypad } from "./MathKeypad";
+import { keypadModeForProblem } from "./session/SessionChrome";
+import type { GeneratedProblem } from "./types";
 
 afterEach(cleanup);
 
@@ -133,5 +135,37 @@ describe("MathKeypad", () => {
     fireEvent.click(screen.getByRole("button", { name: "Insert 2" }));
     fireEvent.click(screen.getByRole("button", { name: "Insert 0" }));
     expect(inserted).toEqual(["4", "2", "0"]);
+
+    const arithRow = screen.getByTestId("math-keypad-arithmetic-row");
+    expect(arithRow.querySelectorAll("button")).toHaveLength(7);
+    expect(screen.queryByRole("button", { name: "Functions" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Insert variable x" })).toBeNull();
+  });
+
+  it("selects compact arithmetic keypad for numeric answers even at Tier 5–9, algebra for symbolic, and full for trig/tuples", () => {
+    const base: GeneratedProblem = {
+      id: "p1",
+      nodeId: "one-step-equations",
+      prompt: "Solve",
+      answer: "7",
+      acceptableAnswers: ["7"],
+      choices: ["7"],
+      hint: "",
+      steps: [],
+      targetSeconds: 20,
+    };
+
+    expect(keypadModeForProblem(5, { ...base, answer: "7", formatConstraint: "evaluated-integer" })).toBe("arithmetic");
+    expect(keypadModeForProblem(9, { ...base, answer: "-3/4", formatConstraint: "simplified-fraction" })).toBe("arithmetic");
+    expect(keypadModeForProblem(6, { ...base, answer: "12.5", formatConstraint: "decimal" })).toBe("arithmetic");
+
+    expect(keypadModeForProblem(5, { ...base, answer: "2x + 5" })).toBe("algebra");
+    expect(keypadModeForProblem(5, { ...base, answer: "x >= -3" })).toBe("algebra");
+    expect(keypadModeForProblem(4, { ...base, answer: "3^4", formatConstraint: "evaluated-exponent" })).toBe("algebra");
+    expect(keypadModeForProblem(6, { ...base, answer: "2√5" })).toBe("algebra");
+
+    expect(keypadModeForProblem(5, { ...base, answer: "(2, -5)" })).toBe("full");
+    expect(keypadModeForProblem(8, { ...base, answer: "cos(x)" })).toBe("full");
+    expect(keypadModeForProblem(7, { ...base, answer: "3 + 2i", formatConstraint: "standard-complex" })).toBe("full");
   });
 });

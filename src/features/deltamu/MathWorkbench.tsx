@@ -458,7 +458,7 @@ export function WorkbenchLayout({
             : "min-w-0 flex-1"
         }
       >
-        <div className={`min-w-0 max-w-full px-4 py-6 sm:px-6 sm:py-8 ${spacing}`}>{children}</div>
+        <div className={`min-w-0 max-w-full px-3 py-3.5 sm:px-6 sm:py-8 ${spacing}`}>{children}</div>
         {open ? (
           <aside className="min-w-0 max-w-full border-t border-[var(--hairline)] bg-[var(--surface-2)]/60 p-3 sm:p-4 lg:border-l lg:border-t-0">
             {onClose ? (

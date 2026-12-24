@@ -11,6 +11,7 @@ import {
   Lock,
   PenTool,
   RotateCcw,
+  Sparkles,
   Volume2,
   VolumeX,
 } from "lucide-react";
@@ -241,6 +242,11 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
       return next;
     });
   }, []);
+
+  const openCopilotDrawer = useCallback(() => {
+    setScratchpadOpen(true);
+    setWorkbenchTab("copilot");
+  }, [setScratchpadOpen, setWorkbenchTab]);
 
   const insertToken = useCallback((token: string, cursorOffset?: number) => {
     setMathDoc((prev) => insertKeypadToken(prev, token, cursorOffset));
@@ -613,14 +619,27 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
   const previousParts = task.parts.slice(0, partIndex);
   const recoveryPrimary = Boolean(feedback && (!feedback.correct || feedback.assisted));
 
+  const canUseCopilot = Boolean(primaryNode && partShim);
+
   const mobileActions: StudioMobileAction[] = [
     {
       id: "scratchpad",
       label: scratchpadOpen ? "Hide Scratchpad" : "Scratchpad",
       icon: <PenTool className="h-3.5 w-3.5" aria-hidden />,
-      active: scratchpadOpen,
+      active: scratchpadOpen && workbenchTab !== "copilot",
       onClick: toggleScratchpad,
     },
+    ...(canUseCopilot
+      ? [
+          {
+            id: "copilot",
+            label: "Socratic Co-Pilot",
+            icon: <Sparkles className="h-3.5 w-3.5" aria-hidden />,
+            active: scratchpadOpen && workbenchTab === "copilot",
+            onClick: openCopilotDrawer,
+          },
+        ]
+      : []),
     {
       id: "sound",
       label: soundMuted ? "Unmute sound" : "Mute sound",
@@ -653,6 +672,22 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
           exitAria="Back to Today"
           desktopActions={
             <>
+              {canUseCopilot ? (
+                <button
+                  type="button"
+                  onClick={openCopilotDrawer}
+                  aria-label="Open Co-Pilot"
+                  className={
+                    scratchpadOpen && workbenchTab === "copilot"
+                      ? "inline-flex min-h-9 shrink-0 items-center gap-1 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--accent)_40%,var(--hairline))] bg-[var(--accent-soft)] px-2.5 text-xs font-medium text-[var(--accent-text)] transition-colors"
+                      : "inline-flex min-h-9 shrink-0 items-center gap-1 rounded-[var(--radius)] px-2.5 text-xs font-medium text-[var(--muted)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)]"
+                  }
+                >
+                  <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                  <span>Co-Pilot</span>
+                </button>
+              ) : null}
+              <ScratchpadToggle pressed={scratchpadOpen} onClick={toggleScratchpad} />
               <button
                 type="button"
                 aria-label={soundMuted ? "Unmute sound effects" : "Mute sound effects"}
@@ -660,12 +695,11 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
                 className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-[var(--radius)] text-[var(--muted)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)]"
               >
                 {soundMuted ? (
-                  <VolumeX className="h-4 w-4" aria-hidden />
+                  <VolumeX className="h-3.5 w-3.5" aria-hidden />
                 ) : (
-                  <Volume2 className="h-4 w-4" aria-hidden />
+                  <Volume2 className="h-3.5 w-3.5" aria-hidden />
                 )}
               </button>
-              <ScratchpadToggle pressed={scratchpadOpen} onClick={toggleScratchpad} />
             </>
           }
           mobileActions={mobileActions}
@@ -701,14 +735,14 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
         />
       }
     >
-      <section className="mx-auto w-full min-w-0 max-w-2xl rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-5 shadow-[var(--sheet-shadow)] sm:p-8">
+      <section className="mx-auto w-full min-w-0 max-w-2xl rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-4 shadow-[var(--sheet-shadow)] sm:p-8">
         {/* Header & Sequential Part (a) -> (b) -> (c) Stepper */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
           <div className="min-w-0">
             <p className="os-kicker text-[var(--muted)]">
               Multistep Synthesis · Unit {ROMAN[task.tier]}
             </p>
-            <h1 className="atelier-serif mt-1 text-xl font-normal tracking-tight text-[var(--ink)] sm:text-2xl">
+            <h1 className="atelier-serif mt-0.5 text-lg font-normal tracking-tight text-[var(--ink)] sm:mt-1 sm:text-2xl">
               {task.title}
             </h1>
           </div>
@@ -742,8 +776,8 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
           </nav>
         </div>
 
-        {/* Synthesized topic tags */}
-        <div className="mt-3 flex flex-wrap gap-1.5">
+        {/* Synthesized topic tags (shown on sm+ to preserve mobile fold space) */}
+        <div className="mt-2.5 hidden flex-wrap gap-1.5 sm:mt-3 sm:flex">
           {task.synthesizedNodeIds.map((nodeId) => (
             <span
               key={nodeId}
@@ -757,9 +791,9 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
         {/* Shared Scenario Setup */}
         <div
           data-testid="multistep-setup"
-          className="mt-5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)]/80 px-4 py-3.5 text-base leading-relaxed text-[var(--ink)]"
+          className="mt-3 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)]/80 px-3.5 py-2.5 text-sm leading-relaxed text-[var(--ink)] sm:mt-5 sm:px-4 sm:py-3.5 sm:text-base"
         >
-          <p className="mb-1 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
+          <p className="mb-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)] sm:mb-1">
             Shared Setup
           </p>
           <MathText text={task.setup} />
@@ -796,7 +830,7 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
         <div
           data-testid="multistep-active-part"
           data-part={activePart.label}
-          className="mt-6 border-t border-[var(--hairline)] pt-5"
+          className="mt-3.5 border-t border-[var(--hairline)] pt-3.5 sm:mt-6 sm:pt-5"
         >
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--accent-text)]">
@@ -804,7 +838,7 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
             </p>
           </div>
 
-          <div className="mt-3 mb-6 min-w-0 max-w-full overflow-x-auto text-center text-xl font-medium leading-snug tracking-tight text-[var(--ink)] sm:text-2xl">
+          <div className="mt-2 mb-3.5 min-w-0 max-w-full overflow-x-auto text-center text-lg font-medium leading-snug tracking-tight text-[var(--ink)] sm:mt-3 sm:mb-6 sm:text-2xl">
             <MathText text={activePart.prompt} />
           </div>
 
@@ -882,12 +916,12 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
                 showDigits={useThumbPad}
               />
 
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-                <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+              <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:pt-2">
+                <div className="flex min-w-0 flex-wrap items-center justify-center gap-x-3 gap-y-1 sm:justify-start">
                   <button
                     type="button"
                     onClick={() => setShowHint((h) => !h)}
-                    className="inline-flex min-h-10 items-center gap-1.5 px-1 text-xs font-medium text-[var(--muted)] transition-colors hover:text-[var(--accent-text)]"
+                    className="inline-flex min-h-11 items-center gap-1.5 px-1.5 text-xs font-medium text-[var(--muted)] transition-colors hover:text-[var(--accent-text)] sm:min-h-10 sm:px-1"
                   >
                     <Lightbulb className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden />
                     <span>{showHint ? "Hide hint" : "Hint"}</span>
@@ -896,7 +930,7 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
                     <button
                       type="button"
                       onClick={() => setGuideCursor((n) => (n > 0 ? n : 1))}
-                      className="inline-flex min-h-10 items-center gap-1.5 px-1 text-xs font-medium text-[var(--muted)] transition-colors hover:text-[var(--accent-text)]"
+                      className="inline-flex min-h-11 items-center gap-1.5 px-1.5 text-xs font-medium text-[var(--muted)] transition-colors hover:text-[var(--accent-text)] sm:min-h-10 sm:px-1"
                     >
                       <span>Walk me through</span>
                     </button>
@@ -906,7 +940,7 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
                     data-testid="multistep-inputmode-toggle"
                     aria-pressed={useThumbPad}
                     onClick={() => setUseThumbPad((prev) => !prev)}
-                    className={`inline-flex min-h-10 items-center gap-1 px-1 font-mono text-[11px] text-[var(--muted)] transition-colors hover:text-[var(--ink)] ${useThumbPad ? "" : "sm:hidden"}`}
+                    className={`inline-flex min-h-11 items-center gap-1 px-1.5 font-mono text-[11px] text-[var(--muted)] transition-colors hover:text-[var(--ink)] sm:min-h-10 sm:px-1 ${useThumbPad ? "" : "sm:hidden"}`}
                   >
                     <span>{useThumbPad ? "Thumb Pad" : "OS Keys"}</span>
                   </button>
@@ -915,7 +949,7 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
                   type="submit"
                   data-testid="multistep-check-btn"
                   disabled={!typed.trim()}
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-6 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:bg-[var(--disabled-bg)] disabled:text-[var(--disabled-fg)]"
+                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-6 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:bg-[var(--disabled-bg)] disabled:text-[var(--disabled-fg)] sm:w-auto"
                 >
                   <span>Check Part ({activePart.label})</span>
                   <ArrowRight className="h-4 w-4" aria-hidden />
@@ -1017,17 +1051,22 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
               {/* Clean Single-CTA Recovery & Progression Bar */}
               <div className="flex max-w-full flex-wrap items-center justify-between gap-x-3 gap-y-2 pt-1">
                 {recoveryPrimary ? (
-                  <button
-                    ref={primaryActionRef}
-                    type="button"
-                    data-testid="multistep-fresh-variation-btn"
-                    data-primary-cta="true"
-                    onClick={handleFreshVariation}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)]"
-                  >
-                    <RotateCcw className="h-4 w-4" aria-hidden />
-                    <span>Try a Fresh Variation</span>
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <button
+                      ref={primaryActionRef}
+                      type="button"
+                      data-testid="multistep-fresh-variation-btn"
+                      data-primary-cta="true"
+                      onClick={handleFreshVariation}
+                      className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)]"
+                    >
+                      <RotateCcw className="h-4 w-4" aria-hidden />
+                      <span>Try a Fresh Variation</span>
+                    </button>
+                    <span className="hidden font-mono text-[11px] text-[var(--muted)] sm:inline">
+                      Enter retries
+                    </span>
+                  </div>
                 ) : (
                   <span className="font-mono text-[11px] text-[var(--muted)]">
                     Enter continues
