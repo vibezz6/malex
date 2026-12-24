@@ -666,8 +666,7 @@ export function recordClinicRepair(
 
   const existing = state.mastery[params.nodeId];
   if (existing?.status === "mastered" && !assisted) {
-    const baseOutcome = recordAttempt(state, {
-      nodeId: params.nodeId,
+    const baseOutcome = recordAttempt(state, params.nodeId, {
       kind: "review",
       correct: true,
       responseMs: Math.max(1_000, Math.round(params.totalResponseMs)),
