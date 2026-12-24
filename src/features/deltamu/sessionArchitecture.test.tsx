@@ -198,7 +198,7 @@ describe("Sprint 8B — Decomposed SessionPlayer Modules & Active Transfer/Bridg
     render(<TodayFeedClient />);
 
     const etaCard = await screen.findByTestId("today-calculus-eta");
-    expect(etaCard.textContent).toContain("Est. Calculus I Completion");
+    expect(etaCard.textContent).toContain("Est. completion");
     const reviewCard = screen.getByTestId("today-task-review");
     expect(reviewCard.textContent).toContain("Exponent Rules");
     expect(screen.queryByTestId("today-calculus-bridge-link")).toBeNull();

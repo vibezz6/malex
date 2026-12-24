@@ -187,7 +187,7 @@ describe("Sprint 9A — Whisper-Clean Transfer & Bridge Mastery Visibility", () 
 
     render(<TodayFeedClient />);
 
-    await screen.findByTestId("today-calculus-eta");
+    await screen.findByTestId("today-header");
     expect(screen.queryByTestId("today-transfer-bridge-chip")).toBeNull();
     expect(document.querySelectorAll(".katex-error")).toHaveLength(0);
   });

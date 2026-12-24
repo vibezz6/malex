@@ -92,9 +92,9 @@ describe("Math Academy Daily Spine Pulse (/today) & FIRe Review Transparency (/r
     render(<TodayFeedClient />);
 
     const etaCard = await screen.findByTestId("today-calculus-eta");
-    expect(etaCard.textContent).toContain("Est. Calculus I Completion");
-    expect(document.body.textContent).toContain("Unit I · Foundations");
-    expect(document.body.textContent).toContain("1 / 82");
+    expect(etaCard.textContent).toContain("Est. completion");
+    expect(document.body.textContent).toContain("Unit 1 · Foundations");
+    expect(document.body.textContent).toContain("1 of 82 topics");
     expect(document.querySelectorAll(".katex-error")).toHaveLength(0);
   });
 

@@ -108,14 +108,39 @@ describe("PR 2/4 — Information Architecture & Effortless Discovery", () => {
     expect(dialog.textContent).toContain("Exponent Scaling & Expression Chain");
   });
 
-  it("surfaces a quiet 1-row Depth Studio shelf on /today with strict bundle isolation", async () => {
-    writeLocalDeltaMuState(createInitialState(Date.now()));
+  it("hides beginner zero-count extra practice on /today, surfaces unlocked links after progress, and keeps strict bundle isolation", async () => {
+    const now = Date.now();
+    writeLocalDeltaMuState(createInitialState(now));
+    const { unmount } = render(<TodayFeedClient />);
+
+    const header = await screen.findByTestId("today-header");
+    expect(header.textContent).toContain("Unit 1 · Foundations");
+    expect(screen.queryByTestId("today-depth-shelf")).toBeNull();
+    expect(screen.queryByTestId("today-extra-practice")).toBeNull();
+    expect(screen.queryByTestId("today-calculus-eta")).toBeNull();
+    expect(document.body.textContent).not.toContain("Depth Studio");
+    expect(document.querySelectorAll(".katex-error")).toHaveLength(0);
+    unmount();
+
+    const progressed = createInitialState(now);
+    progressed.mastery["place-value"] = {
+      nodeId: "place-value",
+      status: "mastered",
+      masteryScore: 100,
+      stabilityDays: 10,
+      reps: 4,
+      lapses: 0,
+      lastReviewedAt: now - 3_600_000,
+      dueAt: now + 9 * 86_400_000,
+      avgResponseMs: 6000,
+      updatedAt: now,
+      everMastered: true,
+    };
+    writeLocalDeltaMuState(progressed);
     render(<TodayFeedClient />);
 
-    const shelf = await screen.findByTestId("today-depth-shelf");
-    expect(shelf.textContent).toContain("Concept Labs");
-    expect(shelf.textContent).toContain("Multistep");
-    expect(shelf.textContent).toContain("Flaw Clinics");
+    const extra = await screen.findByTestId("today-extra-practice");
+    expect(extra.textContent).toContain("Visuals");
     expect(document.querySelectorAll(".katex-error")).toHaveLength(0);
 
     // Bundle isolation check: CommandPalette, AppShell, TodayFeedClient, and ClinicDirectoryClient never pull heavy generators

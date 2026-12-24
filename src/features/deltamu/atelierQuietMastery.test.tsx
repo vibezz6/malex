@@ -136,7 +136,8 @@ describe("PR 4 — Editorial Atelier Polish & Quiet Mastery", () => {
     writeLocalDeltaMuState(state);
 
     const { unmount } = render(<TodayFeedClient />);
-    await screen.findByTestId("today-calculus-eta");
+    await screen.findByTestId("today-header");
+    expect(screen.queryByTestId("today-calculus-eta")).toBeNull();
     expect(screen.queryByTestId("today-daily-goal-met")).toBeNull();
     unmount();
 

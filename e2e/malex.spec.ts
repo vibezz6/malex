@@ -108,10 +108,10 @@ test.describe("Malex core UI", () => {
     await expect(page.getByRole("status")).toContainText(/add/i);
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
-    // Correct tap banks +5 XP and opens placement carry-in link
+    // Correct tap solves warm-up and opens placement carry-in link
     await page.getByRole("button", { name: "Try x equals 7" }).click();
-    await expect(page.getByText("+5 XP banked")).toBeVisible();
-    const carryLink = page.getByRole("link", { name: /carry \+5 xp into placement/i });
+    await expect(page.getByText("Solved")).toBeVisible();
+    const carryLink = page.getByRole("link", { name: /continue to placement/i });
     await expect(carryLink).toHaveAttribute("href", "/diagnostic?warmup=1");
 
     await carryLink.click();
@@ -508,7 +508,7 @@ test.describe("Malex core UI", () => {
 
     // Verify /today remains a clean study desk without stacked Lab Mission side chips
     await page.goto("/today");
-    await expect(page.getByTestId("today-calculus-eta")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("today-header")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("today-lab-mission-chip")).toHaveCount(0);
     await expect(page.locator(".katex-error")).toHaveCount(0);
     expect(pageErrors).toEqual([]);
@@ -642,11 +642,12 @@ test.describe("Malex core UI", () => {
     await expect(page.getByTestId("map-mastery-count")).toContainText("0/90 Mastered");
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
-    // /today displays clean Course Progress + Estimated Calculus I Completion Date
+    // /today displays clean Unit Progress and hides far-future completion date before mastery
     await page.goto("/today");
-    const todayEta = page.getByTestId("today-calculus-eta");
-    await expect(todayEta).toBeVisible({ timeout: 15_000 });
-    await expect(todayEta).toContainText("Est. Calculus I Completion");
+    const todayHeader = page.getByTestId("today-header");
+    await expect(todayHeader).toBeVisible({ timeout: 15_000 });
+    await expect(todayHeader).toContainText("Unit 1 · Foundations");
+    await expect(page.getByTestId("today-calculus-eta")).toHaveCount(0);
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
     // Wave 10A Calculus 1 Reverse-Transfer Hub & Wave 10B Calculus 1 Bridge render cleanly with zero KaTeX errors
@@ -694,7 +695,7 @@ test.describe("Malex core UI", () => {
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
     await page.goto("/today");
-    await expect(page.getByTestId("today-calculus-eta")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("today-header")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("today-transfer-bridge-chip")).toHaveCount(0);
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
@@ -788,7 +789,7 @@ test.describe("Malex core UI", () => {
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
     await page.goto("/today");
-    await expect(page.getByTestId("today-calculus-eta")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("today-header")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("today-transfer-bridge-chip")).toHaveCount(0);
     await expect(page.locator(".katex-error")).toHaveCount(0);
     expect(pageErrors).toEqual([]);
@@ -858,7 +859,7 @@ test.describe("Malex core UI", () => {
     await expect(msCard).toContainText("Parallel Line from Standard Form to Forecast");
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
-    await msCard.getByRole("link", { name: /Start Multistep/i }).click();
+    await msCard.getByRole("link", { name: /Start Multi-?Step/i }).click();
     await expect(page).toHaveURL(/\/session\/multistep\/ms-t5-parallel-line-construction/, {
       timeout: 15_000,
     });
