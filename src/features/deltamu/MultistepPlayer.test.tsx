@@ -144,7 +144,7 @@ describe("MultistepPlayer (Part a -> b -> c) & /today Multistep Scheduling", () 
     const activePartA = await screen.findByTestId("multistep-active-part");
     expect(activePartA.getAttribute("data-part")).toBe("a");
     expect(screen.getByTestId("multistep-setup")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Open Co-Pilot" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Open Tutor" })).toBeTruthy();
     expect(document.querySelectorAll(".katex-error")).toHaveLength(0);
 
     // 1. Trigger a wrong answer on Part (a) and verify Mentor diagnosis + single-CTA recovery

@@ -906,6 +906,29 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
     setWorkbenchTab("copilot");
   }, [isQuiz, setScratchpadOpen, setWorkbenchTab]);
 
+  const toggleTutorDrawer = useCallback(() => {
+    if (isQuiz) return;
+    if (scratchpadOpen && workbenchTab === "copilot") {
+      setScratchpadOpen(false);
+    } else {
+      setScratchpadOpen(true);
+      setWorkbenchTab("copilot");
+    }
+  }, [isQuiz, scratchpadOpen, setScratchpadOpen, setWorkbenchTab, workbenchTab]);
+
+  const toggleScratchpadDrawer = useCallback(() => {
+    if (scratchpadOpen && !isQuiz && workbenchTab === "copilot") {
+      setWorkbenchTab("draw");
+      return;
+    }
+    if (!scratchpadOpen && workbenchTab === "copilot") {
+      setWorkbenchTab("draw");
+      setScratchpadOpen(true);
+      return;
+    }
+    toggleScratchpad();
+  }, [isQuiz, scratchpadOpen, setScratchpadOpen, setWorkbenchTab, toggleScratchpad, workbenchTab]);
+
   const handleCopilotAssist = useCallback(
     (tier: CopilotHintTier) => {
       if (!isQuiz && tier >= 2) setCopilotAssisted(true);
@@ -1272,22 +1295,25 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
   const canFlagProblem =
     Boolean(activeNodeId) && problem.id !== EMPTY_PROBLEM.id && !flaggedIds.has(problem.id);
 
+  const tutorDrawerOpen = scratchpadOpen && canUseCopilot && workbenchTab === "copilot";
+  const scratchpadDrawerActive = scratchpadOpen && !tutorDrawerOpen;
+
   const drillMobileActions: StudioMobileAction[] = [
     {
       id: "scratchpad",
-      label: scratchpadOpen ? "Hide Scratchpad" : "Scratchpad",
+      label: scratchpadDrawerActive ? "Hide Scratchpad" : "Scratchpad",
       icon: <PenTool className="h-3.5 w-3.5 shrink-0" aria-hidden />,
-      active: scratchpadOpen,
-      onClick: toggleScratchpad,
+      active: scratchpadDrawerActive,
+      onClick: toggleScratchpadDrawer,
     },
     ...(canUseCopilot
       ? [
           {
             id: "copilot",
-            label: "Socratic Co-Pilot",
+            label: "Math Tutor",
             icon: <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden />,
-            active: scratchpadOpen && workbenchTab === "copilot",
-            onClick: openCopilotDrawer,
+            active: tutorDrawerOpen,
+            onClick: toggleTutorDrawer,
           },
         ]
       : []),
@@ -1392,19 +1418,20 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
               {canUseCopilot ? (
                 <button
                   type="button"
-                  onClick={openCopilotDrawer}
-                  aria-label="Open Co-Pilot"
+                  onClick={toggleTutorDrawer}
+                  aria-label="Open Tutor"
+                  aria-pressed={tutorDrawerOpen}
                   className={
-                    scratchpadOpen && workbenchTab === "copilot"
+                    tutorDrawerOpen
                       ? "inline-flex min-h-9 shrink-0 items-center gap-1 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--accent)_40%,var(--hairline))] bg-[var(--accent-soft)] px-2.5 text-xs font-medium text-[var(--accent-text)] transition-colors"
                       : "inline-flex min-h-9 shrink-0 items-center gap-1 rounded-[var(--radius)] px-2.5 text-xs font-medium text-[var(--muted)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)]"
                   }
                 >
                   <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                  <span>Co-Pilot</span>
+                  <span>Tutor</span>
                 </button>
               ) : null}
-              <ScratchpadToggle pressed={scratchpadOpen} onClick={toggleScratchpad} />
+              <ScratchpadToggle pressed={scratchpadDrawerActive} onClick={toggleScratchpadDrawer} />
               <button
                 type="button"
                 onClick={toggleSoundMute}
@@ -1978,7 +2005,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
                           className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3.5 py-2 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
                         >
                           <Sparkles className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" aria-hidden />
-                          <span>Ask Co-Pilot</span>
+                          <span>Ask Tutor</span>
                         </button>
                       ) : null}
                     </div>

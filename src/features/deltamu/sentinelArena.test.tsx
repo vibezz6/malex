@@ -72,7 +72,7 @@ describe("Tier Sentinel Synthesis Arena Hook (SessionPlayer)", () => {
     expect(t1Tag.textContent).toContain("Factors & GCF/LCM");
     expect(t1Tag.textContent).toContain("Negatives");
     expect(t1Tag.textContent).not.toMatch(/\b(GED|SAT|ACT|AP\s+Calc)\b/i);
-    expect(screen.queryByRole("button", { name: "Open Co-Pilot" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Open Tutor" })).toBeNull();
     expect(document.querySelectorAll(".katex-error")).toHaveLength(0);
 
     cleanup();
@@ -83,7 +83,7 @@ describe("Tier Sentinel Synthesis Arena Hook (SessionPlayer)", () => {
     expect(t9Tag.textContent).toContain("Cross-Concept Synthesis");
     expect(t9Tag.textContent).toContain("Derivatives");
     expect(t9Tag.textContent).toContain("Definite Integrals");
-    expect(screen.queryByRole("button", { name: "Open Co-Pilot" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Open Tutor" })).toBeNull();
     expect(document.querySelectorAll(".katex-error")).toHaveLength(0);
   });
 
@@ -98,7 +98,7 @@ describe("Tier Sentinel Synthesis Arena Hook (SessionPlayer)", () => {
     expect(tag.textContent).toContain("Factors & GCF/LCM");
     expect(tag.textContent).toContain("Negatives");
     expect(tag.textContent).not.toMatch(/\b(GED|SAT|ACT|AP\s+Calc)\b/i);
-    expect(screen.queryByRole("button", { name: "Open Co-Pilot" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Open Tutor" })).toBeNull();
     expect(document.querySelectorAll(".katex-error")).toHaveLength(0);
   });
 
@@ -127,7 +127,7 @@ describe("Tier Sentinel Synthesis Arena Hook (SessionPlayer)", () => {
     expect(tag.textContent).toContain("Cross-Concept Synthesis");
     expect(tag.textContent).toContain("Order of Ops · Negatives");
     expect(document.body.textContent).toContain("Synthesize grouping and negatives");
-    expect(screen.queryByRole("button", { name: "Open Co-Pilot" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Open Tutor" })).toBeNull();
     expect(document.querySelectorAll(".katex-error")).toHaveLength(0);
   });
 });

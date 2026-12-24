@@ -48,20 +48,20 @@ const LADDER_ACTIONS: ReadonlyArray<{
   {
     tier: 1,
     label: "1 · Nudge",
-    question: "Give me a Tier 1 conceptual nudge without spoiling the steps.",
-    assistNote: "Unassisted",
+    question: "Give me a gentle nudge on how to start without spoiling the steps.",
+    assistNote: "No penalty",
   },
   {
     tier: 2,
-    label: "2 · Guided Step",
+    label: "2 · First Step",
     question: "Walk me through just Step 1 cleanly without revealing the final answer.",
-    assistNote: "Marks assisted",
+    assistNote: "Guided",
   },
   {
     tier: 3,
-    label: "3 · Analogous Twin",
-    question: "Show me a worked analogous twin with different numbers using the same method.",
-    assistNote: "Marks assisted",
+    label: "3 · Similar Example",
+    question: "Show me a worked example with different numbers using the same method.",
+    assistNote: "Guided",
   },
 ];
 
@@ -193,7 +193,7 @@ export function CopilotPad({
       );
     } catch (err) {
       if ((err as { name?: string })?.name === "AbortError") return;
-      setErrorText(err instanceof Error ? err.message : "Could not reach Co-Pilot right now.");
+      setErrorText(err instanceof Error ? err.message : "Could not reach Math Tutor right now.");
       setMessages((prev) => prev.filter((m) => m.id !== assistantMsgId));
     } finally {
       setStreaming(false);
@@ -222,23 +222,23 @@ export function CopilotPad({
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-3" aria-label="Socratic AI Co-Pilot">
-      {/* Header + anti-spoiler guarantee */}
+    <div className="flex min-w-0 flex-col gap-3" aria-label="Math Tutor">
+      {/* Header + hints-only guarantee */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--ink)]">
           <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden />
-          <span>Socratic Co-Pilot</span>
+          <span>Math Tutor</span>
         </span>
         <span className="inline-flex items-center gap-1 rounded-full border border-[var(--hairline)] bg-[var(--surface-2)] px-2 py-0.5 font-mono text-[10px] text-[var(--muted)]">
           <ShieldCheck className="h-3 w-3 text-[var(--ok)]" aria-hidden />
-          <span>No final answers</span>
+          <span>Hints only</span>
         </span>
       </div>
 
-      {/* 4 zero-condescension personas */}
+      {/* Coaching style selector */}
       <div
         role="group"
-        aria-label="Co-Pilot persona"
+        aria-label="Tutor style"
         className="grid grid-cols-4 gap-1 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-1"
       >
         {COPILOT_PERSONAS.map((item) => {
@@ -252,8 +252,8 @@ export function CopilotPad({
               onClick={() => setPersona(item.id)}
               className={
                 active
-                  ? "min-h-8 rounded-[calc(var(--radius)-2px)] border border-[color-mix(in_srgb,var(--accent)_35%,var(--hairline))] bg-[var(--surface)] px-1.5 text-[11px] font-semibold text-[var(--accent-text)] shadow-2xs"
-                  : "min-h-8 rounded-[calc(var(--radius)-2px)] border border-transparent px-1.5 text-[11px] font-medium text-[var(--muted)] hover:text-[var(--ink)]"
+                  ? "min-h-11 rounded-[calc(var(--radius)-2px)] border border-[color-mix(in_srgb,var(--accent)_35%,var(--hairline))] bg-[var(--surface)] px-1.5 text-[11px] font-semibold text-[var(--accent-text)] shadow-2xs sm:min-h-8"
+                  : "min-h-11 rounded-[calc(var(--radius)-2px)] border border-transparent px-1.5 text-[11px] font-medium text-[var(--muted)] hover:text-[var(--ink)] sm:min-h-8"
               }
             >
               {item.label}
@@ -285,11 +285,11 @@ export function CopilotPad({
         {messages.length === 0 ? (
           <div className="space-y-1.5 py-2 text-xs leading-relaxed text-[var(--muted)]">
             <p className="font-medium text-[var(--ink)]">
-              Grounded on {context.node.shortTitle} (Tier {context.node.tier})
+              Helping with {context.node.shortTitle} (Unit {context.node.tier})
             </p>
             <p>
-              Tap <strong className="text-[var(--ink)]">1 · Nudge</strong> for an unassisted
-              conceptual push, or step up the ladder if you want Step 1 or a worked twin.
+              Tap <strong className="text-[var(--ink)]">1 · Nudge</strong> for a gentle push, or
+              ask for Step 1 or a similar worked example.
             </p>
           </div>
         ) : (
@@ -340,8 +340,8 @@ export function CopilotPad({
                         Boolean(onOpenLabTab);
                       const label =
                         dir.kind === "open-concept-lab"
-                          ? `Open Lab · ${dir.title}`
-                          : `Review Prereq · ${dir.title}`;
+                          ? `Open Visual · ${dir.title}`
+                          : `Review Earlier Topic · ${dir.title}`;
                       return (
                         <div
                           key={`${dir.kind}-${dir.href}`}
@@ -356,14 +356,14 @@ export function CopilotPad({
                             <button
                               type="button"
                               onClick={() => onOpenLabTab?.()}
-                              className="inline-flex min-h-7 shrink-0 items-center gap-1 rounded-full bg-[var(--accent-soft)] px-2.5 text-[11px] font-semibold text-[var(--accent-text)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--accent-fg)]"
+                              className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-[var(--accent-soft)] px-3 text-[11px] font-semibold text-[var(--accent-text)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--accent-fg)] sm:min-h-8 sm:px-2.5"
                             >
                               <span>{label}</span>
                             </button>
                           ) : (
                             <Link
                               href={dir.href}
-                              className="inline-flex min-h-7 shrink-0 items-center gap-1 rounded-full bg-[var(--accent-soft)] px-2.5 text-[11px] font-semibold text-[var(--accent-text)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--accent-fg)]"
+                              className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-[var(--accent-soft)] px-3 text-[11px] font-semibold text-[var(--accent-text)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--accent-fg)] sm:min-h-8 sm:px-2.5"
                             >
                               <span>{label}</span>
                               <ArrowUpRight className="h-3 w-3 shrink-0" aria-hidden />
@@ -395,8 +395,8 @@ export function CopilotPad({
                       disabled={isPinned}
                       className={
                         isPinned
-                          ? "inline-flex min-h-8 items-center gap-1 rounded-[var(--radius)] bg-[color-mix(in_srgb,var(--ok)_12%,var(--surface))] px-2.5 text-[11px] font-medium text-[var(--ok)]"
-                          : "inline-flex min-h-8 items-center gap-1 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-2.5 text-[11px] font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+                          ? "inline-flex min-h-11 items-center gap-1 rounded-[var(--radius)] bg-[color-mix(in_srgb,var(--ok)_12%,var(--surface))] px-3 text-[11px] font-medium text-[var(--ok)] sm:min-h-8 sm:px-2.5"
+                          : "inline-flex min-h-11 items-center gap-1 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 text-[11px] font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] sm:min-h-8 sm:px-2.5"
                       }
                     >
                       {isPinned ? (
@@ -438,7 +438,7 @@ export function CopilotPad({
             <Link
               key={act.href}
               href={act.href}
-              className="inline-flex min-h-8 items-center gap-1 rounded-full border border-[var(--hairline)] bg-[var(--surface-2)] px-2.5 text-[11px] font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)]"
+              className="inline-flex min-h-11 items-center gap-1 rounded-full border border-[var(--hairline)] bg-[var(--surface-2)] px-3 text-[11px] font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)] sm:min-h-8 sm:px-2.5"
             >
               <span>{act.label}</span>
               <ArrowUpRight className="h-3 w-3 shrink-0" aria-hidden />
@@ -455,14 +455,14 @@ export function CopilotPad({
           onChange={(e) => setQuestion(e.target.value)}
           disabled={streaming}
           placeholder="Ask why a step works..."
-          aria-label="Ask Co-Pilot a question"
-          className="min-h-10 min-w-0 flex-1 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 text-xs text-[var(--ink)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:bg-[var(--surface)] focus:outline-none"
+          aria-label="Ask Tutor a question"
+          className="min-h-11 min-w-0 flex-1 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 text-xs text-[var(--ink)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:bg-[var(--surface)] focus:outline-none sm:min-h-10"
         />
         <button
           type="submit"
           disabled={streaming || !question.trim()}
-          aria-label="Send question to Co-Pilot"
-          className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-[var(--radius)] bg-[var(--accent)] px-3 text-xs font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-45"
+          aria-label="Send question to Tutor"
+          className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[var(--radius)] bg-[var(--accent)] px-3 text-xs font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-10 sm:min-w-10"
         >
           <Send className="h-3.5 w-3.5" aria-hidden />
         </button>

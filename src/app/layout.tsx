@@ -31,7 +31,7 @@ export const metadata: Metadata = {
     template: "%s · Malex",
   },
   description:
-    "Adaptive math mastery — diagnostic placement, prerequisite knowledge graph, and FSRS spaced review.",
+    "A calm, adaptive math studio from basics to Calculus — 3-minute placement, step-by-step course path, and smart review.",
   applicationName: "Malex",
   manifest: "/manifest.json",
   icons: { icon: "/favicon.svg" },

@@ -68,7 +68,10 @@ describe("Sprint 8D — Co-Pilot structured tool directives & StepsPad/Prereq gr
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /1 · Nudge/i }));
+    expect(document.body.textContent).toContain("Math Tutor");
+    expect(document.body.textContent).toContain("Unit 5");
+    expect(document.body.textContent).not.toMatch(/Socratic Co-Pilot|Analogous Twin|Open Concept Lab|Tier 5/i);
+        fireEvent.click(screen.getByRole("button", { name: /1 · Nudge/i }));
 
     await waitFor(() => {
       expect(screen.getAllByTestId("copilot-tool-directive")).toHaveLength(2);
@@ -85,11 +88,11 @@ describe("Sprint 8D — Co-Pilot structured tool directives & StepsPad/Prereq gr
     expect(screen.queryByText(/MALEX_TOOLS/)).toBeNull();
 
     // Clicking in-workbench Lab directive triggers instant tab switch
-    fireEvent.click(screen.getByRole("button", { name: /Open Lab · Two-Step Equations/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Open Visual · Two-Step Equations/i }));
     expect(onOpenLabTab).toHaveBeenCalledTimes(1);
 
     // Prerequisite directive links directly to the prereq studio
-    const prereqLink = screen.getByRole("link", { name: /Review Prereq · One-Step Equations/i });
+    const prereqLink = screen.getByRole("link", { name: /Review Earlier Topic · One-Step Equations/i });
     expect(prereqLink.getAttribute("href")).toBe("/session/one-step-equations");
 
     // Proposed Codex pin preview appears and pins the exact distilled takeaway

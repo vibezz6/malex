@@ -9,7 +9,7 @@ import {
   isClinicUnlocked,
   listClinicCatalog,
 } from "./clinicRegistry";
-import { getNode } from "./graph";
+import { getFrontierNodes, getNode, KNOWLEDGE_GRAPH } from "./graph";
 import { useDeltaMuState } from "./useDeltaMuState";
 
 /**
@@ -26,6 +26,7 @@ export function ClinicDirectoryClient() {
 
   const clinics = listClinicCatalog();
   const summary = computeClinicSummary(state);
+  const firstReadyNode = getFrontierNodes(state.mastery)[0] ?? KNOWLEDGE_GRAPH[0]!;
   const pct =
     summary.totalClinics > 0
       ? Math.round((summary.completedClinics / summary.totalClinics) * 100)
@@ -75,8 +76,22 @@ export function ClinicDirectoryClient() {
                     : "Start Next Exercise →"}
               </span>
             </Link>
-          ) : null}
+          ) : (
+            <Link
+              href={`/session/${firstReadyNode.id}`}
+              data-testid="clinic-directory-day0-cta"
+              className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2 text-sm font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)]"
+            >
+              <span>Start {firstReadyNode.shortTitle} →</span>
+            </Link>
+          )}
         </div>
+
+        {summary.unlockedClinics === 0 ? (
+          <p className="mt-2.5 text-xs text-[var(--muted)]">
+            Exercises unlock automatically as you reach each topic on your course path.
+          </p>
+        ) : null}
 
         <div
           className="mt-3.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--sunken)]"
