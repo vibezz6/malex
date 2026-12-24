@@ -19,7 +19,7 @@ import { useOptionalDeltaMuContext } from "./DeltaMuContext";
 import { useDeltaMuState } from "./useDeltaMuState";
 
 const ACTION =
-  "inline-flex min-h-10 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-4 text-sm text-[var(--ink)] outline-none transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] focus-visible:shadow-[var(--focus-ring)]";
+  "inline-flex min-h-11 sm:min-h-10 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-4 text-sm text-[var(--ink)] outline-none transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] focus-visible:shadow-[var(--focus-ring)]";
 
 export function CharacterClient() {
   const context = useOptionalDeltaMuContext();
@@ -146,7 +146,7 @@ export function CharacterClient() {
 
           <Link
             href="/today"
-            className="inline-flex min-h-10 shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3.5 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+            className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3.5 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
           >
             Back to Today
           </Link>
@@ -302,8 +302,8 @@ export function CharacterClient() {
               onClick={() => setSpineActiveOnly((prev) => !prev)}
               className={
                 spineActiveOnly
-                  ? "inline-flex min-h-9 items-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent-soft)] px-3 font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-[var(--accent-text)] outline-none focus-visible:shadow-[var(--focus-ring)]"
-                  : "inline-flex min-h-9 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--muted)] outline-none hover:border-[var(--accent)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
+                  ? "inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent-soft)] px-3 font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-[var(--accent-text)] outline-none focus-visible:shadow-[var(--focus-ring)] sm:min-h-9"
+                  : "inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--muted)] outline-none hover:border-[var(--accent)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] sm:min-h-9"
               }
             >
               {spineActiveOnly ? "Active Units" : "All Units I–IX"}
@@ -394,14 +394,14 @@ export function CharacterClient() {
             {focusedNextUnlocked && focusedSpineRow.nextNodeId && focusedSpineRow.nextNodeTitle ? (
               <Link
                 href={`/session/${focusedSpineRow.nextNodeId}`}
-                className="inline-flex min-h-9 shrink-0 items-center rounded-[var(--radius)] bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-[var(--accent-fg)] outline-none transition-colors hover:bg-[var(--accent-hover)] focus-visible:shadow-[var(--focus-ring)]"
+                className="inline-flex min-h-11 shrink-0 items-center rounded-[var(--radius)] bg-[var(--accent)] px-3.5 py-1.5 text-xs font-medium text-[var(--accent-fg)] outline-none transition-colors hover:bg-[var(--accent-hover)] focus-visible:shadow-[var(--focus-ring)] sm:min-h-9 sm:px-3"
               >
                 Study {focusedSpineRow.nextNodeTitle} →
               </Link>
             ) : null}
             <Link
               href={`/map?view=tree&spine=1&tier=${focusedSpineRow.tier}`}
-              className="inline-flex min-h-9 shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--ink)] outline-none transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] focus-visible:shadow-[var(--focus-ring)]"
+              className="inline-flex min-h-11 shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--ink)] outline-none transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] focus-visible:shadow-[var(--focus-ring)] sm:min-h-9 sm:px-3"
             >
               Open Unit {focusedSpineRow.roman} on Map →
             </Link>
@@ -475,14 +475,14 @@ export function CharacterClient() {
             getNodeStatus(prereqHealth.weakestPrereq.nodeId, state.mastery) !== "locked" ? (
               <Link
                 href={prereqHealth.weakestPrereq.href}
-                className="inline-flex min-h-9 items-center font-medium text-[var(--accent-text)] underline-offset-4 outline-none hover:underline focus-visible:shadow-[var(--focus-ring)]"
+                className="inline-flex min-h-11 sm:min-h-9 items-center font-medium text-[var(--accent-text)] underline-offset-4 outline-none hover:underline focus-visible:shadow-[var(--focus-ring)]"
               >
                 Review {prereqHealth.weakestPrereq.title} →
               </Link>
             ) : (
               <Link
                 href="/map?view=tree"
-                className="inline-flex min-h-9 items-center font-medium text-[var(--accent-text)] underline-offset-4 outline-none hover:underline focus-visible:shadow-[var(--focus-ring)]"
+                className="inline-flex min-h-11 sm:min-h-9 items-center font-medium text-[var(--accent-text)] underline-offset-4 outline-none hover:underline focus-visible:shadow-[var(--focus-ring)]"
               >
                 View Map →
               </Link>
@@ -583,28 +583,28 @@ export function CharacterClient() {
             <div className="flex flex-wrap items-center gap-3">
               <Link
                 href="/map?view=tree&filter=has-transfer"
-                className="inline-flex min-h-9 items-center text-[var(--muted)] underline-offset-4 outline-none hover:text-[var(--ink)] hover:underline focus-visible:shadow-[var(--focus-ring)]"
+                className="inline-flex min-h-11 sm:min-h-9 items-center text-[var(--muted)] underline-offset-4 outline-none hover:text-[var(--ink)] hover:underline focus-visible:shadow-[var(--focus-ring)]"
               >
                 Browse Depth on Map
               </Link>
               <Link
                 href="/map?view=tree&filter=has-multistep"
                 data-testid="character-browse-multistep-link"
-                className="inline-flex min-h-9 items-center text-[var(--muted)] underline-offset-4 outline-none hover:text-[var(--ink)] hover:underline focus-visible:shadow-[var(--focus-ring)]"
+                className="inline-flex min-h-11 sm:min-h-9 items-center text-[var(--muted)] underline-offset-4 outline-none hover:text-[var(--ink)] hover:underline focus-visible:shadow-[var(--focus-ring)]"
               >
                 Multisteps on Map
               </Link>
               <Link
                 href="/session/clinic"
                 data-testid="character-browse-clinics-link"
-                className="inline-flex min-h-9 items-center text-[var(--muted)] underline-offset-4 outline-none hover:text-[var(--ink)] hover:underline focus-visible:shadow-[var(--focus-ring)]"
+                className="inline-flex min-h-11 sm:min-h-9 items-center text-[var(--muted)] underline-offset-4 outline-none hover:text-[var(--ink)] hover:underline focus-visible:shadow-[var(--focus-ring)]"
               >
                 Flaw Clinics
               </Link>
             </div>
             <Link
               href="/labs"
-              className="inline-flex min-h-9 items-center font-medium text-[var(--accent-text)] underline-offset-4 outline-none hover:underline focus-visible:shadow-[var(--focus-ring)]"
+              className="inline-flex min-h-11 sm:min-h-9 items-center font-medium text-[var(--accent-text)] underline-offset-4 outline-none hover:underline focus-visible:shadow-[var(--focus-ring)]"
             >
               Open Labs →
             </Link>

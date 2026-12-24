@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { Lock } from "lucide-react";
 import type { KnowledgeNode, MasteryStatus } from "./types";
 import type { NodeVisibility } from "./unlocks";
 
@@ -99,8 +100,11 @@ const LABELS: { tier: number; x: number; y: number; text: string; tone: string }
 /** Sealed badges are wider than cluster titles, so they get their own columns
  *  with clear vertical separation instead of reusing the title positions. */
 const SEALED_POS: Record<number, { x: number; y: number }> = {
-  8: { x: 880, y: 118 },
-  9: { x: 450, y: 62 },
+  2: { x: 350, y: 558 },
+  7: { x: 470, y: 190 },
+  8: { x: 900, y: 138 },
+  9: { x: 470, y: 88 },
+  10: { x: 870, y: 655 },
 };
 
 export function layoutAtlas(nodes: readonly KnowledgeNode[]) {
@@ -372,7 +376,7 @@ export function UniverseAtlas({
     <section
       aria-label="Universe star atlas"
       data-testid="universe-atlas"
-      className="relative flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden bg-[var(--bg)]"
+      className="relative flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden bg-[var(--bg)]"
       style={{
         backgroundImage: "radial-gradient(circle, var(--paper-dot) 1px, transparent 1px)",
         backgroundSize: "20px 20px",
@@ -552,13 +556,16 @@ export function UniverseAtlas({
                   aria-label={marker.label}
                   data-sealed-tier={label.tier}
                   onClick={() => onIsolate?.(label.tier)}
-                  className="absolute z-20 inline-flex max-w-[46%] -translate-x-1/2 border border-[var(--hairline)] bg-[color-mix(in_srgb,var(--surface)_92%,transparent)] px-2 py-1 text-center opacity-100 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+                  className="absolute z-20 inline-flex max-w-[44%] -translate-x-1/2 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[color-mix(in_srgb,var(--surface)_94%,transparent)] px-2 py-0.5 text-center opacity-100 outline-none transition-colors hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:px-2.5 sm:py-1"
                   style={{
                     left: `${((sealPos.x - live.x) / live.w) * 100}%`,
                     top: `${((sealPos.y - live.y) / live.h) * 100}%`,
                   }}
                 >
-                  <span className="truncate font-mono text-[8px] uppercase leading-tight tracking-[0.04em] text-[var(--muted)] sm:text-[10px]">
+                  <span className="inline-flex items-center gap-1 font-mono text-[9px] uppercase leading-tight tracking-[0.06em] text-[var(--muted)] sm:hidden">
+                    <Lock className="h-2.5 w-2.5 shrink-0" aria-hidden /><span>{ROMAN[label.tier]}</span>
+                  </span>
+                  <span className="hidden truncate font-mono text-[10px] uppercase leading-tight tracking-[0.05em] text-[var(--muted)] sm:inline">
                     {marker.label}
                   </span>
                 </button>
@@ -596,9 +603,9 @@ export function UniverseAtlas({
           {selected && selectedNode ? (
             <div
               data-active-node-badge={selectedNode.id}
-              className={`pointer-events-none absolute z-[1] max-w-[42%] truncate border border-[var(--accent)] bg-[var(--surface)] px-2 py-0.5 font-mono text-[10px] text-[var(--ink)] ${selected.x < VB_W / 2 ? "translate-x-0" : "-translate-x-full"} -translate-y-1/2`}
+              className={`pointer-events-none absolute z-30 max-w-[46%] truncate rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--surface)] px-2.5 py-1 font-mono text-[10px] font-medium text-[var(--ink)] shadow-[var(--sheet-shadow)] ${selected.x < VB_W / 2 ? "translate-x-0" : "-translate-x-full"} -translate-y-1/2`}
               style={{
-                left: `${(((selected.x < VB_W / 2 ? selected.x + 18 : selected.x - 18)) - live.x) / live.w * 100}%`,
+                left: `${(((selected.x < VB_W / 2 ? selected.x + 20 : selected.x - 20)) - live.x) / live.w * 100}%`,
                 top: `${((selected.y - live.y) / live.h) * 100}%`,
               }}
             >
