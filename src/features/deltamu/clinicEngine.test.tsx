@@ -350,10 +350,10 @@ describe("Malex 2.0 Step 5 — Algebraic Flaw Clinic Engine, Persistence, Isolat
 
     render(<ReviewQueueClient />);
     const reviewDepth = await screen.findByTestId("review-depth-suggestions");
-    expect(reviewDepth.textContent).toContain("1/12 Clinics");
+    expect(reviewDepth.textContent).toContain("1/12 Spot the Mistake");
     const reviewClinic = screen.getByTestId("review-clinic-suggestion");
     expect(reviewClinic.getAttribute("href")).toBe("/session/clinic/clinic-pemdas-left-to-right");
-    expect(reviewClinic.textContent).toContain("Revisit →");
+    expect(reviewClinic.textContent).toContain("Practice Again →");
     expect(document.querySelectorAll(".katex-error")).toHaveLength(0);
   });
 });

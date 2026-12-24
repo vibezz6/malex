@@ -375,7 +375,8 @@ describe("Sprint 9C — Transfer & Bridge Completion Persistence + Review Integr
     // /review shows natural Deepen Mastery suggestions with real counts
     render(<ReviewQueueClient />);
     const reviewDepth = await screen.findByTestId("review-depth-suggestions");
-    expect(reviewDepth.textContent).toContain("1/82 Transfers · 1/15 Bridges");
+    expect(reviewDepth.textContent).toContain("1/82 Extra Challenges");
+    expect(reviewDepth.textContent).toContain("1/15 Calculus Previews");
     expect(screen.getByTestId("review-transfer-suggestion").getAttribute("href")).not.toBe(
       "/session/place-value?mode=review&transfer=1",
     );

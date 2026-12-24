@@ -148,16 +148,17 @@ describe("Sprint 9A — Whisper-Clean Transfer & Bridge Mastery Visibility", () 
     render(<CharacterClient />);
 
     const strip = await screen.findByTestId("character-transfer-bridges");
-    expect(strip.textContent).toContain("Structural Transfer Hubs");
+    expect(strip.textContent).toContain("Extra Challenges");
     expect(strip.textContent).toContain("0 / 82");
-    expect(strip.textContent).toContain("Calculus I Bridges");
-    expect(strip.textContent).toContain("0 / 15");
+    // Early Unit 1 learners do not see Calculus Previews clutter
+    expect(screen.queryByTestId("character-calc-bridges")).toBeNull();
 
-    // Focused Tier IX detail surfaces Transfer & Bridge counts
+    // Focused Unit 9 detail stays clean (no 0/19 or 0/15 noise before progress)
     fireEvent.click(screen.getByTestId("character-spine-tier-9"));
     const detail = screen.getByTestId("character-spine-focus-detail");
-    expect(detail.textContent).toContain("19 Transfer");
-    expect(detail.textContent).toContain("15 Bridges");
+    expect(detail.textContent).toContain("Unit 9 · Calculus I");
+    expect(detail.textContent).not.toContain("0/19");
+    expect(detail.textContent).not.toContain("0/15");
     expect(document.querySelectorAll(".katex-error")).toHaveLength(0);
   });
 

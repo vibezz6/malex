@@ -45,10 +45,10 @@ export function retentionStatus(
 }
 
 function statusLabel(status: "REPAIR" | "DUE" | "AT RISK" | "HELD"): string {
-  if (status === "REPAIR") return "Needs repair";
-  if (status === "DUE") return "Due";
+  if (status === "REPAIR") return "Needs practice";
+  if (status === "DUE") return "Due now";
   if (status === "AT RISK") return "Fading";
-  return "Held";
+  return "Strong";
 }
 
 function dotFill(point: RetentionPoint, projectedR: number): string {
@@ -269,7 +269,7 @@ export function FireHorizon({
           data-testid="forecast-summary"
           className="tabular font-mono text-xs text-[var(--muted)]"
         >
-          <span className="font-semibold text-[var(--ink)]">{avgHeldPct}% held</span>
+          <span className="font-semibold text-[var(--ink)]">{avgHeldPct}% strength</span>
           {forecastDays > 0 ? <span> · at +{forecastDays}d</span> : null}
           {previewAfterFlight ? (
             <span className="ml-1.5 font-medium text-[var(--ok)]">
@@ -449,7 +449,7 @@ export function FireHorizon({
               key={point.id}
               type="button"
               aria-pressed={effectiveId === point.id}
-              aria-label={`${point.title}, ${pct}% held`}
+              aria-label={`${point.title}, ${pct}% memory strength`}
               onClick={() => onSelect(point.id)}
               onMouseEnter={() => setHovered(point.id)}
               onMouseLeave={() => setHovered(null)}
@@ -496,7 +496,9 @@ export function FireHorizon({
           </div>
         ) : (
           <p className="text-xs text-[var(--muted)]">
-            Illustrative curve · {masteredCount} of {totalNodes} topics mastered
+            {masteredCount === 0
+              ? "Finish your first lesson to see your memory strength over time."
+              : `${masteredCount} of ${totalNodes} topics mastered`}
           </p>
         )}
       </div>
