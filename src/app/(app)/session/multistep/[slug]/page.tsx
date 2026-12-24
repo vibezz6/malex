@@ -12,7 +12,7 @@ export async function generateMetadata({
   const { slug } = await params;
   const item = getMultistepCatalogBySlug(slug);
   return {
-    title: item ? `${item.title} · Multistep` : "Multistep Synthesis",
+    title: item ? `${item.title} · Multi-Step` : "Multi-Step Practice",
   };
 }
 

@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 
-export type MathKeypadMode = "arithmetic" | "algebra" | "full";
+export type MathKeypadMode = "arithmetic" | "tuple" | "algebra" | "full";
 
 interface MathKeypadProps {
   onInsert: (token: string, cursorOffset?: number) => void;
@@ -59,6 +59,11 @@ const ARITHMETIC_KEYS: readonly KeySpec[] = [
   { label: ".", token: ".", ariaLabel: "Insert decimal point" },
   { label: "(", token: "()", ariaLabel: "Insert parentheses", cursorOffset: 1 },
   { label: ")", token: ")", ariaLabel: "Insert closing parenthesis" },
+];
+
+const TUPLE_KEYS: readonly KeySpec[] = [
+  ...ARITHMETIC_KEYS,
+  { label: ",", token: ", ", ariaLabel: "Insert comma" },
 ];
 
 const BASE_KEYS: readonly KeySpec[] = [
@@ -135,9 +140,14 @@ export function MathKeypad({
   const [pinnedState, setPinnedState] = useState<boolean | null>(null);
   const controlled = pinnedProp !== undefined;
   const pinned = controlled ? pinnedProp : pinnedState;
-  const isArithmeticOnly = mode === "arithmetic";
-  const open = !isArithmeticOnly && (pinned ?? (mode === "full" || (tier ?? 0) >= 7));
-  const keys = isArithmeticOnly ? ARITHMETIC_KEYS : BASE_KEYS;
+  const isCompactMode = mode === "arithmetic" || mode === "tuple";
+  const open = !isCompactMode && (pinned ?? (mode === "full" || (tier ?? 0) >= 7));
+  const keys =
+    mode === "arithmetic"
+      ? ARITHMETIC_KEYS
+      : mode === "tuple"
+        ? TUPLE_KEYS
+        : BASE_KEYS;
 
   const toggle = () => {
     const next = !open;
@@ -150,7 +160,7 @@ export function MathKeypad({
       role="group"
       aria-label="Math symbols"
       className={
-        isArithmeticOnly
+        isCompactMode
           ? "flex max-w-full flex-wrap items-center justify-center gap-1.5"
           : "flex max-w-full flex-wrap items-center gap-1.5"
       }
@@ -176,10 +186,10 @@ export function MathKeypad({
           ))}
         </div>
       ) : null}
-      {isArithmeticOnly && showDigits ? (
+      {isCompactMode && showDigits ? (
         <div
           data-testid="math-keypad-arithmetic-row"
-          className="grid w-full grid-cols-7 gap-1"
+          className={mode === "tuple" ? "grid w-full grid-cols-8 gap-1" : "grid w-full grid-cols-7 gap-1"}
         >
           {keys.map((key) => (
             <button
@@ -228,7 +238,7 @@ export function MathKeypad({
           </button>
         </>
       )}
-      {!isArithmeticOnly ? (
+      {!isCompactMode ? (
         <button
           type="button"
           onMouseDown={preventFocusLoss}

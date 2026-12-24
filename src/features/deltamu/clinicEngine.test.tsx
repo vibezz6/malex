@@ -266,7 +266,7 @@ describe("Malex 2.0 Step 5 — Algebraic Flaw Clinic Engine, Persistence, Isolat
     // 1. Directory renders all 12 clinics
     render(<ClinicPlayer />);
     const dir = await screen.findByTestId("clinic-directory");
-    expect(dir.textContent).toContain("Algebraic Flaw Clinic");
+    expect(dir.textContent).toContain("Spot the Mistake");
     expect(dir.textContent).toContain("0 / 12 Cleared");
     expect(listClinicCatalog()).toHaveLength(12);
     cleanup();
@@ -295,7 +295,7 @@ describe("Malex 2.0 Step 5 — Algebraic Flaw Clinic Engine, Persistence, Isolat
     fireEvent.click(screen.getByTestId("clinic-line-1"));
     const breakdown = await screen.findByTestId("clinic-flaw-breakdown");
     expect(breakdown.textContent).toContain(expectedFirst.flawName);
-    expect(breakdown.textContent).toContain("Calculus I impact:");
+    expect(breakdown.textContent).not.toContain("Calculus I impact:");
     const otherLines = screen.getByTestId("clinic-other-lines-disclosure") as HTMLDetailsElement;
     expect(otherLines.open).toBe(false);
 
@@ -329,7 +329,7 @@ describe("Malex 2.0 Step 5 — Algebraic Flaw Clinic Engine, Persistence, Isolat
 
     fireEvent.click(screen.getByTestId("clinic-finish-btn"));
     const complete = await screen.findByTestId("clinic-complete");
-    expect(complete.textContent).toContain("Flaw Repaired");
+    expect(complete.textContent).toContain("Mistake Fixed");
     expect(complete.textContent).toContain("100%");
     expect(complete.textContent).toContain("1 / 12");
 

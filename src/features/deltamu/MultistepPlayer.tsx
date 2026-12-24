@@ -63,8 +63,6 @@ import type { FireCreditDetail, GeneratedProblem } from "./types";
 import { useDeltaMuState } from "./useDeltaMuState";
 import { useWorkbenchPrefs } from "./workbenchPrefs";
 
-const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"] as const;
-
 interface MultistepPlayerProps {
   /** Specific Multistep slug from /session/multistep/[slug]. Omit on /session/multistep to auto-pick next unlocked. */
   slug?: string;
@@ -423,12 +421,12 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
     return (
       <div className="min-h-dvh bg-[var(--bg)] px-4 py-10">
         <div className="mx-auto w-full min-w-0 max-w-xl rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-6 shadow-[var(--sheet-shadow)] sm:p-8">
-          <p className="os-kicker text-[var(--muted)]">Multistep Synthesis</p>
+          <p className="os-kicker text-[var(--muted)]">Multi-Step Practice</p>
           <h1 className="atelier-serif mt-2 text-2xl font-normal tracking-tight text-[var(--ink)] sm:text-3xl">
-            Unlocks starting in Unit IV
+            Unlocks as you master topics
           </h1>
           <p className="mt-2.5 text-sm leading-relaxed text-[var(--muted)]">
-            Multistep problems weave three mastered topics into a sequential Part (a) → Part (b) → Part (c) chain. Master your current frontier topics to unlock your first synthesis task.
+            Multi-step problems connect three mastered skills into one Part (a) → Part (b) → Part (c) problem. Finish your current lessons to unlock your first one.
           </p>
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <Link
@@ -442,7 +440,7 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
               href="/map?view=tree"
               className="inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
             >
-              Knowledge Map
+              Course Map
             </Link>
           </div>
         </div>
@@ -456,10 +454,10 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
       <div className="min-h-dvh bg-[var(--bg)] px-4 py-10">
         <div className="mx-auto w-full min-w-0 max-w-xl rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-6 shadow-[var(--sheet-shadow)]">
           <h1 className="atelier-serif text-xl font-normal text-[var(--ink)]">
-            Multistep task not found
+            Multi-step problem not found
           </h1>
           <p className="mt-2 text-sm text-[var(--muted)]">
-            That synthesis slug does not match an available Multistep problem.
+            That link does not match an available Multi-Step problem.
           </p>
           <Link
             href="/today"
@@ -483,7 +481,7 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
         >
           <div className="inline-flex items-center gap-2 rounded-full border border-[var(--hairline)] bg-[var(--surface-2)] px-3 py-1 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">
             <Lock className="h-3.5 w-3.5" aria-hidden />
-            <span>Unit {ROMAN[catalogItem.tier]} Multistep · Locked</span>
+            <span>Unit {catalogItem.tier} · Multi-Step · Locked</span>
           </div>
           <h1 className="atelier-serif mt-3 text-2xl font-normal tracking-tight text-[var(--ink)] sm:text-3xl">
             {catalogItem.title}
@@ -532,12 +530,12 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
     return (
       <AtelierCompletionSheet
         testId="multistep-complete"
-        badge={`Multistep Synthesis Complete · Unit ${ROMAN[task.tier]}`}
+        badge={`Multi-Step Complete · Unit ${task.tier}`}
         title={task.title}
         subtitle={
           completion.assisted
-            ? "You worked through all three sequential parts. Try another fresh variation unassisted whenever you want full FIRe credit across every linked skill."
-            : "You connected all three sequential parts cleanly — memory stability and FIRe credit have been refreshed across every synthesized topic."
+            ? "You worked through all three parts. Try a fresh variation on your own anytime to lock it in."
+            : "You solved all three parts cleanly — every connected skill has been refreshed."
         }
         metrics={[
           { label: "XP Earned", value: `+${completion.xpEarned}`, accent: true },
@@ -566,7 +564,7 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
               data-testid="multistep-browse-map-link"
               className="inline-flex min-h-11 items-center px-3 py-2 text-sm font-medium text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
             >
-              Browse Multisteps
+              More Multi-Step Problems
             </Link>
           </>
         }
@@ -633,7 +631,7 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
       ? "Continue to Part (b)"
       : partIndex === 1
         ? "Continue to Part (c)"
-        : "Finish Synthesis";
+        : "Finish";
 
   return (
     <WorkbenchLayout
@@ -716,7 +714,7 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
         <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
           <div className="min-w-0">
             <p className="os-kicker text-[var(--muted)]">
-              Multistep Synthesis · Unit {ROMAN[task.tier]}
+              Multi-Step Practice · Unit {task.tier}
             </p>
             <h1 className="atelier-serif mt-0.5 text-lg font-normal tracking-tight text-[var(--ink)] sm:mt-1 sm:text-2xl">
               {task.title}
@@ -850,7 +848,7 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
                 </button>
               ) : (
                 <p className="mt-2.5 text-xs leading-relaxed text-[var(--muted)]">
-                  Guided parts stay below full FIRe credit — try a fresh variation unassisted to lock in the full chain.
+                  Guided steps help you see the path — try a fresh variation on your own to lock it in.
                 </p>
               )}
             </div>
@@ -976,7 +974,7 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
 
                 {feedback.correct && feedback.assisted ? (
                   <p className="mt-3 text-sm leading-relaxed text-[var(--ink)]">
-                    Solved with guided steps — try a fresh variation unassisted to earn full synthesis credit.
+                    Solved with guided steps — try a fresh variation on your own to lock it in.
                   </p>
                 ) : null}
 

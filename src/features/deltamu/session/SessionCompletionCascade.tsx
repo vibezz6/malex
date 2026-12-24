@@ -8,7 +8,6 @@ import { computeOperativeProfile } from "../operative";
 import {
   getTierSentinelProgress,
   SENTINEL_BOSS_SEGMENTS,
-  SENTINEL_CREST_XP,
   SENTINEL_PASS_THRESHOLD,
   type ResolvedTierSentinel,
 } from "../sentinels";
@@ -48,9 +47,9 @@ export function SlipsCompletionView({
 
   return (
     <AtelierCompletionSheet
-      badge="Slip Repair Complete"
-      title="Slip repair complete"
-      subtitle={remaining === 0 ? "No recurring slips left." : `${remaining} still open.`}
+      badge="Mistake Practice Complete"
+      title="Mistake practice complete"
+      subtitle={remaining === 0 ? "All caught up on recent mistakes." : `${remaining} still open.`}
       metrics={[
         { label: "XP Earned", value: `+${sessionXp}`, accent: true },
         { label: "Accuracy", value: `${acc}%` },
@@ -70,14 +69,14 @@ export function SlipsCompletionView({
               href="/session/slips"
               className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
             >
-              <span>Repair slips</span>
+              <span>Practice remaining mistakes</span>
             </Link>
           ) : null}
           <Link
             href="/map"
             className="inline-flex min-h-11 items-center px-3 py-2 text-sm font-medium text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
           >
-            <span>Knowledge Map</span>
+            <span>Course Map</span>
           </Link>
         </>
       }
@@ -159,7 +158,7 @@ export function SessionCompletionView({
   const transferOptionCompleted =
     transferOption !== null && isTransferCompleted(state, transferOption.nodeId);
   const bridgeOption =
-    !isQuiz && !isInterleaved && !bridgeSlug && node
+    !isQuiz && !isInterleaved && !bridgeSlug && node && node.tier >= 7
       ? (() => {
           const bridges = getCalculusBridgesForNode(node.id);
           return bridges.find((b) => !isBridgeCompleted(state, b.slug)) ?? bridges[0] ?? null;
@@ -172,18 +171,18 @@ export function SessionCompletionView({
     !isQuiz && sentinelReadyFork
       ? {
           href: sentinelReadyFork.href,
-          label: `Take Unit ${sentinelReadyFork.sentinel.roman} Mastery Exam (+${SENTINEL_CREST_XP} XP)`,
+          label: `Take Unit ${sentinelReadyFork.sentinel.tier} Mastery Check`,
         }
       : !isQuiz && nextSkill
         ? openSlipCount > 0
           ? {
               href: "/session/slips",
-              label: `Clear ${openSlipCount} Open ${openSlipCount === 1 ? "Slip" : "Slips"} (+15 XP)`,
+              label: `Practice ${openSlipCount} Recent ${openSlipCount === 1 ? "Mistake" : "Mistakes"}`,
             }
           : allDueReviews.length >= 2
             ? {
                 href: "/session/review",
-                label: `3-Min FIRe Sweep (${Math.min(5, allDueReviews.length)} due)`,
+                label: `Quick Review (${Math.min(5, allDueReviews.length)} due)`,
               }
             : null
         : null;
@@ -191,19 +190,19 @@ export function SessionCompletionView({
 
   const completionBadge = isBoss
     ? bossDefeated
-      ? `Unit ${activeSentinel?.roman ?? quizTier} Mastery Exam Passed`
-      : `Unit ${activeSentinel?.roman ?? quizTier} Mastery Exam · Review Needed`
+      ? `Unit ${activeSentinel?.tier ?? quizTier} Mastery Check Passed`
+      : `Unit ${activeSentinel?.tier ?? quizTier} Mastery Check · Review Needed`
     : isQuiz
-      ? "Cumulative Quiz Complete"
+      ? "Mixed Quiz Complete"
       : isInterleaved
-        ? "Interleaved Review Complete"
+        ? "Smart Review Complete"
         : bridgeSlug
-          ? "Calculus 1 Bridge Complete"
+          ? "Calculus Preview Complete"
           : isTransfer
-            ? "Structural Transfer Complete"
+            ? "Extra Challenge Complete"
             : isReview
-              ? "Spaced Review Complete"
-              : "Concept Mastered";
+              ? "Smart Review Complete"
+              : "Topic Mastered";
 
   const completionTitle = isBoss
     ? bossDefeated
@@ -220,13 +219,13 @@ export function SessionCompletionView({
       ? `You solved ${sessionCorrect}/${SENTINEL_BOSS_SEGMENTS} synthesis problems unassisted across all 3 exam sections.${bossCrestAwardedXp > 0 ? ` +${bossCrestAwardedXp} XP Unit Mastery recorded.` : " Unit Mastery already recorded."}`
       : `You solved ${sessionCorrect}/${SENTINEL_BOSS_SEGMENTS} problems (need ${SENTINEL_PASS_THRESHOLD}/${SENTINEL_BOSS_SEGMENTS} to pass). Review the missed topics below and retake when ready.`
     : isQuiz
-      ? "Your FSRS retention intervals have been updated across the tested topics."
+      ? "Your review schedule has been updated across the tested topics."
       : isInterleaved
-        ? "Stability and due dates were updated for each topic in this sitting."
+        ? "Your review schedule was updated for each topic in this sitting."
         : bridgeSlug
-          ? "You connected foundational structure directly into Calculus 1 — saved to your mastery record."
+          ? "You connected this topic directly into Calculus — saved to your progress."
           : isTransfer
-            ? "You solved inverted and structural variations of this concept — saved to your mastery record."
+            ? "You solved deeper variations of this topic — saved to your progress."
             : isReview
               ? stillMastered
                 ? "Memory stability extended — this concept won't interrupt you until it starts to fade."
@@ -322,7 +321,7 @@ export function SessionCompletionView({
             href="/map"
             className="inline-flex min-h-11 items-center px-3 py-2 text-sm font-medium text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
           >
-            <span>Knowledge Map</span>
+            <span>Course Map</span>
           </Link>
         </>
       }
@@ -331,19 +330,19 @@ export function SessionCompletionView({
         {depthClearedKind && depthSummary ? (
           <div
             data-testid="completion-depth-cleared"
-            aria-label={depthClearedKind === "bridge" ? "Bridge Cleared" : "Transfer Cleared"}
+            aria-label={depthClearedKind === "bridge" ? "Calculus Preview Cleared" : "Extra Challenge Cleared"}
             className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-lg)] border border-[color-mix(in_srgb,var(--ok)_35%,var(--hairline))] bg-[color-mix(in_srgb,var(--ok)_7%,var(--surface))] px-4 py-3"
           >
             <div className="flex min-w-0 items-center gap-3">
               <CheckCircle2 className="h-5 w-5 shrink-0 text-[var(--ok)]" aria-hidden />
               <div className="min-w-0">
                 <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--ok)]">
-                  {depthClearedKind === "bridge" ? "Bridge Cleared" : "Transfer Cleared"}
+                  {depthClearedKind === "bridge" ? "Calculus Preview Cleared" : "Extra Challenge Cleared"}
                 </p>
                 <p className="tabular mt-0.5 text-xs text-[var(--muted)]">
                   {depthClearedKind === "bridge"
-                    ? `${depthSummary.completedBridges} / ${depthSummary.totalBridges} Calculus 1 Bridges cleared · Best ${depthCompletionRecord?.bestAccuracyPct ?? acc}% accuracy`
-                    : `${depthSummary.completedTransferHubs} / ${depthSummary.totalTransferHubs} Structural Transfer Hubs cleared · Best ${depthCompletionRecord?.bestAccuracyPct ?? acc}% accuracy`}
+                    ? `${depthSummary.completedBridges} / ${depthSummary.totalBridges} Calculus Previews cleared · Best ${depthCompletionRecord?.bestAccuracyPct ?? acc}% accuracy`
+                    : `${depthSummary.completedTransferHubs} / ${depthSummary.totalTransferHubs} Extra Challenges cleared · Best ${depthCompletionRecord?.bestAccuracyPct ?? acc}% accuracy`}
                 </p>
               </div>
             </div>
@@ -351,7 +350,7 @@ export function SessionCompletionView({
               href="/character"
               className="shrink-0 font-mono text-[11px] font-medium text-[var(--accent-text)] underline-offset-4 hover:underline"
             >
-              View Depth →
+              View Progress →
             </Link>
           </div>
         ) : null}
@@ -368,7 +367,7 @@ export function SessionCompletionView({
               />
               <div className="min-w-0">
                 <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--ink)]">
-                  {bossDefeated ? `Unit ${activeSentinel?.roman} Exam Passed` : `Unit ${activeSentinel?.roman} Exam · ${sessionCorrect}/${SENTINEL_PASS_THRESHOLD} needed`}
+                  {bossDefeated ? `Unit ${activeSentinel?.tier} Check Passed` : `Unit ${activeSentinel?.tier} Check · ${sessionCorrect}/${SENTINEL_PASS_THRESHOLD} needed`}
                 </p>
                 <p className="mt-0.5 text-xs text-[var(--muted)]">
                   Current stage · {operativeProfile.rankTitle}
@@ -391,7 +390,7 @@ export function SessionCompletionView({
             className="mt-5 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface-2)]/70 p-4"
           >
             <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
-              Deepen Mastery · Optional Challenge
+              Keep Going · Optional Practice
             </p>
             <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
               {transferOption ? (
@@ -401,7 +400,7 @@ export function SessionCompletionView({
                   className="inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--accent)_35%,var(--hairline))] bg-[var(--surface)] px-3.5 py-2 text-xs font-medium text-[var(--accent-text)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]"
                 >
                   <span>
-                    {transferOptionCompleted ? "✓ " : ""}Structural Transfer Drill →
+                    {transferOptionCompleted ? "✓ " : ""}Extra Challenge →
                   </span>
                 </Link>
               ) : null}
@@ -412,7 +411,7 @@ export function SessionCompletionView({
                   className="inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--ochre)_35%,var(--hairline))] bg-[var(--surface)] px-3.5 py-2 text-xs font-medium text-[var(--ochre)] transition-colors hover:border-[var(--ochre)]"
                 >
                   <span>
-                    {bridgeOptionCompleted ? "✓ " : ""}Calculus 1 Bridge: {bridgeOption.title} →
+                    {bridgeOptionCompleted ? "✓ " : ""}Calculus Preview: {bridgeOption.title} →
                   </span>
                 </Link>
               ) : null}

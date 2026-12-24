@@ -206,9 +206,9 @@ describe("MultistepPlayer (Part a -> b -> c) & /today Multistep Scheduling", () 
 
     // Completion screen with FIRe Cascade + persisted completion
     const completeView = await screen.findByTestId("multistep-complete");
-    expect(completeView.textContent).toContain("Multistep Synthesis Complete");
+    expect(completeView.textContent).toContain("Multi-Step Complete");
     expect(completeView.textContent).toContain("100%");
-    expect(completeView.textContent).toContain("FIRe Chain-Reaction Cascade");
+    expect(completeView.textContent).toMatch(/Also refreshed \d+ earlier skills?/i);
     expect(document.querySelectorAll(".katex-error")).toHaveLength(0);
     expect(document.body.textContent ?? "").not.toContain("$");
 

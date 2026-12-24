@@ -189,7 +189,7 @@ describe("Wave 8 Transfer & Foundations → Calculus 1 Bridge Registry", () => {
 
     const fallbackTag = await screen.findByTestId("session-transfer-tag");
     expect(fallbackTag.getAttribute("data-transfer-source")).toBe("fallback");
-    expect(fallbackTag.textContent).toContain("Structural Transfer");
+    expect(fallbackTag.textContent).toContain("Extra Challenge");
     expect(fallbackTag.textContent).not.toMatch(/\b(GED|SAT|ACT|AP\s+Calc)\b/i);
     expect(document.querySelectorAll(".katex-error")).toHaveLength(0);
 
@@ -214,7 +214,7 @@ describe("Wave 8 Transfer & Foundations → Calculus 1 Bridge Registry", () => {
     render(<SessionPlayer mode="review" nodeId="order-of-ops" transfer />);
     const liveTag = await screen.findByTestId("session-transfer-tag");
     expect(liveTag.getAttribute("data-transfer-source")).toBe("transfer");
-    expect(liveTag.textContent).toContain("Structural Transfer");
+    expect(liveTag.textContent).toContain("Extra Challenge");
     expect(document.body.textContent).toContain("5 + 2k = 17");
     expect(document.querySelectorAll(".katex-error")).toHaveLength(0);
   });

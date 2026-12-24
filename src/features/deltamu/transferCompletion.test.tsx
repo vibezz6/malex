@@ -275,8 +275,8 @@ describe("Sprint 9C — Transfer & Bridge Completion Persistence + Review Integr
     }
 
     const transferCleared = await screen.findByTestId("completion-depth-cleared");
-    expect(transferCleared.textContent).toContain("Transfer Cleared");
-    expect(transferCleared.textContent).toContain("1 / 82 Structural Transfer Hubs cleared");
+    expect(transferCleared.textContent).toContain("Extra Challenge Cleared");
+    expect(transferCleared.textContent).toContain("1 / 82 Extra Challenges cleared");
     expect(transferCleared.textContent).toContain("Best 100% accuracy");
     expect(document.querySelectorAll(".katex-error")).toHaveLength(0);
 
@@ -312,8 +312,8 @@ describe("Sprint 9C — Transfer & Bridge Completion Persistence + Review Integr
     }
 
     const bridgeCleared = await screen.findByTestId("completion-depth-cleared");
-    expect(bridgeCleared.textContent).toContain("Bridge Cleared");
-    expect(bridgeCleared.textContent).toContain("1 / 15 Calculus 1 Bridges cleared");
+    expect(bridgeCleared.textContent).toContain("Calculus Preview Cleared");
+    expect(bridgeCleared.textContent).toContain("1 / 15 Calculus Previews cleared");
     expect(bridgeCleared.textContent).toContain("Best 75% accuracy");
     expect(document.querySelectorAll(".katex-error")).toHaveLength(0);
 

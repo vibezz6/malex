@@ -115,7 +115,7 @@ describe("MathInputBox & Step 2B Solving Loop", () => {
 
     // No compiler jargon ("Format: evaluated number"); KP gate starts at Point 1 · 0/2
     expect(screen.queryByText(/Format:/i)).toBeNull();
-    expect(screen.getByTestId("session-kp-gate-status").textContent).toBe("Point 1 · 0/2");
+    expect(screen.getByTestId("session-kp-gate-status").textContent).toBe("Step 1 of 3 · 0/2");
 
     // Submit a deliberate wrong answer
     const input = screen.getByLabelText("Answer input") as HTMLInputElement;
@@ -125,7 +125,7 @@ describe("MathInputBox & Step 2B Solving Loop", () => {
     // Topic-accurate diagnosis (never generic algebra fallback)
     const bodyText = document.body.textContent ?? "";
     expect(bodyText).not.toContain("undoes the last move");
-    expect(screen.getByTestId("session-kp-gate-status").textContent).toBe("Point 1 · Recovery 0/2");
+    expect(screen.getByTestId("session-kp-gate-status").textContent).toBe("Step 1 of 3 · Retry 0/2");
 
     // Exactly ONE primary pink CTA ("Try a Fresh Variation"), with subtle secondary "Next Problem"
     const primaryCtas = document.querySelectorAll('[data-primary-cta="true"]');

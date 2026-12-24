@@ -28,6 +28,7 @@ import { formatAnswerGuidance } from "./answerFormat";
 import { applyInputFieldEdit, deleteBeforeCursor, insertIntoField } from "./fieldEdit";
 import { formatChoiceToMath } from "./MathFormat";
 import { MathKeypad } from "./MathKeypad";
+import { keypadModeForProblem } from "./session/SessionChrome";
 import { MathWorkbench, ScratchpadToggle, WorkbenchLayout } from "./MathWorkbench";
 import type { DiagnosticResult } from "./types";
 import { isTextEntryTarget, type SessionKeyTarget } from "./sessionKeys";
@@ -37,7 +38,6 @@ import {
   buildCalibrationPulse,
   LANDING_WARMUP_FLAG,
   WARMUP_HOOK_EVENT_ID,
-  WARMUP_HOOK_XP,
   type CalibrationPulse,
 } from "./fogOfWar";
 import { playCorrectChime, playMasteryArpeggio, playMissSoft } from "./soundEngine";
@@ -305,7 +305,7 @@ export function DiagnosticClient() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-xs font-medium text-[var(--accent-text)]">
                 <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                <span>Frontier Unlocked</span>
+                <span>Placement Complete</span>
               </span>
               <span className="tabular font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--muted)]">
                 {summary.answeredCount} of {summary.maxQuestions} checked
@@ -313,13 +313,13 @@ export function DiagnosticClient() {
             </div>
 
             <h1 className="atelier-serif prep-display mt-4">
-              Your Knowledge Frontier is Ready
+              Your Starting Point Is Ready
             </h1>
 
             <p className="mt-2.5 text-sm leading-relaxed text-[var(--muted)]">
               {summary.creditedCount > 0
-                ? `You're credited with ${summary.creditedCount} mastered ${summary.creditedCount === 1 ? "foundation" : "foundations"} so you can skip the review and begin right at your growing edge.`
-                : "We've breached your starting frontier at Tier 1 — every new skill illuminates the constellation ahead."}
+                ? `You're credited with ${summary.creditedCount} mastered ${summary.creditedCount === 1 ? "topic" : "topics"}, so you can skip what you already know and start right where it counts.`
+                : "You're set to begin cleanly in Unit 1 — every topic you finish opens the next step forward."}
             </p>
 
             {/* Fog-of-War Constellation Breach Reveal */}
@@ -330,7 +330,7 @@ export function DiagnosticClient() {
               <div className="min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-4">
                 <div className="flex items-center gap-2 text-xs text-[var(--muted)]">
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--ok)]" aria-hidden />
-                  <span className="min-w-0">Mastered Foundations</span>
+                  <span className="min-w-0">Topics Credited</span>
                 </div>
                 <p className="tabular mt-1.5 font-mono text-2xl font-semibold text-[var(--ink)]">
                   {summary.creditedCount > 0
@@ -347,10 +347,10 @@ export function DiagnosticClient() {
               <div className="min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-4">
                 <div className="flex items-center gap-2 text-xs text-[var(--muted)]">
                   <Sparkles className="h-4 w-4 shrink-0 text-[var(--accent)]" aria-hidden />
-                  <span className="min-w-0">Starting Frontier Tier</span>
+                  <span className="min-w-0">Starting Unit</span>
                 </div>
                 <p className="mt-1.5 text-base font-semibold text-[var(--ink)]">
-                  Tier {startingTier}
+                  Unit {startingTier}
                   {startingTierRow ? ` · ${startingTierRow.label}` : ""}
                 </p>
                 <p className="mt-0.5 text-xs text-[var(--muted)]">
@@ -364,7 +364,7 @@ export function DiagnosticClient() {
             {firstLesson ? (
               <div className="mt-5 rounded-[var(--radius)] border border-[var(--accent)]/35 bg-[var(--accent-soft)]/55 p-4 sm:p-5">
                 <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--accent-text)]">
-                  Next Lesson · Tier {firstLesson.tier}
+                  Up Next · Unit {firstLesson.tier}
                 </p>
                 <p className="mt-1 text-lg font-semibold text-[var(--ink)]">
                   {firstLesson.title}
@@ -391,7 +391,7 @@ export function DiagnosticClient() {
             {reachedTiers.length > 0 ? (
               <div className="mt-5 min-w-0">
                 <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--muted)]">
-                  Credited Foundations
+                  Credited Units
                 </p>
                 <ol className="mt-2 grid gap-2 sm:grid-cols-2">
                   {reachedTiers.map((row) => (
@@ -401,7 +401,7 @@ export function DiagnosticClient() {
                     >
                       <div className="flex items-center justify-between gap-2 text-xs">
                         <span className="min-w-0 truncate text-[var(--ink)]">
-                          Tier {row.tier} · {row.label}
+                          Unit {row.tier} · {row.label}
                         </span>
                         <span className="tabular shrink-0 font-mono text-[var(--ok)]">
                           {row.creditedCount} / {row.totalCount}
@@ -423,8 +423,8 @@ export function DiagnosticClient() {
 
             {higherUnreachedCount > 0 ? (
               <p className="mt-5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3.5 py-2.5 text-xs text-[var(--muted)]">
-                {higherUnreachedCount} higher {higherUnreachedCount === 1 ? "tier" : "tiers"}{" "}
-                waiting ahead — unlock as you go.
+                {higherUnreachedCount} more {higherUnreachedCount === 1 ? "unit" : "units"}{" "}
+                ahead — unlock as you go.
               </p>
             ) : null}
 
@@ -519,7 +519,7 @@ export function DiagnosticClient() {
             {warmupBanked ? (
               <span className="hidden items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--ok)_14%,var(--surface))] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[var(--ok)] sm:inline-flex">
                 <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden />
-                <span>Move 01 · +{WARMUP_HOOK_XP} XP</span>
+                <span>Warm-up complete</span>
               </span>
             ) : (
               <span className="hidden text-xs text-[var(--muted)] sm:inline">Skip anytime</span>
@@ -560,8 +560,8 @@ export function DiagnosticClient() {
             ) : null}
 
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--muted)]">
-                Tier {currentNode.tier} · {DOMAIN_LABELS[currentNode.domain]} ·{" "}
+              <span className="text-xs font-medium text-[var(--muted)]">
+                Unit {currentNode.tier} · {DOMAIN_LABELS[currentNode.domain]} ·{" "}
                 {currentNode.shortTitle}
               </span>
               <div className="flex rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-0.5 text-xs">
@@ -627,6 +627,7 @@ export function DiagnosticClient() {
                   onInsert={insertToken}
                   onBackspace={backspaceToken}
                   tier={currentNode?.tier}
+                  mode={keypadModeForProblem(currentNode?.tier, problem)}
                   pinned={functionsPinned}
                   onPinnedChange={setFunctionsPinned}
                 />

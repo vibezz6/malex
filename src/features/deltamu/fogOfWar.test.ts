@@ -27,22 +27,22 @@ describe("P1.6 Fog-of-War & Warm-up Hook engine", () => {
   it("builds distinct calm calibration pulses for fast, slow, skipped, and missed answers", () => {
     expect(buildCalibrationPulse(3, 4, "correct-fast")).toMatchObject({
       tone: "ok",
-      label: "Tier 4 ↑",
+      label: "Unit 4 ↑",
     });
     expect(buildCalibrationPulse(10, 10, "correct-fast")).toMatchObject({
       tone: "ok",
-      label: "Tier 10 ✓",
+      label: "Unit 10 ✓",
     });
     expect(buildCalibrationPulse(3, 3, "correct-slow")).toMatchObject({
       tone: "accent",
     });
     expect(buildCalibrationPulse(3, 2, "skipped")).toMatchObject({
       tone: "neutral",
-      label: "Frontier signal",
+      label: "Good to know",
     });
     expect(buildCalibrationPulse(2, 1, "incorrect")).toMatchObject({
       tone: "neutral",
-      label: "Frontier edge",
+      label: "Found your level",
     });
   });
 
