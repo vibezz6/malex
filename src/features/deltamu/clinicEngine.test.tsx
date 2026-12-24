@@ -285,11 +285,15 @@ describe("Malex 2.0 Step 5 — Algebraic Flaw Clinic Engine, Persistence, Isolat
     fireEvent.click(screen.getByTestId("clinic-line-2"));
     expect(screen.getByTestId("clinic-spot-note").textContent).toContain("Line 2 is mathematically valid");
 
-    // Click flawed Line 1 -> unlocks Stage 2 + Flaw Breakdown
+    expect(screen.getByLabelText("Open Co-Pilot")).toBeTruthy();
+
+    // Click flawed Line 1 -> unlocks Stage 2 + Flaw Breakdown + collapses valid lines for fold compactness
     fireEvent.click(screen.getByTestId("clinic-line-1"));
     const breakdown = await screen.findByTestId("clinic-flaw-breakdown");
     expect(breakdown.textContent).toContain(expectedFirst.flawName);
     expect(breakdown.textContent).toContain("Calculus I impact:");
+    const otherLines = screen.getByTestId("clinic-other-lines-disclosure") as HTMLDetailsElement;
+    expect(otherLines.open).toBe(false);
 
     // Submit wrong repair -> Mentor diagnosis + single primary CTA Try a Fresh Variation
     fireEvent.change(screen.getByLabelText("Repair answer input"), { target: { value: "999" } });

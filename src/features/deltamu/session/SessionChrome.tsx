@@ -16,28 +16,35 @@ export function shouldShowAnswerPreview(value: string): boolean {
   return MATH_SYNTAX_PATTERN.test(value);
 }
 
+const NUMERIC_FORMAT_CONSTRAINTS = new Set([
+  "simplified-fraction",
+  "decimal",
+  "place-sum",
+  "evaluated-integer",
+  "evaluated-decimal",
+]);
+
+/**
+ * Context-aware keypad selector driven by the expected answer shape & format constraint
+ * rather than blindly dumping 16 algebra/trig symbols onto simple numeric answers at Tier 3+.
+ */
 export function keypadModeForProblem(
   tier: number | undefined,
   problem: GeneratedProblem,
 ): MathKeypadMode {
-  const answer = problem.answer ?? "";
+  void tier;
+  const answer = (problem.answer ?? "").trim();
   const needsAdvanced =
-    (tier ?? 0) >= 7 ||
-    /sin|cos|tan|ln|log|∞|±|\bi\b/i.test(answer) ||
+    /sin|cos|tan|ln|log|∞|±|\bi\b|e\^|[|,]/i.test(answer) ||
     problem.formatConstraint === "standard-complex" ||
     problem.formatConstraint === "exact-trig" ||
     problem.formatConstraint === "exact-radian";
   if (needsAdvanced) return "full";
 
   const needsAlgebra =
-    (tier ?? 0) >= 3 ||
-    /[a-zA-Z^√π<>≥≤=]/.test(answer) ||
+    /[a-zA-Z^√π<>≥≤=:]/.test(answer) ||
     (problem.formatConstraint !== undefined &&
-      problem.formatConstraint !== "simplified-fraction" &&
-      problem.formatConstraint !== "decimal" &&
-      problem.formatConstraint !== "place-sum" &&
-      problem.formatConstraint !== "evaluated-integer" &&
-      problem.formatConstraint !== "evaluated-decimal");
+      !NUMERIC_FORMAT_CONSTRAINTS.has(problem.formatConstraint));
   if (needsAlgebra) return "algebra";
 
   return "arithmetic";
@@ -179,7 +186,7 @@ export function StudioHud({
       <Link
         href={exitHref}
         aria-label={exitAria}
-        className="inline-flex min-h-10 shrink-0 items-center rounded-[var(--radius)] px-2 text-sm font-medium text-[var(--muted)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)]"
+        className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[var(--radius)] px-2 text-sm font-medium text-[var(--muted)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)] sm:min-h-10 sm:min-w-0 sm:justify-start"
       >
         <span className="sm:hidden" aria-hidden>
           ←
@@ -237,8 +244,8 @@ export function StudioHud({
               onClick={() => setMenuOpen((open) => !open)}
               className={
                 menuOpen
-                  ? "inline-flex min-h-10 min-w-10 items-center justify-center gap-1 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--accent)_40%,var(--hairline))] bg-[var(--accent-soft)] px-2.5 text-xs font-medium text-[var(--accent-text)]"
-                  : "inline-flex min-h-10 min-w-10 items-center justify-center gap-1 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--ink)]"
+                  ? "inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--accent)_40%,var(--hairline))] bg-[var(--accent-soft)] px-3 text-xs font-medium text-[var(--accent-text)]"
+                  : "inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--ink)]"
               }
             >
               <MoreHorizontal className="h-4 w-4" aria-hidden />

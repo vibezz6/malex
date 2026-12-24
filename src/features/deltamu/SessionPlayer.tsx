@@ -1435,7 +1435,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
       }
     >
       {/* Centered Zero-Fog Problem Card */}
-      <section className="malex-card-enter mx-auto w-full min-w-0 max-w-[660px] rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-6 shadow-[var(--sheet-shadow)] sm:p-8">
+      <section className="malex-card-enter mx-auto w-full min-w-0 max-w-[660px] rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-4 shadow-[var(--sheet-shadow)] sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <h1 className="min-w-0 text-sm font-medium text-[var(--muted)]">
@@ -1478,8 +1478,8 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
                 onClick={() => setAnswerMode("type")}
                 className={
                   answerMode === "type"
-                    ? "inline-flex min-h-9 items-center rounded-[calc(var(--radius)-2px)] bg-[var(--surface)] px-3 font-medium text-[var(--ink)] shadow-2xs"
-                    : "inline-flex min-h-9 items-center rounded-[calc(var(--radius)-2px)] px-3 text-[var(--muted)] hover:text-[var(--ink)]"
+                    ? "inline-flex min-h-11 items-center rounded-[calc(var(--radius)-2px)] bg-[var(--surface)] px-3 font-medium text-[var(--ink)] shadow-2xs sm:min-h-9"
+                    : "inline-flex min-h-11 items-center rounded-[calc(var(--radius)-2px)] px-3 text-[var(--muted)] hover:text-[var(--ink)] sm:min-h-9"
                 }
               >
                 Type
@@ -1489,8 +1489,8 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
                 onClick={() => setAnswerMode("choice")}
                 className={
                   answerMode === "choice"
-                    ? "inline-flex min-h-9 items-center rounded-[calc(var(--radius)-2px)] bg-[var(--surface)] px-3 font-medium text-[var(--ink)] shadow-2xs"
-                    : "inline-flex min-h-9 items-center rounded-[calc(var(--radius)-2px)] px-3 text-[var(--muted)] hover:text-[var(--ink)]"
+                    ? "inline-flex min-h-11 items-center rounded-[calc(var(--radius)-2px)] bg-[var(--surface)] px-3 font-medium text-[var(--ink)] shadow-2xs sm:min-h-9"
+                    : "inline-flex min-h-11 items-center rounded-[calc(var(--radius)-2px)] px-3 text-[var(--muted)] hover:text-[var(--ink)] sm:min-h-9"
                 }
               >
                 Choices
@@ -1585,7 +1585,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
           </div>
         ) : null}
 
-        <div className="mt-7 mb-7 min-w-0 max-w-full overflow-x-auto text-center text-2xl font-medium leading-snug tracking-tight text-[var(--ink)] sm:mt-9 sm:mb-8 sm:text-3xl">
+        <div className="mt-5 mb-5 min-w-0 max-w-full overflow-x-auto text-center text-2xl font-medium leading-snug tracking-tight text-[var(--ink)] sm:mt-9 sm:mb-8 sm:text-3xl">
           <MathText text={problem.prompt} />
         </div>
 
@@ -1673,13 +1673,13 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
                 showDigits={useThumbPad}
               />
 
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-                <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+              <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:pt-2">
+                <div className="flex min-w-0 flex-wrap items-center justify-center gap-x-3 gap-y-1 sm:justify-start">
                   {!isQuiz ? (
                     <button
                       type="button"
                       onClick={() => setShowHint((h) => !h)}
-                      className="inline-flex min-h-10 items-center gap-1.5 px-1 text-xs font-medium text-[var(--muted)] transition-colors hover:text-[var(--accent-text)]"
+                      className="inline-flex min-h-11 items-center gap-1.5 px-1.5 text-xs font-medium text-[var(--muted)] transition-colors hover:text-[var(--accent-text)] sm:min-h-10 sm:px-1"
                     >
                       <Lightbulb className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden />
                       <span>{showHint ? "Hide hint" : "Hint"}</span>
@@ -1689,7 +1689,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
                     <button
                       type="button"
                       onClick={() => setGuideCursor((n) => (n > 0 ? n : 1))}
-                      className="inline-flex min-h-10 items-center gap-1.5 px-1 text-xs font-medium text-[var(--muted)] transition-colors hover:text-[var(--accent-text)]"
+                      className="inline-flex min-h-11 items-center gap-1.5 px-1.5 text-xs font-medium text-[var(--muted)] transition-colors hover:text-[var(--accent-text)] sm:min-h-10 sm:px-1"
                     >
                       <span>Walk me through</span>
                     </button>
@@ -1699,7 +1699,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
                     data-testid="session-inputmode-toggle"
                     aria-pressed={useThumbPad}
                     onClick={() => setUseThumbPad((prev) => !prev)}
-                    className={`inline-flex min-h-10 items-center gap-1 px-1 font-mono text-[11px] text-[var(--muted)] transition-colors hover:text-[var(--ink)] ${useThumbPad ? "" : "sm:hidden"}`}
+                    className={`inline-flex min-h-11 items-center gap-1 px-1.5 font-mono text-[11px] text-[var(--muted)] transition-colors hover:text-[var(--ink)] sm:min-h-10 sm:px-1 ${useThumbPad ? "" : "sm:hidden"}`}
                   >
                     <span>{useThumbPad ? "Thumb Pad" : "OS Keys"}</span>
                   </button>
@@ -1707,7 +1707,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
                 <button
                   type="submit"
                   disabled={!typed.trim()}
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-6 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:bg-[var(--disabled-bg)] disabled:text-[var(--disabled-fg)]"
+                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-6 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:bg-[var(--disabled-bg)] disabled:text-[var(--disabled-fg)] sm:w-auto"
                 >
                   <span>Check</span>
                   <ArrowRight className="h-4 w-4" aria-hidden />
@@ -1971,6 +1971,9 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
                       >
                         <span>Try a Fresh Variation</span>
                       </button>
+                      <span className="hidden font-mono text-[11px] text-[var(--muted)] sm:inline">
+                        Enter retries
+                      </span>
                       {!feedback.correct && consecutiveMisses >= 2 && canUseCopilot ? (
                         <button
                           type="button"

@@ -176,27 +176,58 @@ export function MathKeypad({
           ))}
         </div>
       ) : null}
-      {keys.map((key) => (
-        <button
-          key={key.ariaLabel}
-          type="button"
-          onMouseDown={preventFocusLoss}
-          onClick={() => insertKey(onInsert, key)}
-          aria-label={key.ariaLabel}
-          className={KEY_CLASS}
+      {isArithmeticOnly && showDigits ? (
+        <div
+          data-testid="math-keypad-arithmetic-row"
+          className="grid w-full grid-cols-7 gap-1"
         >
-          {key.visual ?? key.label}
-        </button>
-      ))}
-      <button
-        type="button"
-        onMouseDown={preventFocusLoss}
-        onClick={onBackspace}
-        aria-label="Backspace"
-        className={KEY_CLASS}
-      >
-        ⌫
-      </button>
+          {keys.map((key) => (
+            <button
+              key={key.ariaLabel}
+              type="button"
+              onMouseDown={preventFocusLoss}
+              onClick={() => insertKey(onInsert, key)}
+              aria-label={key.ariaLabel}
+              className="tabular inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-1 font-mono text-sm text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--surface-2)] active:bg-[var(--accent-soft)] focus-visible:shadow-[var(--focus-ring)]"
+            >
+              {key.visual ?? key.label}
+            </button>
+          ))}
+          <button
+            type="button"
+            onMouseDown={preventFocusLoss}
+            onClick={onBackspace}
+            aria-label="Backspace"
+            className="tabular inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-1 font-mono text-sm text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--surface-2)] active:bg-[var(--accent-soft)] focus-visible:shadow-[var(--focus-ring)]"
+          >
+            ⌫
+          </button>
+        </div>
+      ) : (
+        <>
+          {keys.map((key) => (
+            <button
+              key={key.ariaLabel}
+              type="button"
+              onMouseDown={preventFocusLoss}
+              onClick={() => insertKey(onInsert, key)}
+              aria-label={key.ariaLabel}
+              className={KEY_CLASS}
+            >
+              {key.visual ?? key.label}
+            </button>
+          ))}
+          <button
+            type="button"
+            onMouseDown={preventFocusLoss}
+            onClick={onBackspace}
+            aria-label="Backspace"
+            className={KEY_CLASS}
+          >
+            ⌫
+          </button>
+        </>
+      )}
       {!isArithmeticOnly ? (
         <button
           type="button"
