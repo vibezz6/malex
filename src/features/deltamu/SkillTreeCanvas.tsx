@@ -175,15 +175,13 @@ export function SkillTreeCanvas({
   );
 
   const autoCollapsedTiers = useMemo(() => {
-    const collapsed = new Set<MathTier>();
-    const activeTier = shownTiers.find((tier) => !isTierMastered(tier));
-    if (activeTier === undefined) return collapsed;
-    for (const tier of shownTiers) {
-      if (tier >= activeTier) continue;
-      if (isTierMastered(tier)) collapsed.add(tier);
+    // Keep all units collapsed by default for a calm, scannable overview;
+    // auto-expand when searching or filtering by unit/status/mode.
+    if (tierFilter !== "all" || filter !== "all" || query.trim().length > 0) {
+      return new Set<MathTier>();
     }
-    return collapsed;
-  }, [isTierMastered, shownTiers]);
+    return new Set<MathTier>(shownTiers);
+  }, [filter, query, shownTiers, tierFilter]);
 
   const collapsedTiers = userCollapsed ?? autoCollapsedTiers;
   const setCollapsedTiers = useCallback(
@@ -267,6 +265,12 @@ export function SkillTreeCanvas({
       return next;
     });
   };
+
+  useEffect(() => {
+    if (filter !== "all" || query.trim().length > 0) {
+      setUserCollapsed(null);
+    }
+  }, [filter, query]);
 
   useEffect(() => {
     if (tierFilter === "all") return;
@@ -686,7 +690,18 @@ export function SkillTreeCanvas({
                     type="button"
                     aria-pressed={laneFocusTier === tier}
                     aria-label={`Focus Unit ${tier}`}
-                    onClick={() => setLaneFocusTier((current) => (current === tier ? null : tier))}
+                    onClick={() => {
+                      const nextFocus = laneFocusTier === tier ? null : tier;
+                      setLaneFocusTier(nextFocus);
+                      if (nextFocus !== null) {
+                        setCollapsedTiers((current) => {
+                          if (!current.has(tier)) return current;
+                          const next = new Set(current);
+                          next.delete(tier);
+                          return next;
+                        });
+                      }
+                    }}
                     className={
                       laneFocusTier === tier
                         ? "pointer-events-auto inline-flex min-h-7 shrink-0 items-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent-soft)] px-2 font-mono text-[10px] uppercase text-[var(--accent-text)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
