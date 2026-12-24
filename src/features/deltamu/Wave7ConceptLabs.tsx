@@ -80,6 +80,21 @@ import {
 
 const PLACE_VALUE_DEFAULT: PlaceValueZoomParams = PLACE_VALUE_ZOOM_MISSIONS[0]!.initialParams;
 
+function formatPow10(exp: number): string {
+  const SUPERSCRIPTS: Record<string, string> = {
+    "-": "⁻",
+    "0": "⁰",
+    "1": "¹",
+    "2": "²",
+    "3": "³",
+  };
+  const sup = String(exp)
+    .split("")
+    .map((ch) => SUPERSCRIPTS[ch] ?? ch)
+    .join("");
+  return `10${sup}`;
+}
+
 export function PlaceValueZoomLab({ nodeId }: { nodeId?: string }) {
   const idPrefix = useId().replace(/:/g, "");
   const [params, setParams] = useState<PlaceValueZoomParams>(PLACE_VALUE_DEFAULT);
@@ -92,8 +107,8 @@ export function PlaceValueZoomLab({ nodeId }: { nodeId?: string }) {
 
   return (
     <ConceptLabShell
-      title="Place Value Zoom & Decimal Bridge"
-      statusText={`${formatLabNum(info.baseValue, 2)} × 10^(${info.shiftPow10}) = ${formatLabNum(info.shiftedValue, 4)}`}
+      title="Place Value & Powers of 10"
+      statusText={`${formatLabNum(info.baseValue, 2)} × ${formatPow10(info.shiftPow10)} = ${formatLabNum(info.shiftedValue, 4)}`}
       statusTone="accent"
       onReset={() => setParams(PLACE_VALUE_DEFAULT)}
       missions={PLACE_VALUE_ZOOM_MISSIONS}
@@ -114,7 +129,7 @@ export function PlaceValueZoomLab({ nodeId }: { nodeId?: string }) {
             textAnchor="middle"
             className="fill-[var(--ink)] font-mono text-[11px] font-semibold"
           >
-            {formatLabNum(info.baseValue, 2)} = {info.fractionNum}/{info.fractionDen} · shift 10^{info.shiftPow10} → {formatLabNum(info.shiftedValue, 4)}
+            {formatLabNum(info.baseValue, 2)} = {info.fractionNum}/{info.fractionDen} · ×{formatPow10(info.shiftPow10)} → {formatLabNum(info.shiftedValue, 4)}
           </text>
           <line x1="18" y1={barBaseY} x2={PLOT_W - 18} y2={barBaseY} stroke="var(--hairline)" strokeWidth="1.2" />
           {info.contributions.map((slot, idx) => {
@@ -147,9 +162,9 @@ export function PlaceValueZoomLab({ nodeId }: { nodeId?: string }) {
                   x={x + (slotWidth - 8) / 2}
                   y={barBaseY + 15}
                   textAnchor="middle"
-                  className="fill-[var(--muted)] font-mono text-[8.5px]"
+                  className="fill-[var(--muted)] font-mono text-[7.5px]"
                 >
-                  {slot.placeName.slice(0, 5)}
+                  {slot.placeName}
                 </text>
                 <text
                   x={x + (slotWidth - 8) / 2}
@@ -196,7 +211,7 @@ export function PlaceValueZoomLab({ nodeId }: { nodeId?: string }) {
                 active={info.shiftPow10 === p}
                 onClick={() => setParams((cur) => ({ ...cur, shiftPow10: p }))}
               >
-                {p === 0 ? "×10⁰" : `×10^(${p})`}
+                {`×${formatPow10(p)}`}
               </LabPresetButton>
             ))}
           </div>

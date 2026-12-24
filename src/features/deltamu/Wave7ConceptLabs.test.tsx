@@ -86,4 +86,20 @@ describe("ConceptLab Wave 7A integration (11 Final Labs -> 42 Labs / 100% Covera
     fireEvent.click(screen.getByRole("button", { name: "By Parts" }));
     expect(screen.getByText(/\[uv\] \/ ∫v du/i)).toBeTruthy();
   });
+
+  it("renders full Place Value column labels and Unicode superscript powers of 10 cleanly", () => {
+    render(<ConceptLab nodeId="place-value" />);
+    const svgText = screen.getByRole("img", { name: /base-10 place value/i }).textContent ?? "";
+    expect(svgText).toContain("hundreds");
+    expect(svgText).toContain("hundredths");
+    expect(svgText).not.toMatch(/\bhundr\b/);
+
+    expect(screen.getByRole("button", { name: "×10⁻²" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "×10⁻¹" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "×10⁰" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "×10¹" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "×10²" })).toBeTruthy();
+    expect(screen.getByText(/Interactive Visual ·/i)).toBeTruthy();
+    expect(screen.getByRole("region", { name: /Interactive lab: Place Value & Powers of 10/i })).toBeTruthy();
+  });
 });

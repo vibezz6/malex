@@ -121,7 +121,8 @@ export function CharacterClient() {
 
   const activeDays14d = profile.orbitPulse14d.filter((d) => d.intensity > 0).length;
   const totalXp14d = profile.orbitPulse14d.reduce((sum, d) => sum + d.xp, 0);
-  const showEta = eta.masteredTopics > 0 || !eta.usingGoalPace;
+  const hideFarFutureEta = eta.estimatedDaysRemaining > 210 && eta.masteredTopics < 5;
+  const showEta = (eta.masteredTopics > 0 || !eta.usingGoalPace) && !hideFarFutureEta;
   const plainCurrentUnit = toPlainUnitTitle(eta.currentUnitTitle);
   const plainNextUnit = toPlainUnitTitle(nextStep.unitLabel);
 
@@ -137,7 +138,7 @@ export function CharacterClient() {
     clinicSummary.completedClinics > 0 ||
     transferSummary.completedBridges > 0 ||
     labChecks.completed > 0;
-  const showExtraDirectly = profile.masteredCount > 0 || hasAnyExtraProgress;
+  const showExtraDirectly = hasAnyExtraProgress || profile.masteredCount >= 5;
 
   const prereqToneClass =
     prereqHealth.status === "strong"
@@ -350,7 +351,7 @@ export function CharacterClient() {
   );
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-4xl space-y-5 pb-10">
+    <div className="mx-auto w-full min-w-0 max-w-4xl space-y-5 pb-20 sm:pb-10">
       {/* Block 1: Overview */}
       <header className="rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-5 shadow-[var(--sheet-shadow)] sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -416,8 +417,11 @@ export function CharacterClient() {
               {profile.streakDays} {profile.streakDays === 1 ? "day" : "days"}
             </dd>
             <p className="tabular font-mono text-[10px] text-[var(--muted)]">
-              {activeDays14d}/14 active days
-              {profile.dueReviewCount > 0 ? ` · ${profile.dueReviewCount} due` : ""}
+              {profile.dueReviewCount > 0
+                ? `${profile.dueReviewCount} ${profile.dueReviewCount === 1 ? "review" : "reviews"} due`
+                : profile.streakDays > 0
+                  ? "Active today"
+                  : "Start a daily rhythm"}
             </p>
           </div>
 
@@ -502,7 +506,7 @@ export function CharacterClient() {
         <div
           aria-label="Up next"
           data-testid="progress-next-step"
-          className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--accent)_30%,var(--hairline))] bg-[var(--surface-2)]/70 px-4 py-3.5"
+          className="mt-4 flex flex-col items-stretch justify-between gap-3.5 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--accent)_30%,var(--hairline))] bg-[var(--surface-2)]/70 px-4 py-3.5 sm:flex-row sm:items-center sm:gap-4"
         >
           <div className="min-w-0 flex-1">
             <p className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--accent-text)]">
@@ -515,7 +519,7 @@ export function CharacterClient() {
           </div>
           <Link
             href={nextStep.href}
-            className="inline-flex min-h-11 shrink-0 items-center rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2 text-sm font-semibold text-[var(--accent-fg)] outline-none transition-colors hover:bg-[var(--accent-hover)] focus-visible:shadow-[var(--focus-ring)]"
+            className="inline-flex min-h-11 w-full shrink-0 items-center justify-center rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2 text-sm font-semibold text-[var(--accent-fg)] outline-none transition-colors hover:bg-[var(--accent-hover)] focus-visible:shadow-[var(--focus-ring)] sm:w-auto"
           >
             {nextStep.ctaLabel}
           </Link>
