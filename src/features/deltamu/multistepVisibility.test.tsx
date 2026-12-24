@@ -109,23 +109,26 @@ describe("Malex 2.0 Step 4 — Multistep Depth Visibility (/character, /map, /re
 
   it("computes pure Multistep summary counts, anchored node queries, and unlocked-only recommendations", () => {
     const all = listMultistepCatalog();
-    expect(all.length).toBe(34);
+    expect(all.length).toBe(49);
     expect(hasMultistepCatalogForNode("slope-intercept")).toBe(true);
     expect(getMultistepsForNode("slope-intercept").map((t) => t.slug)).toEqual([
       "ms-t5-parallel-line-construction",
       "multistep-t5-linear-model-intersection",
     ]);
-    expect(hasMultistepCatalogForNode("place-value")).toBe(false);
+    expect(hasMultistepCatalogForNode("place-value")).toBe(true);
+    expect(hasMultistepCatalogForNode("matrix-operations")).toBe(false);
 
     const now = 1_750_000_000_000;
     const beginner = createInitialState(now);
     beginner.mastery["place-value"] = makeMastered("place-value", now);
     const freshSummary = computeMultistepSummary(beginner);
-    expect(freshSummary.totalMultisteps).toBe(34);
+    expect(freshSummary.totalMultisteps).toBe(49);
     expect(freshSummary.unlockedMultisteps).toBe(0);
     expect(freshSummary.completedMultisteps).toBe(0);
     expect(freshSummary.recommendedMultistep).toBeNull();
-    expect(freshSummary.byTier[1]).toBeUndefined();
+    expect(freshSummary.byTier[1]?.total).toBe(5);
+    expect(freshSummary.byTier[2]?.total).toBe(5);
+    expect(freshSummary.byTier[3]?.total).toBe(5);
     expect(freshSummary.byTier[4]?.total).toBe(5);
     expect(freshSummary.byTier[5]?.total).toBe(6);
     expect(freshSummary.byTier[9]?.total).toBe(6);
@@ -179,7 +182,7 @@ describe("Malex 2.0 Step 4 — Multistep Depth Visibility (/character, /map, /re
 
     const msRow = await screen.findByTestId("character-multistep-synthesis");
     expect(msRow.textContent).toContain("Multistep Synthesis");
-    expect(msRow.textContent).toContain("1 / 34 Cleared");
+    expect(msRow.textContent).toContain("1 / 49 Cleared");
 
     const browseLink = screen.getByTestId("character-browse-multistep-link");
     expect(browseLink.getAttribute("href")).toBe("/map?view=tree&filter=has-multistep");
@@ -190,7 +193,7 @@ describe("Malex 2.0 Step 4 — Multistep Depth Visibility (/character, /map, /re
 
     fireEvent.click(screen.getByTestId("character-spine-tier-1"));
     const tier1Detail = screen.getByTestId("character-spine-focus-detail");
-    expect(tier1Detail.textContent).not.toContain("Multistep");
+    expect(tier1Detail.textContent).toContain("0/5 Multistep");
     expect(document.querySelectorAll(".katex-error")).toHaveLength(0);
   });
 
@@ -227,7 +230,7 @@ describe("Malex 2.0 Step 4 — Multistep Depth Visibility (/character, /map, /re
 
     const statusSelect = (await screen.findByLabelText("Status filter")) as HTMLSelectElement;
     expect(statusSelect.value).toBe("has-multistep");
-    expect(statusSelect.textContent).toContain("Multistep (34)");
+    expect(statusSelect.textContent).toContain("Multistep (49)");
 
     // Select Slope-Intercept -> 2 Multistep links (1 cleared, 1 unlocked)
     const slopeBtn = screen.getAllByRole("button", { name: /Slope & Lines|Coordinate Plane, Slope/i })[0]!;
@@ -280,7 +283,7 @@ describe("Malex 2.0 Step 4 — Multistep Depth Visibility (/character, /map, /re
 
     render(<ReviewQueueClient />);
     const progDepth = await screen.findByTestId("review-depth-suggestions");
-    expect(progDepth.textContent).toContain("1/34 Multistep");
+    expect(progDepth.textContent).toContain("1/49 Multistep");
     const msRec = screen.getByTestId("review-multistep-suggestion");
     expect(msRec.getAttribute("href")).toBe(
       "/session/multistep/multistep-t5-linear-model-intersection",

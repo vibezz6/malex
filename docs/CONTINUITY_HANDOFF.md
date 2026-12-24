@@ -1,7 +1,7 @@
 # Malex — Continuity & Architecture Audit Handoff
 
 > **Purpose:** Drop-in state snapshot & execution handoff so any new agent session or usage pool can resume Malex development immediately with zero lost context.
-> **Last Updated:** 2026-12-23 (Malex 2.0 Steps 1–4 + Wave 13 Multistep Factory complete)
+> **Last Updated:** 2026-12-24 (Malex 2.0 Steps 1–4 + Waves 13 & 14 complete — 100% Units I–IX Multistep Coverage, 49 Total Tasks)
 
 ---
 
@@ -30,7 +30,7 @@
 |---|---|---|---|
 | **Knowledge Graph** | Complete | **90 nodes** (82 Tiers I–IX Spine + 8 Tier X bonus), FIRe weights, worked examples | `src/features/deltamu/graph.ts`, `wave4Nodes.generated.ts`, `masterySpine.ts` |
 | **Malex 2.0 Core Study Engine** | **Shipped (Steps 1–2, PRs #338, #339, #341, #342)** | Always-on FIRe compression, auto-scheduled cumulative quizzes with whole-quiz timer, Calc I ETA, calm de-gamified Study Desk & Progress, live WYSIWYG structured math input (`MathInputBox`), human answer guidance, true adaptive per-KP mastery gate (2 consecutive clean solves/KP), auto-woven Transfer, clean single-CTA recovery loop | `taskFeed.ts`, `TodayFeedClient.tsx`, `MathInputBox.tsx`, `mathInputModel.ts`, `kpGate.ts`, `answerFormat.ts`, `SessionPlayer.tsx` |
-| **Sequential Multistep Synthesis** | **Shipped (Steps 3–4 + Wave 13, PRs #344, #346, #347)** | **34 verified Part (a) → (b) → (c) tasks across Units IV–IX** (6 seeds + 28 Wave 13 Colab modules across 32 anchored nodes); Shared Setup + Verified So Far carry-forward ribbon + single-CTA recovery + transitive FIRe credit; persisted `completedMultisteps` in localStorage & `/api/deltamu/sync`; scheduled on `/today`; full visibility & `?filter=has-multistep` across `/character`, `/map`, and `/review` | `multistepTypes.ts`, `multistepRegistry.ts`, `multistepExam.ts`, `multistepSeeds/`, `wave13Multistep/`, `MultistepPlayer.tsx`, `CharacterClient.tsx`, `KnowledgeMapClient.tsx`, `ReviewQueueClient.tsx` |
+| **Sequential Multistep Synthesis** | **100% Units I–IX (Steps 3–4 + Waves 13 & 14, PRs #344, #346, #348, #350, #351)** | **49 verified Part (a) → (b) → (c) tasks across 100% of Units I–IX** (6 seeds + 28 Wave 13 Units IV–IX + 15 Wave 14 Units I–III); Shared Setup + Verified So Far carry-forward ribbon + single-CTA recovery + transitive FIRe credit; persisted `completedMultisteps` in localStorage & `/api/deltamu/sync`; scheduled on `/today`; full visibility & `?filter=has-multistep` across `/character`, `/map`, and `/review` | `multistepTypes.ts`, `multistepRegistry.ts`, `multistepExam.ts`, `multistepSeeds/`, `wave13Multistep/`, `wave14Multistep/`, `MultistepPlayer.tsx`, `CharacterClient.tsx`, `KnowledgeMapClient.tsx`, `ReviewQueueClient.tsx` |
 | **Interactive Concept Labs** | 100% | **42 Labs**, **90/90 nodes (100%)**, **126 Playable 30s Missions** | `ConceptLab.tsx`, `coreLabs/`, `wave5Labs/`, `wave6Labs/`, `wave7Labs/`, `labMissionRegistry.ts` |
 | **Tier Sentinel Bosses** | 100% I–IX | **9 Tier Sentinels** (Tiers I–IX closed-book synthesis exams) | `sentinels.ts`, `sentinelExam.ts`, `wave7Sentinels/` |
 | **Reverse-Transfer Mastery Hubs** | **100% I–IX Spine** | **82 / 82 Tiers I–IX Spine nodes** across Waves 8A–12 | `transferRegistry.ts`, `transferExam.ts`, `wave8Transfer/`–`wave12Transfer/` |
@@ -43,8 +43,8 @@
 
 ### Google Drive Colab Factory State
 - **Folder:** `My Drive/malex-colab/` (ID: `1KPM4zj9O4WNUZT1Cq0pKVoFXJctUeyAp`)
-- **Completed Waves:** `wave1`..`wave12` + **`wave_13`** (`wave_13_jobs.jsonl` → `wave_13_results.jsonl`: 28/28 verified & ingested into `src/features/deltamu/wave13Multistep/`, 2,100 live stress-tested parts).
-- **Naming Rule:** `malex_colab_subagent.ipynb` (`JOBS_FILENAME = "AUTO"`) picks `sorted(glob("*_jobs.jsonl"), reverse=True)` with `pending > 0`. Name the next wave `wave_14_jobs.jsonl`.
+- **Completed Waves:** `wave1`..`wave12` + **`wave_13`** (28/28 Units IV–IX Multistep, 2,100 live parts) + **`wave_14`** (`wave_14_jobs.jsonl` → `wave_14_results.jsonl`: **15/15 = 100% live-verified** Units I–III Multistep into `src/features/deltamu/wave14Multistep/`, 1,125 live stress-tested parts).
+- **Naming Rule:** `malex_colab_subagent.ipynb` (`JOBS_FILENAME = "AUTO"`) picks `sorted(glob("*_jobs.jsonl"), reverse=True)` with `pending > 0`. Name the next wave `wave_15_jobs.jsonl`.
 - **Prompt Hardening Tip:** Always enforce Wave 12 `"..." + tex("...") + "..."` string concatenation (never `${varA} text ${varB}` template literals) and forbid extra keys on draft return objects so Colab's static validator + `tsc` pass on Attempt 1.
 
 ---
@@ -53,9 +53,8 @@
 
 All Malex 2.0 core milestones (Steps 1–4 + Wave 13) are live and integrated end-to-end:
 
-1. **Wave 14 Option A — Tiers I–III Multistep Synthesis Pack (12–15 tasks):** Extend sequential Part `(a) → (b) → (c)` synthesis down to Units I–III (Place Value/Order of Ops, Fractions/Decimals/Percents, Ratios/Proportions/Integers) so early learners unlock Multistep synthesis from Unit I instead of waiting until Unit IV.
-2. **Wave 14 Option B — Misconception Clinic Packs (15–20 tasks):** Dedicated "Spot & repair the algebraic flaw that breaks Calculus I" clinics targeting high-frequency errors (`(a+b)^2`, canceling across sums, negative distribution, log-of-sum, inequality sign-flip, quotient/chain rule omissions).
-3. **Wave 14 Option C — Worked-Example SVG Diagrams:** Enrich text-only Tiers IV–IX worked examples with crisp `TeachVisualSpec` SVG figures.
+1. **Wave 15 Option A — Misconception Clinic Packs (15–20 tasks):** Dedicated "Spot & repair the algebraic flaw that breaks Calculus I" clinics targeting high-frequency errors (`(a+b)^2`, canceling across sums, negative distribution, log-of-sum, inequality sign-flip, quotient/chain rule omissions).
+2. **Wave 15 Option B — Worked-Example SVG Diagrams:** Enrich text-only Tiers IV–IX worked examples with crisp `TeachVisualSpec` SVG figures.
 
 ---
 

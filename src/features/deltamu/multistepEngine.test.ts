@@ -226,6 +226,7 @@ describe("Multistep Unlocking, Scheduling, FIRe Credit, Persistence & Bundle Iso
       "src/features/deltamu/taskFeed.ts",
       "src/features/deltamu/multistepRegistry.ts",
       "src/features/deltamu/wave13Multistep/catalog.ts",
+      "src/features/deltamu/wave14Multistep/catalog.ts",
     ];
     const forbiddenImportRe =
       /from\s+["'][^"']*(?:\/generators|\.\/generators|multistepExam|multistepSeeds|transferExam|sentinelExam)["']/;
