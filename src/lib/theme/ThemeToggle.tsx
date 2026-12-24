@@ -48,7 +48,7 @@ export function ThemeToggle({ variant = "segmented" }: { variant?: "segmented" |
         aria-label={`Switch to ${next} theme`}
         title={`Switch to ${next} theme`}
         onClick={() => choose(next)}
-        className="inline-flex min-h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:shadow-[var(--focus-ring)]"
+        className="inline-flex min-h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:shadow-[var(--focus-ring)] sm:min-h-10 sm:w-10"
       >
         <NextIcon className="h-4 w-4" aria-hidden />
       </button>
@@ -72,7 +72,7 @@ export function ThemeToggle({ variant = "segmented" }: { variant?: "segmented" |
             aria-checked={active}
             onClick={() => choose(option)}
             className={cn(
-              "inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-[var(--radius)] border px-3 py-2 text-[13px] font-medium outline-none transition-colors",
+              "inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[var(--radius)] border px-3 py-2 text-[13px] font-medium outline-none transition-colors sm:min-h-10",
               "focus-visible:shadow-[var(--focus-ring)]",
               active
                 ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]"

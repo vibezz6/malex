@@ -26,7 +26,7 @@ interface KeySpec {
 }
 
 const KEY_CLASS =
-  "tabular inline-flex min-h-11 min-w-10 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 font-mono text-sm text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--surface-2)] active:bg-[var(--accent-soft)] focus-visible:shadow-[var(--focus-ring)] sm:min-w-11";
+  "tabular inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 font-mono text-sm text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--surface-2)] active:bg-[var(--accent-soft)] focus-visible:shadow-[var(--focus-ring)]";
 
 const DIGIT_KEYS: readonly KeySpec[] = [
   { label: "1", token: "1", ariaLabel: "Insert 1" },
@@ -189,7 +189,11 @@ export function MathKeypad({
       {isCompactMode && showDigits ? (
         <div
           data-testid="math-keypad-arithmetic-row"
-          className={mode === "tuple" ? "grid w-full grid-cols-8 gap-1" : "grid w-full grid-cols-7 gap-1"}
+          className={
+            mode === "tuple"
+              ? "grid w-full grid-cols-4 gap-1.5 sm:grid-cols-8 sm:gap-1"
+              : "grid w-full grid-cols-4 gap-1.5 sm:grid-cols-7 sm:gap-1"
+          }
         >
           {keys.map((key) => (
             <button
@@ -208,7 +212,42 @@ export function MathKeypad({
             onMouseDown={preventFocusLoss}
             onClick={onBackspace}
             aria-label="Backspace"
-            className="tabular inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-1 font-mono text-sm text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--surface-2)] active:bg-[var(--accent-soft)] focus-visible:shadow-[var(--focus-ring)]"
+            className={
+              mode === "arithmetic"
+                ? "tabular col-span-2 inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-1 font-mono text-sm text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--surface-2)] active:bg-[var(--accent-soft)] focus-visible:shadow-[var(--focus-ring)] sm:col-span-1"
+                : "tabular inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-1 font-mono text-sm text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--surface-2)] active:bg-[var(--accent-soft)] focus-visible:shadow-[var(--focus-ring)]"
+            }
+          >
+            ⌫
+          </button>
+        </div>
+      ) : isCompactMode ? (
+        <div
+          data-testid="math-keypad-compact-grid"
+          className="grid w-full grid-cols-4 gap-1.5 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-center"
+        >
+          {keys.map((key) => (
+            <button
+              key={key.ariaLabel}
+              type="button"
+              onMouseDown={preventFocusLoss}
+              onClick={() => insertKey(onInsert, key)}
+              aria-label={key.ariaLabel}
+              className={`${KEY_CLASS} w-full sm:w-auto`}
+            >
+              {key.visual ?? key.label}
+            </button>
+          ))}
+          <button
+            type="button"
+            onMouseDown={preventFocusLoss}
+            onClick={onBackspace}
+            aria-label="Backspace"
+            className={
+              mode === "arithmetic"
+                ? `${KEY_CLASS} col-span-2 w-full sm:col-span-1 sm:w-auto`
+                : `${KEY_CLASS} w-full sm:w-auto`
+            }
           >
             ⌫
           </button>

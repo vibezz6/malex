@@ -183,5 +183,12 @@ describe("MathKeypad", () => {
     expect(screen.queryByRole("button", { name: "Functions" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Insert variable x" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Insert greater than" })).toBeNull();
+    const compactGrid = screen.getByTestId("math-keypad-compact-grid");
+    expect(compactGrid.className).toContain("grid-cols-4");
+    expect(compactGrid.querySelectorAll("button")).toHaveLength(8);
+    for (const btn of compactGrid.querySelectorAll("button")) {
+      expect(btn.className).toContain("min-h-11");
+      expect(btn.className).toContain("min-w-11");
+    }
   });
 });

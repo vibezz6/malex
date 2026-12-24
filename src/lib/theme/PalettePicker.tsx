@@ -11,13 +11,31 @@ import {
   type ColorPalette,
 } from "./theme";
 
+function readIsDarkMode(): boolean {
+  if (typeof document === "undefined") return false;
+  const doc = document.documentElement;
+  return doc.dataset.theme === "dark" || doc.classList.contains("dark");
+}
+
 export function PalettePicker() {
   const [palette, setPalette] = useState<ColorPalette>("sakura");
   const [mounted, setMounted] = useState(false);
+  const [isDark, setIsDark] = useState(false);
 
   useEffect(() => {
     setPalette(readStoredPalette());
+    setIsDark(readIsDarkMode());
     setMounted(true);
+
+    if (typeof MutationObserver === "undefined") return;
+    const observer = new MutationObserver(() => {
+      setIsDark(readIsDarkMode());
+    });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme", "class"],
+    });
+    return () => observer.disconnect();
   }, []);
 
   function choose(next: ColorPalette) {
@@ -27,7 +45,20 @@ export function PalettePicker() {
   }
 
   return (
-    <div role="radiogroup" aria-label="Color palette" className="grid gap-3 sm:grid-cols-2">
+    <div className="space-y-2.5">
+      {mounted && isDark ? (
+        <p
+          data-testid="palette-dark-note"
+          className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3.5 py-2 text-xs leading-relaxed text-[var(--muted)]"
+        >
+          Light mode palettes — Obsidian Rose is active in Dark mode.
+        </p>
+      ) : null}
+      <div
+        role="radiogroup"
+        aria-label="Color palette"
+        className={cn("grid gap-3 sm:grid-cols-2", mounted && isDark && "opacity-75")}
+      >
       {PALETTE_OPTIONS.map((option) => {
         const active = mounted && palette === option.id;
         return (
@@ -72,6 +103,7 @@ export function PalettePicker() {
           </button>
         );
       })}
+      </div>
     </div>
   );
 }

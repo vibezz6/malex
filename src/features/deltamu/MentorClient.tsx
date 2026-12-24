@@ -251,7 +251,7 @@ function CopyFormulaButton({ text }: { text: string }) {
     <button
       type="button"
       aria-label="Copy formula"
-      className="inline-flex min-h-9 shrink-0 items-center rounded-[var(--radius)] px-2 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)] outline-none transition-colors hover:bg-[var(--surface)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
+      className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[var(--radius)] px-2 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)] outline-none transition-colors hover:bg-[var(--surface)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] sm:min-h-9 sm:min-w-0"
       onClick={() => void copyFormula()}
     >
       {copied ? "Copied" : "Copy"}
@@ -287,10 +287,10 @@ const BASE_MATH_SYMBOLS: { symbol: string; label: string }[] = [
 const CALC_MATH_SYMBOL = { symbol: "∫", label: "Insert integral" };
 
 const PILL_SECONDARY =
-  "inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--surface-2)] px-3.5 py-1.5 text-xs font-medium text-[var(--ink)] outline-none transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] focus-visible:shadow-[var(--focus-ring)]";
+  "inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--surface-2)] px-3.5 py-1.5 text-xs font-medium text-[var(--ink)] outline-none transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] focus-visible:shadow-[var(--focus-ring)] sm:min-h-9";
 
 const PILL_ACCENT =
-  "inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[var(--accent)]/35 bg-[var(--accent-soft)] px-3.5 py-1.5 text-xs font-medium text-[var(--accent-text)] outline-none transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--accent-fg)] focus-visible:shadow-[var(--focus-ring)]";
+  "inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[var(--accent)]/35 bg-[var(--accent-soft)] px-3.5 py-1.5 text-xs font-medium text-[var(--accent-text)] outline-none transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--accent-fg)] focus-visible:shadow-[var(--focus-ring)] sm:min-h-9";
 
 export function MentorClient() {
   const context = useOptionalDeltaMuContext();
@@ -528,8 +528,8 @@ export function MentorClient() {
             aria-label={isPinned ? `Selected ${node.shortTitle}` : `Select ${node.shortTitle}`}
             className={
               isPinned
-                ? "inline-flex min-h-9 items-center rounded-full bg-[var(--accent)] px-2.5 font-mono text-[10px] text-[var(--accent-fg)] outline-none focus-visible:shadow-[var(--focus-ring)]"
-                : "inline-flex min-h-9 items-center rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-2.5 font-mono text-[10px] text-[var(--muted)] outline-none hover:border-[var(--accent)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
+                ? "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full bg-[var(--accent)] px-3 font-mono text-[10px] text-[var(--accent-fg)] outline-none focus-visible:shadow-[var(--focus-ring)] sm:min-h-9 sm:min-w-0 sm:px-2.5"
+                : "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[10px] text-[var(--muted)] outline-none hover:border-[var(--accent)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] sm:min-h-9 sm:min-w-0 sm:px-2.5"
             }
             onClick={() => {
               setPinnedId(isPinned ? null : node.id);
@@ -543,8 +543,18 @@ export function MentorClient() {
     );
   };
 
+  const hasConversation =
+    messages.length > 0 ||
+    Boolean(recurringMisconceptions && recurringMisconceptions.items.length > 0);
+
   return (
-    <div className="mx-auto flex min-h-0 w-full min-w-0 max-w-3xl flex-col lg:h-[calc(100dvh-6rem)] lg:max-h-[calc(100dvh-6rem)]">
+    <div
+      className={
+        hasConversation
+          ? "mx-auto flex min-h-0 w-full min-w-0 max-w-3xl flex-col lg:h-[calc(100dvh-6rem)] lg:max-h-[calc(100dvh-6rem)]"
+          : "mx-auto flex min-h-0 w-full min-w-0 max-w-3xl flex-col"
+      }
+    >
       {/* Clean Header: Math Tutor · Active Topic */}
       <header className="shrink-0 space-y-3 border-b border-[var(--hairline)] pb-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -558,7 +568,7 @@ export function MentorClient() {
               <button
                 type="button"
                 onClick={() => setRailOpen((open) => !open)}
-                className="font-medium text-[var(--accent-text)] underline-offset-4 outline-none hover:underline focus-visible:shadow-[var(--focus-ring)]"
+                className="inline-flex min-h-11 items-center px-1 -mx-1 font-medium text-[var(--accent-text)] underline-offset-4 outline-none hover:underline focus-visible:shadow-[var(--focus-ring)] sm:min-h-8 sm:mx-0 sm:px-0"
               >
                 Change topic
               </button>
@@ -566,7 +576,7 @@ export function MentorClient() {
                 <button
                   type="button"
                   aria-label="Reset selected topic"
-                  className="text-[var(--muted)] underline-offset-4 outline-none hover:text-[var(--ink)] hover:underline focus-visible:shadow-[var(--focus-ring)]"
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center px-1.5 text-[var(--muted)] underline-offset-4 outline-none hover:text-[var(--ink)] hover:underline focus-visible:shadow-[var(--focus-ring)] sm:min-h-8 sm:min-w-0 sm:px-0"
                   onClick={() => setPinnedId(null)}
                 >
                   (Reset)
@@ -617,7 +627,7 @@ export function MentorClient() {
               <button
                 type="button"
                 aria-label="Close formulas and topics"
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-base text-[var(--muted)] outline-none transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-base text-[var(--muted)] outline-none transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] sm:h-8 sm:w-8"
                 onClick={() => setRailOpen(false)}
               >
                 ×
@@ -637,7 +647,7 @@ export function MentorClient() {
                 </p>
                 <Link
                   href="/session/slips"
-                  className="inline-flex min-h-9 items-center text-xs font-medium text-[var(--accent-text)] underline underline-offset-4"
+                  className="inline-flex min-h-11 items-center text-xs font-medium text-[var(--accent-text)] underline underline-offset-4 sm:min-h-9"
                 >
                   Practice Mistakes →
                 </Link>
@@ -707,7 +717,7 @@ export function MentorClient() {
                   <button
                     type="button"
                     aria-pressed={showLocked}
-                    className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)] underline underline-offset-4 outline-none hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
+                    className="inline-flex min-h-11 items-center font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)] underline underline-offset-4 outline-none hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] sm:min-h-8"
                     onClick={() => setShowLocked((value) => !value)}
                   >
                     {showLocked ? "Unlocked only" : "Show locked topics"}
@@ -720,7 +730,7 @@ export function MentorClient() {
                 onChange={(event) => setTopicQueryText(event.target.value)}
                 placeholder="Search topics…"
                 aria-label="Search topics"
-                className="min-h-10 w-full min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 text-sm text-[var(--ink)] outline-none placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:bg-[var(--surface)]"
+                className="min-h-11 w-full min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 text-sm text-[var(--ink)] outline-none placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:bg-[var(--surface)] sm:min-h-10"
               />
               {topicGroups.unlocked.length + topicGroups.locked.length === 0 ? (
                 <p className="px-2 py-2 text-sm text-[var(--muted)]">No matching topics.</p>
@@ -743,8 +753,23 @@ export function MentorClient() {
       </header>
 
       {/* Single-column calm conversation stream */}
-      <section className="flex min-h-0 min-w-0 flex-1 flex-col" aria-label="Tutor conversation">
-        <div ref={threadRef} id="mentor-thread" className="min-h-0 min-w-0 flex-1 overflow-y-auto py-5">
+      <section
+        className={
+          hasConversation
+            ? "flex min-h-0 min-w-0 flex-1 flex-col"
+            : "flex min-h-0 min-w-0 flex-col"
+        }
+        aria-label="Tutor conversation"
+      >
+        <div
+          ref={threadRef}
+          id="mentor-thread"
+          className={
+            hasConversation
+              ? "min-h-0 min-w-0 flex-1 overflow-y-auto py-5"
+              : "min-h-0 min-w-0 py-5"
+          }
+        >
           <div className="min-w-0 space-y-5" aria-live="polite">
             {/* Calm Greeting Card */}
             <article
@@ -789,7 +814,7 @@ export function MentorClient() {
               <div className="flex flex-wrap items-center gap-3 border-t border-[var(--hairline)] pt-3 text-xs">
                 <Link
                   href={`/session/${focusNode.id}`}
-                  className="inline-flex min-h-9 items-center font-medium text-[var(--accent-text)] underline-offset-4 hover:underline"
+                  className="inline-flex min-h-11 items-center font-medium text-[var(--accent-text)] underline-offset-4 hover:underline sm:min-h-9"
                 >
                   Practice {focusNode.shortTitle} →
                 </Link>
@@ -814,7 +839,7 @@ export function MentorClient() {
                   </div>
                   <Link
                     href="/session/slips"
-                    className="inline-flex min-h-9 items-center font-mono text-[11px] font-medium text-[var(--accent-text)] underline-offset-4 hover:underline"
+                    className="inline-flex min-h-11 items-center font-mono text-[11px] font-medium text-[var(--accent-text)] underline-offset-4 hover:underline sm:min-h-9"
                   >
                     Practice All →
                   </Link>
@@ -983,7 +1008,7 @@ export function MentorClient() {
                 {lastFailed ? (
                   <button
                     type="button"
-                    className="inline-flex min-h-9 shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 text-xs font-medium text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:shadow-[var(--focus-ring)]"
+                    className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 text-xs font-medium text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:shadow-[var(--focus-ring)] sm:min-h-9 sm:min-w-0"
                     onClick={() => void transmit(lastFailed.text, lastFailed.mode, pinnedId, true)}
                   >
                     Retry
@@ -1004,7 +1029,7 @@ export function MentorClient() {
                   type="button"
                   aria-label={entry.label}
                   title={entry.label}
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] text-sm text-[var(--ink)] outline-none transition-colors hover:border-[var(--accent)] hover:bg-[var(--surface-2)] focus-visible:shadow-[var(--focus-ring)] sm:h-9 sm:w-9"
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] text-sm text-[var(--ink)] outline-none transition-colors hover:border-[var(--accent)] hover:bg-[var(--surface-2)] focus-visible:shadow-[var(--focus-ring)] sm:h-9 sm:w-9"
                   onClick={() => insertSymbol(entry.symbol)}
                 >
                   {entry.symbol}
@@ -1040,8 +1065,8 @@ export function MentorClient() {
                   void transmit(question);
                 }
               }}
-              placeholder="Ask a question or paste a problem…"
-              className="atelier-field max-h-[120px] min-h-10 w-full min-w-0 flex-1 resize-none overflow-y-auto bg-transparent px-2.5 py-2 text-sm leading-6 text-[var(--ink)] outline-none placeholder:text-[var(--muted)]"
+              placeholder="Ask or paste a problem…"
+              className="atelier-field max-h-[120px] min-h-11 w-full min-w-0 flex-1 resize-none overflow-y-auto bg-transparent px-2.5 py-2.5 text-sm leading-6 text-[var(--ink)] outline-none placeholder:text-[var(--muted)] sm:min-h-10 sm:py-2"
             />
             <button
               type="submit"
