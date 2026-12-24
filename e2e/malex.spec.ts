@@ -422,23 +422,23 @@ test.describe("Malex core UI", () => {
     page.on("pageerror", (err) => pageErrors.push(err.message));
 
     await page.goto("/labs");
-    await expect(page.getByText(/of 42 Labs Unlocked/i)).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/of 42 unlocked/i)).toBeVisible({ timeout: 15_000 });
 
-    // Open an initially unlocked Unit I lab and verify its calm Guided Checks bar
-    await page.getByRole("button", { name: /open lab/i }).first().click();
+    // Open an initially unlocked Unit 1 visual and verify its calm Guided Checks bar
+    await page.getByRole("button", { name: /^open →$/i }).first().click();
     const checksBar = page.getByRole("region", { name: /guided visual checks/i });
     await expect(checksBar).toBeVisible({ timeout: 10_000 });
     await expect(checksBar.getByText(/Guided Checks/i)).toBeVisible();
     await expect(page.getByText(/30s Mission/i)).toHaveCount(0);
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
-    // Return to gallery, enable Peek All Labs, and open a Unit IV Wave 5B lab (Exponents & Roots)
-    await page.getByRole("button", { name: /back to gallery/i }).click();
-    await page.getByRole("switch", { name: /peek all labs/i }).click();
+    // Return to visuals, enable Show upcoming units, and open a Unit 4 visual (Exponents & Roots)
+    await page.getByRole("button", { name: /all visuals/i }).click();
+    await page.getByRole("switch", { name: /show upcoming units/i }).click();
     await page.getByRole("button", { name: /^Next$/i }).click();
     const expCard = page.locator("article[aria-label='Exponents & Roots']");
     await expect(expCard).toBeVisible({ timeout: 10_000 });
-    await expCard.getByRole("button", { name: /open lab/i }).click();
+    await expCard.getByRole("button", { name: /^open →$/i }).click();
 
     await expect(page.getByRole("region", { name: /interactive lab: exponent & power laws/i })).toBeVisible({
       timeout: 10_000,
@@ -499,11 +499,11 @@ test.describe("Malex core UI", () => {
     });
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
-    // Return to gallery and confirm total X / 126 Checks and per-lab X/3 Checks badges
-    await page.getByRole("button", { name: /back to gallery/i }).click();
-    await expect(page.getByTestId("labs-missions-total")).toContainText("2 / 126 Checks");
+    // Return to visuals and confirm total X / 126 done and per-visual X/3 done badges
+    await page.getByRole("button", { name: /all visuals/i }).click();
+    await expect(page.getByTestId("labs-missions-total")).toContainText("2 / 126 done");
     await expect(page.getByTestId("lab-mission-badge-integers-negatives")).toContainText(
-      "1/3 Checks",
+      "1/3 done",
     );
 
     // Verify /today remains a clean study desk without stacked Lab Mission side chips
@@ -583,13 +583,13 @@ test.describe("Malex core UI", () => {
     await page.goto("/mentor");
     const misconceptions = page.getByTestId("mentor-recurring-misconceptions");
     await expect(misconceptions).toBeVisible({ timeout: 15_000 });
-    await expect(misconceptions).toContainText("Top Recurring Misconceptions");
+    await expect(misconceptions).toContainText("Recurring Mistakes");
     await expect(misconceptions).toContainText("2× open");
     await expect(
-      misconceptions.getByRole("link", { name: /Repair Drill/i }),
+      misconceptions.getByRole("link", { name: /Practice Topic/i }),
     ).toHaveAttribute("href", "/session/integers-negatives");
     await expect(
-      misconceptions.getByRole("link", { name: /Open Concept Lab/i }),
+      misconceptions.getByRole("link", { name: /Open Visual/i }),
     ).toHaveAttribute("href", "/labs?lab=integers-negatives");
     await expect(page.locator(".katex-error")).toHaveCount(0);
 

@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { MentorClient } from "@/features/deltamu/MentorClient";
 
 export const metadata: Metadata = {
-  title: "AI Mentor",
+  title: "Math Tutor",
 };
 
 export default function MentorPage() {

@@ -8,7 +8,7 @@ import { enableLegacy } from "./legacy";
 import type { Page } from "@playwright/test";
 
 async function openFieldJournal(page: Page) {
-  await page.getByRole("tab", { name: /personal study notes/i }).click();
+  await page.getByRole("tab", { name: /my notes/i }).click();
 }
 
 const TRACK_A_SLUGS = [
