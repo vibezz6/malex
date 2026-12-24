@@ -242,8 +242,8 @@ export function FireHorizon({
                 onClick={() => setForecastDays(days)}
                 className={
                   active
-                    ? "inline-flex min-h-9 items-center rounded-[6px] bg-[var(--surface)] px-2.5 font-mono text-[11px] font-medium text-[var(--accent-text)] shadow-2xs outline-none focus-visible:shadow-[var(--focus-ring)]"
-                    : "inline-flex min-h-9 items-center rounded-[6px] px-2.5 font-mono text-[11px] text-[var(--muted)] outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
+                    ? "inline-flex min-h-11 min-w-11 items-center justify-center rounded-[6px] bg-[var(--surface)] px-2.5 font-mono text-[11px] font-medium text-[var(--accent-text)] shadow-2xs outline-none focus-visible:shadow-[var(--focus-ring)] sm:min-h-9 sm:min-w-0"
+                    : "inline-flex min-h-11 min-w-11 items-center justify-center rounded-[6px] px-2.5 font-mono text-[11px] text-[var(--muted)] outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] sm:min-h-9 sm:min-w-0"
                 }
               >
                 {days === 0 ? "Today" : `+${days}d`}
@@ -257,8 +257,8 @@ export function FireHorizon({
             onClick={() => setPreviewAfterFlight((on) => !on)}
             className={
               previewAfterFlight
-                ? "inline-flex min-h-9 items-center rounded-[6px] bg-[color-mix(in_srgb,var(--ok)_12%,var(--surface))] px-2.5 font-mono text-[11px] font-medium text-[var(--ok)] shadow-2xs outline-none focus-visible:shadow-[var(--focus-ring)]"
-                : "inline-flex min-h-9 items-center rounded-[6px] px-2.5 font-mono text-[11px] text-[var(--muted)] outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
+                ? "inline-flex min-h-11 items-center rounded-[6px] bg-[color-mix(in_srgb,var(--ok)_12%,var(--surface))] px-2.5 font-mono text-[11px] font-medium text-[var(--ok)] shadow-2xs outline-none focus-visible:shadow-[var(--focus-ring)] sm:min-h-9"
+                : "inline-flex min-h-11 items-center rounded-[6px] px-2.5 font-mono text-[11px] text-[var(--muted)] outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] sm:min-h-9"
             }
           >
             After 1 Review
@@ -486,7 +486,7 @@ export function FireHorizon({
             </div>
             <Link
               href={selectedPoint.href}
-              className="shrink-0 font-medium text-[var(--accent-text)] underline-offset-4 hover:underline"
+              className="inline-flex min-h-11 shrink-0 items-center font-medium text-[var(--accent-text)] underline-offset-4 hover:underline sm:min-h-8"
             >
               Review →
             </Link>

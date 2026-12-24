@@ -29,7 +29,7 @@ const SKIP =
 
 function mainClassName(pathname: string): string {
   if (pathname === "/map" || pathname.startsWith("/map/")) {
-    return "w-full min-w-0 flex-1 px-0 py-0 pb-20 md:pb-0 md:flex md:h-[calc(100dvh-var(--nav-h))] md:min-h-0 md:flex-col md:overflow-hidden";
+    return "w-full min-w-0 flex-1 px-0 py-0 pb-20 md:pb-0 md:flex md:flex-none md:h-[calc(100dvh-var(--nav-h))] md:min-h-0 md:flex-col md:overflow-hidden";
   }
   if (pathname === "/today") {
     return "mx-auto w-full min-w-0 max-w-5xl flex-1 px-4 py-6 pb-24 sm:px-6 md:py-10 md:pb-14";
@@ -296,11 +296,11 @@ function AppShellInner({
         </div>
       </header>
 
-      {/* Calm Mobile Header */}
-      <header className="flex h-12 items-center justify-between gap-2 border-b border-[var(--hairline)] bg-[color-mix(in_srgb,var(--surface)_95%,transparent)] px-3 backdrop-blur-sm md:hidden">
+      {/* Calm Mobile Header (>=44px touch targets) */}
+      <header className="flex h-14 items-center justify-between gap-2 border-b border-[var(--hairline)] bg-[color-mix(in_srgb,var(--surface)_95%,transparent)] px-3 backdrop-blur-sm md:hidden">
         <Link
           href="/today"
-          className="atelier-serif inline-flex h-9 items-center px-1 text-base font-medium tracking-tight text-[var(--ink)]"
+          className="atelier-serif inline-flex min-h-11 items-center px-1.5 text-base font-medium tracking-tight text-[var(--ink)]"
         >
           Malex
         </Link>
@@ -310,7 +310,7 @@ function AppShellInner({
             onClick={() => setCommandOpen(true)}
             aria-label="Search ⌘K"
             title="Search (⌘K)"
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius)] text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius)] text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
           >
             <Search className="h-[17px] w-[17px]" aria-hidden />
           </button>
@@ -319,7 +319,7 @@ function AppShellInner({
             href="/settings"
             aria-label="Settings"
             title="Settings"
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius)] text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius)] text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
           >
             <Settings className="h-[17px] w-[17px]" aria-hidden />
           </Link>
@@ -342,10 +342,10 @@ function AppShellInner({
 
       <CommandPalette open={commandOpen} onOpenChange={setCommandOpen} />
 
-      {/* Whisper-Clean Mobile Bottom Bar (4 clean tabs) */}
+      {/* Whisper-Clean Mobile Bottom Bar (4 clean tabs with safe-area padding) */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--hairline)] bg-[color-mix(in_srgb,var(--surface)_96%,transparent)] backdrop-blur-sm md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--hairline)] bg-[color-mix(in_srgb,var(--surface)_96%,transparent)] pb-[env(safe-area-inset-bottom)] backdrop-blur-sm md:hidden"
       >
         <div className="flex">
           {tabs.map((link) => {
@@ -357,7 +357,7 @@ function AppShellInner({
                 href={link.href}
                 aria-current={isCurrent ? "page" : undefined}
                 className={cn(
-                  "flex min-h-12 min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap border-t-2 px-1 text-center text-xs font-medium",
+                  "flex min-h-13 min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap border-t-2 px-1 text-center text-xs font-medium",
                   isCurrent
                     ? "border-[var(--accent)] text-[var(--ink)]"
                     : "border-transparent text-[var(--muted)]",

@@ -246,8 +246,8 @@ export function ConceptLabsGalleryClient() {
               }}
               className={
                 filter === key
-                  ? "inline-flex min-h-10 items-center rounded-[6px] bg-[var(--surface)] px-3 font-mono text-[11px] font-medium text-[var(--ink)] shadow-[var(--sheet-shadow)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-                  : "inline-flex min-h-10 items-center rounded-[6px] px-3 font-mono text-[11px] text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                  ? "inline-flex min-h-11 items-center rounded-[6px] bg-[var(--surface)] px-3 font-mono text-[11px] font-medium text-[var(--ink)] shadow-[var(--sheet-shadow)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] sm:min-h-10"
+                  : "inline-flex min-h-11 items-center rounded-[6px] px-3 font-mono text-[11px] text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] sm:min-h-10"
               }
             >
               {label}

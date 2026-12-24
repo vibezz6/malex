@@ -346,7 +346,7 @@ export function TodayFeedClient() {
             }}
             title="Click to adjust daily XP goal"
             aria-label={`Daily goal ${summary.todayXp} of ${summary.dailyGoalXp} XP. Click to cycle target.`}
-            className="tabular shrink-0 rounded-md border border-[var(--hairline)] bg-[var(--surface-2)] px-2.5 py-1 font-mono text-xs text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)]"
+            className="tabular inline-flex min-h-11 shrink-0 items-center rounded-md border border-[var(--hairline)] bg-[var(--surface-2)] px-3 py-1 font-mono text-xs text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)] sm:min-h-8 sm:px-2.5"
           >
             <span className="font-semibold text-[var(--ink)]">{summary.todayXp}</span>
             <span> / {summary.dailyGoalXp} XP</span>
@@ -425,7 +425,7 @@ export function TodayFeedClient() {
         <div className="flex flex-wrap items-center gap-1.5">
           <Link
             href="/labs"
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] sm:min-h-9"
           >
             <span>Concept Labs</span>
             <span className="tabular font-mono text-[10px] text-[var(--muted)]">
@@ -434,7 +434,7 @@ export function TodayFeedClient() {
           </Link>
           <Link
             href="/map?view=tree&filter=has-multistep"
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] sm:min-h-9"
           >
             <span>Multistep</span>
             <span className="tabular font-mono text-[10px] text-[var(--muted)]">
@@ -443,7 +443,7 @@ export function TodayFeedClient() {
           </Link>
           <Link
             href="/session/clinic"
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] sm:min-h-9"
           >
             <span>Flaw Clinics</span>
             <span className="tabular font-mono text-[10px] text-[var(--muted)]">
@@ -461,14 +461,14 @@ export function TodayFeedClient() {
         <div className="flex flex-wrap items-center gap-4">
           <Link
             href="/character"
-            className="underline-offset-4 transition-colors hover:text-[var(--ink)] hover:underline"
+            className="inline-flex min-h-11 items-center underline-offset-4 transition-colors hover:text-[var(--ink)] hover:underline sm:min-h-8"
           >
             View Progress
           </Link>
           {state.diagnosticCompletedAt ? (
             <Link
               href="/diagnostic"
-              className="underline-offset-4 transition-colors hover:text-[var(--ink)] hover:underline"
+              className="inline-flex min-h-11 items-center underline-offset-4 transition-colors hover:text-[var(--ink)] hover:underline sm:min-h-8"
             >
               Retake Placement
             </Link>

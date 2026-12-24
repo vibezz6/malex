@@ -239,8 +239,8 @@ export function ReviewQueueClient() {
               onClick={() => setSelectedTab("due")}
               className={
                 activeTab === "due"
-                  ? "inline-flex min-h-8 items-center rounded-[6px] bg-[var(--surface)] px-3.5 text-xs font-medium text-[var(--ink)] shadow-2xs outline-none"
-                  : "inline-flex min-h-8 items-center rounded-[6px] px-3.5 text-xs font-medium text-[var(--muted)] outline-none transition-colors hover:text-[var(--ink)]"
+                  ? "inline-flex min-h-11 items-center rounded-[6px] bg-[var(--surface)] px-3.5 text-xs font-medium text-[var(--ink)] shadow-2xs outline-none sm:min-h-8"
+                  : "inline-flex min-h-11 items-center rounded-[6px] px-3.5 text-xs font-medium text-[var(--muted)] outline-none transition-colors hover:text-[var(--ink)] sm:min-h-8"
               }
             >
               Due ({visibleDueRows.length})
@@ -254,8 +254,8 @@ export function ReviewQueueClient() {
               onClick={() => setSelectedTab("mistakes")}
               className={
                 activeTab === "mistakes"
-                  ? "inline-flex min-h-8 items-center rounded-[6px] bg-[var(--surface)] px-3.5 text-xs font-medium text-[var(--ink)] shadow-2xs outline-none"
-                  : "inline-flex min-h-8 items-center rounded-[6px] px-3.5 text-xs font-medium text-[var(--muted)] outline-none transition-colors hover:text-[var(--ink)]"
+                  ? "inline-flex min-h-11 items-center rounded-[6px] bg-[var(--surface)] px-3.5 text-xs font-medium text-[var(--ink)] shadow-2xs outline-none sm:min-h-8"
+                  : "inline-flex min-h-11 items-center rounded-[6px] px-3.5 text-xs font-medium text-[var(--muted)] outline-none transition-colors hover:text-[var(--ink)] sm:min-h-8"
               }
             >
               Mistakes ({slips.length})
@@ -264,7 +264,7 @@ export function ReviewQueueClient() {
 
           <Link
             href="/today"
-            className="inline-flex min-h-9 items-center text-xs font-medium text-[var(--muted)] underline-offset-4 outline-none transition-colors hover:text-[var(--ink)] hover:underline focus-visible:shadow-[var(--focus-ring)]"
+            className="inline-flex min-h-11 items-center text-xs font-medium text-[var(--muted)] underline-offset-4 outline-none transition-colors hover:text-[var(--ink)] hover:underline focus-visible:shadow-[var(--focus-ring)] sm:min-h-9"
           >
             Back to Today
           </Link>
@@ -363,20 +363,20 @@ export function ReviewQueueClient() {
                 <div className="mt-4 flex flex-wrap items-center justify-center gap-4 text-xs font-medium">
                   <Link
                     href="/today"
-                    className="inline-flex min-h-9 items-center text-[var(--accent-text)] underline-offset-4 outline-none hover:underline focus-visible:shadow-[var(--focus-ring)]"
+                    className="inline-flex min-h-11 sm:min-h-9 items-center text-[var(--accent-text)] underline-offset-4 outline-none hover:underline focus-visible:shadow-[var(--focus-ring)]"
                   >
                     Go to Today →
                   </Link>
                   <Link
                     href="/session/quiz"
-                    className="inline-flex min-h-9 items-center text-[var(--muted)] underline-offset-4 outline-none hover:text-[var(--ink)] hover:underline focus-visible:shadow-[var(--focus-ring)]"
+                    className="inline-flex min-h-11 sm:min-h-9 items-center text-[var(--muted)] underline-offset-4 outline-none hover:text-[var(--ink)] hover:underline focus-visible:shadow-[var(--focus-ring)]"
                   >
                     Mixed Check
                   </Link>
                   {transferSummary.recommendedTransfer ? (
                     <Link
                       href={transferSummary.recommendedTransfer.href}
-                      className="inline-flex min-h-9 items-center text-[var(--muted)] underline-offset-4 outline-none hover:text-[var(--ink)] hover:underline focus-visible:shadow-[var(--focus-ring)]"
+                      className="inline-flex min-h-11 sm:min-h-9 items-center text-[var(--muted)] underline-offset-4 outline-none hover:text-[var(--ink)] hover:underline focus-visible:shadow-[var(--focus-ring)]"
                     >
                       Transfer: {transferSummary.recommendedTransfer.shortTitle}
                     </Link>
@@ -439,14 +439,14 @@ export function ReviewQueueClient() {
                           <Link
                             href={`/labs?lab=${encodeURIComponent(slip.nodeId)}`}
                             data-testid="review-mistake-lab-link"
-                            className="inline-flex min-h-9 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)]"
+                            className="inline-flex min-h-11 sm:min-h-9 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 sm:px-2.5 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)]"
                           >
                             Lab
                           </Link>
                         ) : null}
                         <Link
                           href="/session/slips"
-                          className="inline-flex min-h-9 items-center text-xs font-medium text-[var(--accent-text)] hover:underline"
+                          className="inline-flex min-h-11 sm:min-h-9 items-center text-xs font-medium text-[var(--accent-text)] hover:underline"
                         >
                           Practice →
                         </Link>

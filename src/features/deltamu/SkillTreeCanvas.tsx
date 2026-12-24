@@ -355,7 +355,7 @@ export function SkillTreeCanvas({
                     type="button"
                     aria-expanded={!isCollapsed}
                     onClick={() => toggleTier(tier)}
-                    className="flex min-h-10 min-w-0 flex-1 items-center gap-2 text-left"
+                    className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-left"
                   >
                     {allMastered ? (
                       <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--ok)]" aria-hidden />
@@ -385,7 +385,7 @@ export function SkillTreeCanvas({
                           <Link
                             href={sentinel.href}
                             aria-label={`Unit ${tier} Mastery Exam Passed — retake`}
-                            className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border border-[var(--ok)]/40 bg-[var(--surface-2)] px-2 py-0.5 font-mono text-[10px] font-medium text-[var(--ok)]"
+                            className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full border border-[var(--ok)]/40 bg-[var(--surface-2)] px-2.5 py-0.5 font-mono text-[10px] font-medium text-[var(--ok)]"
                           >
                             <Award className="h-3 w-3" aria-hidden />
                             <span>Exam ✓</span>
@@ -397,7 +397,7 @@ export function SkillTreeCanvas({
                           <Link
                             href={sentinel.href}
                             aria-label={`Take Unit ${tier} Mastery Exam`}
-                            className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border border-[var(--ochre)]/50 bg-[color-mix(in_srgb,var(--ochre)_12%,var(--surface))] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--ochre)]"
+                            className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full border border-[var(--ochre)]/50 bg-[color-mix(in_srgb,var(--ochre)_12%,var(--surface))] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--ochre)]"
                           >
                             <Award className="h-3 w-3" aria-hidden />
                             <span>Unit Exam</span>
@@ -408,7 +408,7 @@ export function SkillTreeCanvas({
                         <Link
                           href={`/session/quiz?tier=${tier}`}
                           aria-label={`Tier ${tier} Stage Checkpoint`}
-                          className="inline-flex min-h-10 shrink-0 items-center px-1 text-[11px] font-medium text-[var(--accent)] hover:underline"
+                          className="inline-flex min-h-11 shrink-0 items-center px-1.5 text-[11px] font-medium text-[var(--accent)] hover:underline"
                         >
                           Checkpoint
                         </Link>

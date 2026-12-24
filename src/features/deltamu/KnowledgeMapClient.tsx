@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   Clock,
   Lock,
+  SlidersHorizontal,
   X,
 } from "lucide-react";
 import { MathText } from "@/features/stem/desk/StemMath";
@@ -82,9 +83,14 @@ type SkyFilter = "all" | "frontier" | "calculus" | "repair";
 
 const REGION_ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"] as const;
 
+const COMPACT_TIER_NAME: Partial<Record<MathTier, string>> = {
+  8: "Trig & Precalc",
+};
+
 function sealedTierLabel(tier: MathTier, count: number): string {
   const roman = REGION_ROMAN[tier - 1] ?? String(tier);
-  const name = TIER_LABELS[tier].title.split("·")[1]?.trim() ?? `Unit ${tier}`;
+  const rawName = TIER_LABELS[tier].title.split("·")[1]?.trim() ?? `Unit ${tier}`;
+  const name = COMPACT_TIER_NAME[tier] ?? rawName;
   return `Unit ${roman} · ${name} — ${count} upcoming topics`;
 }
 
@@ -202,6 +208,7 @@ export function KnowledgeMapClient() {
   const [hudHidden, setHudHidden] = useState(true);
   const [skyFilter, setSkyFilter] = useState<SkyFilter>("all");
   const [peekFullSyllabus, setPeekFullSyllabus] = useState(false);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   const userPicked = useRef(false);
 
@@ -973,7 +980,7 @@ export function KnowledgeMapClient() {
                     <button
                       type="button"
                       onClick={() => selectNode(prereq.id, true)}
-                      className="inline-flex min-h-10 items-center gap-2 text-sm text-[var(--ink)] outline-none hover:text-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                      className="inline-flex min-h-11 sm:min-h-10 items-center gap-2 text-sm text-[var(--ink)] outline-none hover:text-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                     >
                       <span
                         className="inline-block h-1.5 w-1.5 rounded-full"
@@ -999,7 +1006,7 @@ export function KnowledgeMapClient() {
                   <button
                     type="button"
                     onClick={() => selectNode(dependent.id, true)}
-                    className="inline-flex min-h-10 items-center gap-2 text-sm text-[var(--ink)] outline-none hover:text-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                    className="inline-flex min-h-11 sm:min-h-10 items-center gap-2 text-sm text-[var(--ink)] outline-none hover:text-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                   >
                     <span className="inline-block h-1.5 w-1.5 rounded-full border border-[var(--muted)]" aria-hidden />
                     <span>{dependent.shortTitle}</span>
@@ -1030,7 +1037,7 @@ export function KnowledgeMapClient() {
               {selectedTierSentinel.status === "ready" ? (
                 <Link
                   href={selectedTierSentinel.href}
-                  className="inline-flex min-h-8 shrink-0 items-center rounded-[var(--radius)] bg-[var(--accent)] px-2.5 font-mono text-[10px] font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+                  className="inline-flex min-h-11 sm:min-h-8 shrink-0 items-center rounded-[var(--radius)] bg-[var(--accent)] px-3 sm:px-2.5 font-mono text-[10px] font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
                 >
                   Take Exam →
                 </Link>
@@ -1150,11 +1157,18 @@ export function KnowledgeMapClient() {
     );
   }
 
+  const activeFilterCount =
+    (tierFilter !== "all" ? 1 : 0) +
+    (filter !== "all" ? 1 : 0) +
+    (spineFocus ? 1 : 0) +
+    (peekFullSyllabus ? 1 : 0);
+
   return (
-    <div className="map-flat flex min-h-0 min-w-0 flex-col pb-20 lg:h-[calc(100dvh-6rem)] lg:max-h-[calc(100dvh-6rem)] lg:overflow-hidden lg:pb-0">
+    <div className="map-flat flex min-h-0 min-w-0 flex-1 flex-col pb-24 md:h-[calc(100dvh-var(--nav-h))] md:max-h-[calc(100dvh-var(--nav-h))] md:flex-none md:min-h-0 md:overflow-hidden md:pb-0">
       <h1 className="sr-only">Knowledge Map</h1>
-      <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] bg-[var(--surface)] px-4 py-2">
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 sm:flex-nowrap">
+      <div className="flex w-full min-w-0 flex-col gap-2 border-b border-[var(--hairline)] bg-[var(--surface)] px-3 py-2 md:flex-row md:flex-wrap md:items-center md:justify-between md:px-4">
+        {/* Primary Row: View toggle · Search · Mobile Filters toggle · Continue CTA */}
+        <div className="flex min-w-0 items-center gap-2 md:flex-1 md:flex-nowrap">
           <div
             role="group"
             aria-label="Map view"
@@ -1166,8 +1180,8 @@ export function KnowledgeMapClient() {
               onClick={() => setViewMode("universe")}
               className={
                 view === "universe"
-                  ? "inline-flex h-8 items-center whitespace-nowrap rounded-[6px] bg-[var(--surface)] px-3 font-mono text-[11px] font-medium text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-                  : "inline-flex h-8 items-center whitespace-nowrap rounded-[6px] px-3 font-mono text-[11px] text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                  ? "inline-flex min-h-11 items-center whitespace-nowrap rounded-[6px] bg-[var(--surface)] px-2.5 font-mono text-[11px] font-medium text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] md:min-h-8 md:px-3"
+                  : "inline-flex min-h-11 items-center whitespace-nowrap rounded-[6px] px-2.5 font-mono text-[11px] text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] md:min-h-8 md:px-3"
               }
             >
               Universe
@@ -1179,72 +1193,202 @@ export function KnowledgeMapClient() {
               onClick={() => setViewMode("tree")}
               className={
                 view === "tree"
-                  ? "inline-flex h-8 items-center whitespace-nowrap rounded-[6px] bg-[var(--surface)] px-3 font-mono text-[11px] font-medium text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-                  : "inline-flex h-8 items-center whitespace-nowrap rounded-[6px] px-3 font-mono text-[11px] text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                  ? "inline-flex min-h-11 items-center whitespace-nowrap rounded-[6px] bg-[var(--surface)] px-2.5 font-mono text-[11px] font-medium text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] md:min-h-8 md:px-3"
+                  : "inline-flex min-h-11 items-center whitespace-nowrap rounded-[6px] px-2.5 font-mono text-[11px] text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] md:min-h-8 md:px-3"
               }
             >
               Tree
             </button>
           </div>
-          <div className="min-w-[140px] max-w-[240px] flex-1">
+          <div className="min-w-0 flex-1 md:max-w-[210px]">
             <input
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               aria-label="Find a topic"
-              placeholder={`Search ${KNOWLEDGE_GRAPH.length} nodes...`} 
+              placeholder={`Search ${KNOWLEDGE_GRAPH.length} topics...`}
               autoComplete="off"
-              className="h-9 w-full min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-2.5 text-xs text-[var(--ink)] outline-none placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+              className="min-h-11 w-full min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-2.5 text-xs text-[var(--ink)] outline-none placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] md:min-h-9"
             />
           </div>
-          <select
-            aria-label="Tier filter"
-            value={String(tierFilter)}
-            onChange={(event) => {
-              const raw = event.target.value;
-              if (raw === "all") {
-                setTierFilter("all");
-                resetAtlas();
-              } else {
-                const tier = Number(raw) as MathTier;
-                setTierFilter(tier);
-                isolateTier(tier);
-              }
-            }}
-            className="h-9 shrink-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 font-mono text-[11px] text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+          <button
+            type="button"
+            data-testid="map-mobile-filters-toggle"
+            aria-expanded={mobileFiltersOpen}
+            aria-controls="map-filter-controls"
+            onClick={() => setMobileFiltersOpen((open) => !open)}
+            className={
+              mobileFiltersOpen || activeFilterCount > 0
+                ? "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent-soft)] px-2.5 font-mono text-[11px] font-medium text-[var(--accent-text)] md:hidden"
+                : "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 font-mono text-[11px] text-[var(--ink)] md:hidden"
+            }
           >
-            <option value="all">{spineFocus ? "All Units (I–IX)" : "All Units"}</option>
-            {activeTiers.map((tier) => {
-              const row = masterySpine.tiers.find((t) => t.tier === tier);
-              const label =
-                tier === 10
-                  ? "Unit X · Linear Algebra"
-                  : `Unit ${REGION_ROMAN[tier - 1] ?? tier} · ${row?.shortLabel ?? ""} (${row?.mastered ?? 0}/${row?.total ?? 0})`;
-              return (
-                <option key={tier} value={String(tier)}>
-                  {label}
-                </option>
-              );
-            })}
-          </select>
-          <select
-            aria-label="Status filter"
-            value={filter}
-            onChange={(event) => setFilter(event.target.value as FilterMode)}
-            className="h-9 shrink-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 font-mono text-[11px] text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-          >
-            <option value="all">All ({KNOWLEDGE_GRAPH.length})</option>
-            <option value="ready">Ready ({readyCount})</option>
-            <option value="mastered">Mastered ({masteredCount})</option>
-            <option value="due">Due ({dueSet.size})</option>
-            <option value="has-lab">Has Lab ({labBackedCount})</option>
-            <option value="has-transfer">Transfer Hubs ({transferBackedCount})</option>
-            <option value="has-multistep">Multistep ({multistepCatalogCount})</option>
-            <option value="has-bridge">Calc I Bridges ({bridgeCatalogCount})</option>
-          </select>
+            <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden />
+            <span>Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}</span>
+          </button>
+
+          {/* Desktop inline selects */}
+          <div className="hidden items-center gap-2 md:flex">
+            <select
+              aria-label="Tier filter"
+              value={String(tierFilter)}
+              onChange={(event) => {
+                const raw = event.target.value;
+                if (raw === "all") {
+                  setTierFilter("all");
+                  resetAtlas();
+                } else {
+                  const tier = Number(raw) as MathTier;
+                  setTierFilter(tier);
+                  isolateTier(tier);
+                }
+              }}
+              className="h-9 max-w-[170px] shrink-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 font-mono text-[11px] text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+            >
+              <option value="all">{spineFocus ? "All Units (I–IX)" : "All Units"}</option>
+              {activeTiers.map((tier) => {
+                const row = masterySpine.tiers.find((t) => t.tier === tier);
+                const label =
+                  tier === 10
+                    ? "Unit X · Linear Algebra"
+                    : `Unit ${REGION_ROMAN[tier - 1] ?? tier} · ${row?.shortLabel ?? ""} (${row?.mastered ?? 0}/${row?.total ?? 0})`;
+                return (
+                  <option key={tier} value={String(tier)}>
+                    {label}
+                  </option>
+                );
+              })}
+            </select>
+            <select
+              aria-label="Status filter"
+              value={filter}
+              onChange={(event) => setFilter(event.target.value as FilterMode)}
+              className="h-9 max-w-[160px] shrink-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 font-mono text-[11px] text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+            >
+              <option value="all">All ({KNOWLEDGE_GRAPH.length})</option>
+              <option value="ready">Ready ({readyCount})</option>
+              <option value="mastered">Mastered ({masteredCount})</option>
+              <option value="due">Due ({dueSet.size})</option>
+              <option value="has-lab">Has Lab ({labBackedCount})</option>
+              <option value="has-transfer">Transfer Hubs ({transferBackedCount})</option>
+              <option value="has-multistep">Multistep ({multistepCatalogCount})</option>
+              <option value="has-bridge">Calc I Bridges ({bridgeCatalogCount})</option>
+            </select>
+          </div>
         </div>
 
-        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
+        {/* Mobile Row 2: Quick mastery summary + Continue CTA (always 2 crisp rows on phone) */}
+        <div className="flex items-center justify-between gap-2 md:hidden">
+          <span className="tabular font-mono text-[11px] text-[var(--muted)]">
+            {activeMasteredCount}/{activeGraphNodes.length} Mastered · {readyCount} Ready
+          </span>
+          <Link
+            href={`/session/${frontierTargetId}`}
+            className="inline-flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-[var(--radius)] bg-[var(--accent)] px-4 text-xs font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+          >
+            Continue →
+          </Link>
+        </div>
+
+        {/* Mobile Collapsible Filters Tray */}
+        {mobileFiltersOpen ? (
+          <div
+            id="map-filter-controls"
+            data-testid="map-mobile-filters-panel"
+            className="grid grid-cols-2 gap-2 border-t border-[var(--hairline)] pt-2 md:hidden"
+          >
+            <select
+              aria-label="Mobile tier filter"
+              value={String(tierFilter)}
+              onChange={(event) => {
+                const raw = event.target.value;
+                if (raw === "all") {
+                  setTierFilter("all");
+                  resetAtlas();
+                } else {
+                  const tier = Number(raw) as MathTier;
+                  setTierFilter(tier);
+                  isolateTier(tier);
+                }
+              }}
+              className="min-h-11 w-full rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 font-mono text-[11px] text-[var(--ink)] outline-none focus:border-[var(--accent)]"
+            >
+              <option value="all">{spineFocus ? "All Units (I–IX)" : "All Units"}</option>
+              {activeTiers.map((tier) => {
+                const row = masterySpine.tiers.find((t) => t.tier === tier);
+                const label =
+                  tier === 10
+                    ? "Unit X · Linear Algebra"
+                    : `Unit ${REGION_ROMAN[tier - 1] ?? tier} · ${row?.shortLabel ?? ""} (${row?.mastered ?? 0}/${row?.total ?? 0})`;
+                return (
+                  <option key={tier} value={String(tier)}>
+                    {label}
+                  </option>
+                );
+              })}
+            </select>
+            <select
+              aria-label="Mobile status filter"
+              value={filter}
+              onChange={(event) => setFilter(event.target.value as FilterMode)}
+              className="min-h-11 w-full rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 font-mono text-[11px] text-[var(--ink)] outline-none focus:border-[var(--accent)]"
+            >
+              <option value="all">All ({KNOWLEDGE_GRAPH.length})</option>
+              <option value="ready">Ready ({readyCount})</option>
+              <option value="mastered">Mastered ({masteredCount})</option>
+              <option value="due">Due ({dueSet.size})</option>
+              <option value="has-lab">Has Lab ({labBackedCount})</option>
+              <option value="has-transfer">Transfer Hubs ({transferBackedCount})</option>
+              <option value="has-multistep">Multistep ({multistepCatalogCount})</option>
+              <option value="has-bridge">Calc I Bridges ({bridgeCatalogCount})</option>
+            </select>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={spineFocus}
+              onClick={toggleSpineFocus}
+              className={
+                spineFocus
+                  ? "inline-flex min-h-11 items-center justify-between gap-1.5 rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent-soft)] px-3 font-mono text-[10px] font-medium uppercase tracking-[0.06em] text-[var(--accent-text)]"
+                  : "inline-flex min-h-11 items-center justify-between gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[10px] uppercase tracking-[0.06em] text-[var(--ink)]"
+              }
+            >
+              <span>Units I–IX</span>
+              <span
+                aria-hidden
+                className={
+                  spineFocus
+                    ? "inline-flex h-3.5 w-6 items-center justify-end rounded-full border border-[var(--accent)] bg-[var(--accent)] p-0.5"
+                    : "inline-flex h-3.5 w-6 items-center justify-start rounded-full border border-[var(--hairline)] bg-[var(--sunken)] p-0.5"
+                }
+              >
+                <span className="h-2 w-2 rounded-full bg-[var(--surface)]" />
+              </span>
+            </button>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={peekFullSyllabus}
+              onClick={() => setPeekFullSyllabus((value) => !value)}
+              className="inline-flex min-h-11 items-center justify-between gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[10px] uppercase tracking-[0.06em] text-[var(--ink)]"
+            >
+              <span>Full Syllabus</span>
+              <span
+                aria-hidden
+                className={
+                  peekFullSyllabus
+                    ? "inline-flex h-3.5 w-6 items-center justify-end rounded-full border border-[var(--accent)] bg-[var(--accent)] p-0.5"
+                    : "inline-flex h-3.5 w-6 items-center justify-start rounded-full border border-[var(--hairline)] bg-[var(--sunken)] p-0.5"
+                }
+              >
+                <span className="h-2 w-2 rounded-full bg-[var(--surface)]" />
+              </span>
+            </button>
+          </div>
+        ) : null}
+
+        {/* Desktop Right Controls */}
+        <div className="hidden min-w-0 max-w-full flex-wrap items-center gap-2 md:flex">
           <span
             data-testid="map-mastery-count"
             className="tabular hidden font-mono text-[11px] text-[var(--muted)] lg:inline"
@@ -1309,7 +1453,7 @@ export function KnowledgeMapClient() {
           <button
             type="button"
             onClick={revealNext}
-            className="inline-flex h-8 items-center rounded-[var(--radius)] bg-[var(--accent)] px-3 text-xs font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+            className="inline-flex min-h-11 sm:min-h-8 items-center rounded-[var(--radius)] bg-[var(--accent)] px-3 text-xs font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
           >
             Show next
           </button>
@@ -1363,7 +1507,7 @@ export function KnowledgeMapClient() {
               type="button"
               aria-label="Show HUD"
               onClick={() => setHudHidden(false)}
-              className="tabular relative z-40 mx-3 mt-3 inline-flex min-h-10 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:absolute lg:left-4 lg:top-4 lg:mx-0 lg:mt-0"
+              className="tabular relative z-40 mx-3 mt-3 inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:absolute lg:left-4 lg:top-4 lg:mx-0 lg:mt-0 lg:min-h-10"
             >
               {profile.masteredCount}/{KNOWLEDGE_GRAPH.length} Mastered · {frontier.length} Ready · {dueSet.size} Due
             </button>
@@ -1374,7 +1518,7 @@ export function KnowledgeMapClient() {
               <button
                 type="button"
                 onClick={() => setHudHidden(true)}
-                className="inline-flex min-h-8 items-center border border-[var(--hairline)] px-2 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                className="inline-flex min-h-11 sm:min-h-8 items-center rounded-[var(--radius)] border border-[var(--hairline)] px-2.5 sm:px-2 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
               >
                 Hide
               </button>
@@ -1450,15 +1594,15 @@ export function KnowledgeMapClient() {
             </div>
           </aside>
           )}
-          <div className="relative z-40 mx-2 mb-2 mt-2 flex items-center gap-1.5 self-start rounded-[var(--radius)] border border-[var(--hairline)] bg-[color-mix(in_srgb,var(--surface)_94%,transparent)] px-2 py-1 lg:absolute lg:bottom-4 lg:left-4 lg:mx-0 lg:mb-0 lg:mt-0">
-            <button type="button" aria-label="Zoom out" onClick={() => { setAtlasImmediate(false); setAtlasFrame((c) => scaleAtlasFrame(c, 1 / 1.18)); }} className="inline-flex h-9 w-9 items-center justify-center rounded-[6px] border border-[var(--hairline)] bg-[var(--surface)] font-mono text-sm text-[var(--ink)] hover:border-[var(--accent)]">−</button>
+          <div className="relative z-40 mx-3 mb-2 mt-2 flex items-center gap-1.5 self-start rounded-[var(--radius)] border border-[var(--hairline)] bg-[color-mix(in_srgb,var(--surface)_94%,transparent)] px-2 py-1 lg:absolute lg:bottom-4 lg:left-4 lg:mx-0 lg:mb-0 lg:mt-0">
+            <button type="button" aria-label="Zoom out" onClick={() => { setAtlasImmediate(false); setAtlasFrame((c) => scaleAtlasFrame(c, 1 / 1.18)); }} className="inline-flex h-11 w-11 items-center justify-center rounded-[6px] border border-[var(--hairline)] bg-[var(--surface)] font-mono text-sm text-[var(--ink)] hover:border-[var(--accent)] lg:h-9 lg:w-9">−</button>
             <span className="tabular whitespace-nowrap px-1 font-mono text-[10px] text-[var(--muted)]">Zoom {zoomPct}%</span>
-            <button type="button" aria-label="Zoom in" onClick={() => { setAtlasImmediate(false); setAtlasFrame((c) => scaleAtlasFrame(c, 1.18)); }} className="inline-flex h-9 w-9 items-center justify-center rounded-[6px] border border-[var(--hairline)] bg-[var(--surface)] font-mono text-sm text-[var(--ink)] hover:border-[var(--accent)]">+</button>
-            <button type="button" onClick={resetAtlas} className="inline-flex min-h-9 items-center rounded-[6px] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink)] hover:border-[var(--accent)]">Reset View</button>
+            <button type="button" aria-label="Zoom in" onClick={() => { setAtlasImmediate(false); setAtlasFrame((c) => scaleAtlasFrame(c, 1.18)); }} className="inline-flex h-11 w-11 items-center justify-center rounded-[6px] border border-[var(--hairline)] bg-[var(--surface)] font-mono text-sm text-[var(--ink)] hover:border-[var(--accent)] lg:h-9 lg:w-9">+</button>
+            <button type="button" onClick={resetAtlas} className="inline-flex min-h-11 items-center rounded-[6px] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink)] hover:border-[var(--accent)] lg:min-h-9">Reset View</button>
           </div>
           <div
             className={[
-              "relative z-40 mx-2 mb-2 mt-2 flex max-w-full flex-wrap gap-1.5 lg:absolute lg:bottom-4 lg:mx-0 lg:mb-0 lg:mt-0 lg:w-max lg:max-w-[calc(100%-2rem)]",
+              "relative z-40 mx-3 mb-3 mt-1 flex max-w-full flex-wrap gap-1.5 lg:absolute lg:bottom-4 lg:mx-0 lg:mb-0 lg:mt-0 lg:w-max lg:max-w-[calc(100%-2rem)]",
               inspectorOpen
                 ? "lg:right-[356px] lg:left-auto lg:translate-x-0"
                 : "lg:left-1/2 lg:-translate-x-1/2",
@@ -1480,8 +1624,8 @@ export function KnowledgeMapClient() {
                 onClick={() => setSkyFilter(key)}
                 className={
                   skyFilter === key
-                    ? "inline-flex min-h-9 items-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--surface)] px-2.5 font-mono text-[10px] font-medium text-[var(--accent-text)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-                    : "inline-flex min-h-9 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-2.5 font-mono text-[10px] text-[var(--muted)] outline-none hover:border-[var(--accent)] hover:text-[var(--ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                    ? "inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--surface)] px-3 font-mono text-[10px] font-medium text-[var(--accent-text)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:min-h-9 lg:px-2.5"
+                    : "inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 font-mono text-[10px] text-[var(--muted)] outline-none hover:border-[var(--accent)] hover:text-[var(--ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:min-h-9 lg:px-2.5"
                 }
               >
                 {label}
@@ -1551,8 +1695,9 @@ export function KnowledgeMapClient() {
             role="dialog"
             aria-modal="true"
             aria-label={`Details for ${selected.title}`}
-            className="fixed inset-x-0 bottom-0 z-50 max-h-[82vh] overflow-x-hidden overflow-y-auto rounded-t-2xl border-x border-t-2 border-x-[var(--hairline)] border-t-[var(--accent)] bg-[var(--surface)] p-5"
+            className="fixed inset-x-0 bottom-0 z-50 max-h-[84vh] overflow-x-hidden overflow-y-auto rounded-t-2xl border-x border-t-2 border-x-[var(--hairline)] border-t-[var(--accent)] bg-[var(--surface)] px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3 shadow-[var(--sheet-shadow-lg)]"
           >
+            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[var(--hairline)]" aria-hidden />
             {view === "tree" ? renderTreeFolio() : renderInspectorBody(true)}
           </aside>
         </div>
