@@ -121,14 +121,14 @@ describe("Lab Missions & Concept Lab Discovery Loop", () => {
     render(<ConceptLabsGalleryClient />);
 
     await waitFor(() => {
-      expect(screen.getByTestId("labs-missions-total").textContent).toBe("2 / 126 Checks");
+      expect(screen.getByTestId("labs-missions-total").textContent).toBe("2 / 126 done");
     });
     expect(screen.getByTestId("lab-mission-badge-integers-negatives").textContent).toBe(
-      "2/3 Checks",
+      "2/3 done",
     );
-    expect(screen.getByTestId("lab-mission-badge-fraction-meaning").textContent).toBe(
-      "0/3 Checks",
-    );
+    // Upcoming locked Unit 2 visual is hidden by default until toggled
+    expect(screen.queryByTestId("lab-mission-badge-fraction-meaning")).toBeNull();
+    expect(document.body.textContent).not.toContain("Plate 01");
   });
 
   it("keeps TodayFeedClient free of cluttered Lab Mission side chips", async () => {

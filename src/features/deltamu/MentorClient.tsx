@@ -12,7 +12,6 @@ import {
   KNOWLEDGE_GRAPH,
 } from "./graph";
 import {
-  generateMentorBriefing,
   inlineMathCopy,
   readableMath,
   toPlainMath,
@@ -28,20 +27,11 @@ import { useDeltaMuState } from "./useDeltaMuState";
 
 const THREAD_KEY = "deltamu.mentor.thread.v1";
 
-const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"] as const;
-
-const MODES: { id: MentorStyleMode; label: string }[] = [
-  { id: "socratic", label: "Socratic Hint" },
-  { id: "walkthrough", label: "Step-by-Step Walkthrough" },
-  { id: "diagnose", label: "Diagnose My Slip" },
-  { id: "quiz", label: "Quiz Me" },
-];
-
 const MODE_LABEL: Record<MentorStyleMode, string> = {
-  socratic: "Socratic Hint",
-  walkthrough: "Step-by-Step Walkthrough",
-  diagnose: "Diagnose My Slip",
-  quiz: "Quiz Me",
+  socratic: "Explanation",
+  walkthrough: "Walkthrough",
+  diagnose: "Mistake Check",
+  quiz: "Practice",
 };
 
 interface ThreadCitedNode extends MentorCitedNode {
@@ -101,20 +91,6 @@ function isThreadMessage(value: unknown): value is ThreadMessage {
   if (!value || typeof value !== "object") return false;
   const message = value as ThreadMessage;
   return (message.role === "user" || message.role === "mentor") && typeof message.text === "string";
-}
-
-function chipsFor(mode: MentorStyleMode, title: string): string[] {
-  const topic = title || "this topic";
-  if (mode === "walkthrough") {
-    return [`Walk through ${topic}`, `Show each move in ${topic}`, `Connect ${topic} to its prerequisite`];
-  }
-  if (mode === "diagnose") {
-    return [`Diagnose my slip on ${topic}`, `What did I confuse in ${topic}?`, `How do I repair ${topic}?`];
-  }
-  if (mode === "quiz") {
-    return [`Quiz me on ${topic}`, `One check question for ${topic}`, `A fresh variation of ${topic}`];
-  }
-  return [`Why does ${topic} work?`, `What should I notice first in ${topic}?`, `One guiding question on ${topic}`];
 }
 
 function formulaCards(node: KnowledgeNode | undefined): { id: string; label: string; formula: string }[] {
@@ -291,21 +267,24 @@ function FormulaWell({ formula, label }: { formula: string; label: string }) {
         className="atelier-serif flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-2 text-lg text-[var(--ink)] sm:text-xl"
       />
       <span className="mt-1.5 flex items-center justify-between gap-3">
-        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">{label}</span>
+        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
+          {label}
+        </span>
         <CopyFormulaButton text={formula} />
       </span>
     </div>
   );
 }
 
-const MATH_SYMBOLS: { symbol: string; label: string }[] = [
+const BASE_MATH_SYMBOLS: { symbol: string; label: string }[] = [
   { symbol: "^", label: "Insert exponent" },
   { symbol: "√", label: "Insert square root" },
   { symbol: "÷", label: "Insert divide" },
   { symbol: "π", label: "Insert pi" },
   { symbol: "≤", label: "Insert less than or equal" },
-  { symbol: "∫", label: "Insert integral" },
 ];
+
+const CALC_MATH_SYMBOL = { symbol: "∫", label: "Insert integral" };
 
 const PILL_SECONDARY =
   "inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--surface-2)] px-3.5 py-1.5 text-xs font-medium text-[var(--ink)] outline-none transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] focus-visible:shadow-[var(--focus-ring)]";
@@ -319,7 +298,6 @@ export function MentorClient() {
   const { state, ready } = context ?? local;
   const searchParams = useSearchParams();
   const topicQuery = searchParams.get("topic") ?? searchParams.get("node");
-  const now = ready ? Date.now() : 0;
   const [messages, setMessages] = useState<ThreadMessage[]>([]);
   const [hydrated, setHydrated] = useState(false);
   const [question, setQuestion] = useState("");
@@ -372,9 +350,7 @@ export function MentorClient() {
   );
   const frontier = ready ? getFrontierNodes(state.mastery) : [];
   const pinned = pinnedId ? getNode(pinnedId) : undefined;
-  const focusNode = pinned ?? frontier[0] ?? KNOWLEDGE_GRAPH[0];
-  const briefing = ready ? generateMentorBriefing(state, now) : null;
-  const welcomeSteps = focusNode?.workedExamples[0]?.steps.slice(0, 3) ?? [];
+  const focusNode = pinned ?? frontier[0] ?? KNOWLEDGE_GRAPH[0]!;
   const repairIds = useMemo(() => new Set(slips.map((slip) => slip.nodeId)), [slips]);
 
   const topicGroups = useMemo(() => {
@@ -446,7 +422,7 @@ export function MentorClient() {
         suggestedActions?: MentorSuggestedAction[];
       };
       if (!response.ok || !body.ok || typeof body.reply !== "string") {
-        throw new Error(typeof body.error === "string" ? body.error : "The mentor link did not answer.");
+        throw new Error(typeof body.error === "string" ? body.error : "The tutor could not answer right now.");
       }
       const citedNodes = (body.citedNodes ?? []).map((node) => ({
         ...node,
@@ -460,7 +436,9 @@ export function MentorClient() {
             ? top.formula
             : null;
       const derivationSteps = Array.isArray(body.derivationSteps)
-        ? body.derivationSteps.filter((step): step is string => typeof step === "string").map((step) => readableMath(step))
+        ? body.derivationSteps
+            .filter((step): step is string => typeof step === "string")
+            .map((step) => readableMath(step))
         : [];
       setMessages((current) => [
         ...current,
@@ -480,7 +458,7 @@ export function MentorClient() {
         },
       ]);
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : "The mentor link did not answer.";
+      const message = cause instanceof Error ? cause.message : "The tutor could not answer right now.";
       setError(toPlainMath(message));
       setLastFailed({ text: trimmed, mode });
     } finally {
@@ -488,24 +466,33 @@ export function MentorClient() {
     }
   }
 
-  if (!ready || !briefing) {
+  if (!ready) {
     return <div className="min-h-[50vh]" aria-busy="true" />;
   }
 
-  const activeFrontier = frontier[0];
-  const promptChips = chipsFor(mentorMode, focusNode?.title ?? "").slice(0, 3);
   const references = formulaCards(focusNode);
-  const workedExample = focusNode?.workedExamples[0] ?? null;
-  const focusSlip = slips.find((slip) => slip.nodeId === focusNode?.id) ?? slips[0] ?? null;
-  const welcomeNote = codexText(
-    `${briefing.headline}. ${briefing.body}`,
-    welcomeSteps.map((step) => readableMath(step)),
-  );
-  const seminarPeers = focusNode ? KNOWLEDGE_GRAPH.filter((node) => node.tier === focusNode.tier) : [];
-  const seminarIndex = focusNode ? Math.max(1, seminarPeers.findIndex((node) => node.id === focusNode.id) + 1) : 1;
-  const seminarRoman = ROMAN[focusNode?.tier ?? 1] ?? "I";
-  const marginalia = focusNode?.calculusBridge ?? focusNode?.idea ?? "";
+  const workedExample = focusNode.workedExamples[0] ?? null;
+  const focusSlip = slips.find((slip) => slip.nodeId === focusNode.id) ?? slips[0] ?? null;
   const topicCount = topicGroups.unlocked.length + topicGroups.locked.length;
+  const mathSymbols = focusNode.tier >= 7 ? [...BASE_MATH_SYMBOLS, CALC_MATH_SYMBOL] : BASE_MATH_SYMBOLS;
+
+  const starters: { label: string; prompt: string; mode: MentorStyleMode }[] = [
+    {
+      label: "Explain this simply",
+      prompt: `Explain ${focusNode.shortTitle} simply`,
+      mode: "socratic",
+    },
+    {
+      label: "Walk through an example",
+      prompt: `Walk through an example of ${focusNode.shortTitle}`,
+      mode: "walkthrough",
+    },
+    {
+      label: "Give me one practice problem",
+      prompt: `Give me one practice problem on ${focusNode.shortTitle}`,
+      mode: "quiz",
+    },
+  ];
 
   const renderTopicItem = (node: KnowledgeNode) => {
     const status = getNodeStatus(node.id, state.mastery);
@@ -517,7 +504,13 @@ export function MentorClient() {
         : status === "available" || status === "learning"
           ? "text-[var(--accent-text)]"
           : "text-[var(--ink)]";
-    const badge = repair ? "REPAIR" : status === "locked" ? "LOCKED" : status === "mastered" ? "CHARTED" : "FRONTIER";
+    const badge = repair
+      ? "Needs practice"
+      : status === "locked"
+        ? "Locked"
+        : status === "mastered"
+          ? "Mastered"
+          : "Ready";
     const isPinned = pinnedId === node.id;
     return (
       <li
@@ -532,15 +525,18 @@ export function MentorClient() {
           <button
             type="button"
             aria-pressed={isPinned}
-            aria-label={isPinned ? `PINNED ${node.shortTitle}` : `PIN ${node.shortTitle}`}
+            aria-label={isPinned ? `Selected ${node.shortTitle}` : `Select ${node.shortTitle}`}
             className={
               isPinned
                 ? "inline-flex min-h-9 items-center rounded-full bg-[var(--accent)] px-2.5 font-mono text-[10px] text-[var(--accent-fg)] outline-none focus-visible:shadow-[var(--focus-ring)]"
                 : "inline-flex min-h-9 items-center rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-2.5 font-mono text-[10px] text-[var(--muted)] outline-none hover:border-[var(--accent)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
             }
-            onClick={() => setPinnedId(isPinned ? null : node.id)}
+            onClick={() => {
+              setPinnedId(isPinned ? null : node.id);
+              if (!isPinned) setRailOpen(false);
+            }}
           >
-            {isPinned ? "PINNED" : "PIN"}
+            {isPinned ? "Selected" : "Choose"}
           </button>
         </span>
       </li>
@@ -549,103 +545,78 @@ export function MentorClient() {
 
   return (
     <div className="mx-auto flex min-h-0 w-full min-w-0 max-w-3xl flex-col lg:h-[calc(100dvh-6rem)] lg:max-h-[calc(100dvh-6rem)]">
-      {/* Compact Header: Mode tabs + Active topic selector pill */}
-      <header className="shrink-0 space-y-3 border-b border-[var(--hairline)] pb-3">
-        <div
-          role="tablist"
-          aria-label="Mentor mode"
-          className="flex flex-nowrap items-center gap-x-4 overflow-x-auto whitespace-nowrap sm:gap-x-5"
-        >
-          {MODES.map((mode) => {
-            const selected = mentorMode === mode.id;
-            return (
+      {/* Clean Header: Math Tutor · Active Topic */}
+      <header className="shrink-0 space-y-3 border-b border-[var(--hairline)] pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="atelier-serif truncate text-2xl font-normal tracking-tight text-[var(--ink)] sm:text-3xl">
+              Math Tutor · {focusNode.shortTitle}
+            </h1>
+            <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[var(--muted)]">
+              <span className="font-mono text-[11px]">Unit {focusNode.tier}</span>
+              <span aria-hidden>·</span>
               <button
-                key={mode.id}
                 type="button"
-                role="tab"
-                aria-selected={selected}
-                className={
-                  selected
-                    ? "inline-flex min-h-10 shrink-0 items-center border-b-2 border-[var(--accent)] text-left text-xs font-medium text-[var(--ink)] outline-none focus-visible:shadow-[var(--focus-ring)] sm:text-sm"
-                    : "inline-flex min-h-10 shrink-0 items-center border-b-2 border-transparent text-left text-xs text-[var(--muted)] outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] sm:text-sm"
-                }
-                onClick={() => setMentorMode(mode.id)}
+                onClick={() => setRailOpen((open) => !open)}
+                className="font-medium text-[var(--accent-text)] underline-offset-4 outline-none hover:underline focus-visible:shadow-[var(--focus-ring)]"
               >
-                {mode.label}
+                Change topic
               </button>
-            );
-          })}
-          <span className="ml-auto inline-flex shrink-0 items-center gap-2 pl-2">
+              {pinned ? (
+                <button
+                  type="button"
+                  aria-label="Reset selected topic"
+                  className="text-[var(--muted)] underline-offset-4 outline-none hover:text-[var(--ink)] hover:underline focus-visible:shadow-[var(--focus-ring)]"
+                  onClick={() => setPinnedId(null)}
+                >
+                  (Reset)
+                </button>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2">
             {messages.length > 0 ? (
               <button
                 type="button"
-                className="inline-flex min-h-9 shrink-0 items-center rounded-[var(--radius)] px-2.5 text-xs text-[var(--muted)] outline-none transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
+                className="inline-flex min-h-11 items-center rounded-[var(--radius)] px-3 text-xs text-[var(--muted)] outline-none transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] sm:min-h-9"
                 onClick={() => {
                   setMessages([]);
                   setError("");
                   setLastFailed(null);
                 }}
               >
-                Clear thread
+                Clear chat
               </button>
             ) : null}
-          </span>
-        </div>
-
-        {/* Active-topic selector pill + collapsible Formula Sheet trigger */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-3 py-1 text-xs shadow-[var(--sheet-shadow)]">
-            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]" aria-hidden />
             <button
               type="button"
+              aria-expanded={railOpen}
+              aria-controls="mentor-formula-drawer"
+              className={
+                railOpen
+                  ? "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-[var(--accent)] bg-[var(--accent-soft)] px-3.5 text-xs font-medium text-[var(--accent-text)] outline-none focus-visible:shadow-[var(--focus-ring)] sm:min-h-9"
+                  : "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-3.5 text-xs font-medium text-[var(--muted)] outline-none transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] sm:min-h-9"
+              }
               onClick={() => setRailOpen((open) => !open)}
-              className="min-w-0 truncate text-left font-medium text-[var(--ink)] outline-none hover:text-[var(--accent-text)] focus-visible:shadow-[var(--focus-ring)]"
             >
-              {pinned ? `Pinned: ${pinned.title}` : `Topic: ${focusNode?.shortTitle ?? "Frontier"}`}
+              Formulas &amp; Topics
             </button>
-            <span className="shrink-0 font-mono text-[10px] text-[var(--muted)]">
-              § {seminarRoman}.{seminarIndex}
-            </span>
-            {pinned ? (
-              <button
-                type="button"
-                aria-label="Remove pinned topic"
-                className="ml-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[var(--muted)] outline-none transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
-                onClick={() => setPinnedId(null)}
-              >
-                ×
-              </button>
-            ) : null}
           </div>
-
-          <button
-            type="button"
-            aria-expanded={railOpen}
-            aria-controls="mentor-formula-drawer"
-            aria-label="Formula Sheet"
-            className={
-              railOpen
-                ? "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-[var(--accent)] bg-[var(--accent-soft)] px-3 text-xs font-medium text-[var(--accent-text)] outline-none focus-visible:shadow-[var(--focus-ring)]"
-                : "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--muted)] outline-none transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
-            }
-            onClick={() => setRailOpen((open) => !open)}
-          >
-            Formula Sheet
-          </button>
         </div>
 
         {/* Collapsible Reference & Topic Picker Drawer */}
         {railOpen ? (
           <aside
             id="mentor-formula-drawer"
-            className="max-h-[46vh] space-y-5 overflow-y-auto rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-4 shadow-[var(--sheet-shadow)] sm:p-5"
-            aria-label="Pinned formula sheet"
+            className="max-h-[48vh] space-y-5 overflow-y-auto rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-4 shadow-[var(--sheet-shadow)] sm:p-5"
+            aria-label="Formulas and topic picker"
           >
             <div className="flex items-center justify-between gap-3 border-b border-[var(--hairline)] pb-2.5">
-              <p className="os-kicker text-[var(--muted)]">Context &amp; Reference</p>
+              <p className="os-kicker text-[var(--muted)]">Formulas &amp; Topics</p>
               <button
                 type="button"
-                aria-label="Close formula sheet"
+                aria-label="Close formulas and topics"
                 className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-base text-[var(--muted)] outline-none transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
                 onClick={() => setRailOpen(false)}
               >
@@ -655,11 +626,11 @@ export function MentorClient() {
 
             {focusSlip ? (
               <section
-                aria-label="Active slip diagnosis"
+                aria-label="Active mistake"
                 className="space-y-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-3.5"
               >
                 <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--warn)]">
-                  Active slip diagnosis
+                  Recent mistake
                 </p>
                 <p className="text-sm leading-relaxed text-[var(--ink)]">
                   <MathText text={inlineMathCopy(focusSlip.diagnosis)} />
@@ -668,13 +639,13 @@ export function MentorClient() {
                   href="/session/slips"
                   className="inline-flex min-h-9 items-center text-xs font-medium text-[var(--accent-text)] underline underline-offset-4"
                 >
-                  Repair Slip →
+                  Practice Mistakes →
                 </Link>
               </section>
             ) : null}
 
             <div className="grid gap-5 md:grid-cols-2">
-              <section className="space-y-2.5" aria-label="Pinned formulas">
+              <section className="space-y-2.5" aria-label="Key formulas">
                 <h2 className="os-kicker text-[var(--muted)]">Key formula</h2>
                 {references.length === 0 ? (
                   <p className="text-sm text-[var(--muted)]">This topic has no stored formula yet.</p>
@@ -723,9 +694,12 @@ export function MentorClient() {
               ) : null}
             </div>
 
-            <section className="space-y-2.5 border-t border-[var(--hairline)] pt-4" aria-label="Pin curriculum topic">
+            <section
+              className="space-y-2.5 border-t border-[var(--hairline)] pt-4"
+              aria-label="Choose a topic"
+            >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="os-kicker text-[var(--muted)]">Topic pins</h2>
+                <h2 className="os-kicker text-[var(--muted)]">Choose a topic</h2>
                 <div className="flex items-center gap-3">
                   <span className="font-mono text-[10px] text-[var(--muted)]">
                     {`${topicCount} ${topicCount === 1 ? "topic" : "topics"}`}
@@ -736,28 +710,27 @@ export function MentorClient() {
                     className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)] underline underline-offset-4 outline-none hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
                     onClick={() => setShowLocked((value) => !value)}
                   >
-                    {showLocked ? "Unlocked only" : "Show locked syllabus"}
+                    {showLocked ? "Unlocked only" : "Show locked topics"}
                   </button>
                 </div>
               </div>
-              <p className="sr-only">Pin curriculum topic ({KNOWLEDGE_GRAPH.length})</p>
               <input
                 type="search"
                 value={topicQueryText}
                 onChange={(event) => setTopicQueryText(event.target.value)}
-                placeholder="Pin a concept..."
-                aria-label="Pin a concept"
+                placeholder="Search topics…"
+                aria-label="Search topics"
                 className="min-h-10 w-full min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 text-sm text-[var(--ink)] outline-none placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:bg-[var(--surface)]"
               />
               {topicGroups.unlocked.length + topicGroups.locked.length === 0 ? (
-                <p className="px-2 py-2 text-sm text-[var(--muted)]">No concept matches.</p>
+                <p className="px-2 py-2 text-sm text-[var(--muted)]">No matching topics.</p>
               ) : (
                 <div className="max-h-44 space-y-2 overflow-y-auto pr-1">
                   <ul className="space-y-1">{topicGroups.unlocked.map(renderTopicItem)}</ul>
                   {topicGroups.locked.length > 0 ? (
                     <>
                       <p className="pt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
-                        Locked
+                        Upcoming
                       </p>
                       <ul className="space-y-1">{topicGroups.locked.map(renderTopicItem)}</ul>
                     </>
@@ -770,74 +743,80 @@ export function MentorClient() {
       </header>
 
       {/* Single-column calm conversation stream */}
-      <section className="flex min-h-0 min-w-0 flex-1 flex-col" aria-label="Research thread">
+      <section className="flex min-h-0 min-w-0 flex-1 flex-col" aria-label="Tutor conversation">
         <div ref={threadRef} id="mentor-thread" className="min-h-0 min-w-0 flex-1 overflow-y-auto py-5">
           <div className="min-w-0 space-y-5" aria-live="polite">
-            {/* Initial Briefing Card */}
-            <article className="min-w-0 space-y-4 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-5 shadow-[var(--sheet-shadow)] sm:p-6">
-              <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--accent-text)]">
-                Mentor · {activeFrontier ? "Frontier briefing" : "Day 1 briefing"}
+            {/* Calm Greeting Card */}
+            <article
+              data-testid="tutor-welcome-card"
+              className="min-w-0 space-y-4 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-5 shadow-[var(--sheet-shadow)] sm:p-6"
+            >
+              <p className="atelier-serif text-xl leading-snug tracking-tight text-[var(--ink)] sm:text-2xl">
+                Stuck on a step? Ask a question or paste a problem.
               </p>
-              <h1 className="atelier-serif text-2xl tracking-tight text-[var(--ink)] sm:text-3xl">
-                {toPlainMath(briefing.headline)}
-              </h1>
-              <p className="text-sm leading-relaxed text-[var(--ink)]">
-                <MathText text={inlineMathCopy(briefing.body)} />
+              <p className="text-sm leading-relaxed text-[var(--muted)]">
+                <MathText text={inlineMathCopy(focusNode.idea)} />
               </p>
-              {marginalia ? (
+              {focusNode.tier >= 7 && focusNode.calculusBridge ? (
                 <blockquote className="rounded-[var(--radius)] border-l-2 border-[var(--accent)] bg-[var(--surface-2)] px-4 py-3">
-                  <p className="atelier-serif text-base italic leading-relaxed text-[var(--ink)]">
-                    <MathText text={inlineMathCopy(marginalia)} />
+                  <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--accent-text)]">
+                    Calculus connection
+                  </p>
+                  <p className="mt-1 text-sm leading-relaxed text-[var(--ink)]">
+                    <MathText text={inlineMathCopy(focusNode.calculusBridge)} />
                   </p>
                 </blockquote>
               ) : null}
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                <Link href={focusNode ? `/session/${focusNode.id}` : briefing.ctaHref} className={PILL_ACCENT}>
-                  {focusNode ? `Practice ${focusNode.shortTitle} →` : `${toPlainMath(briefing.ctaLabel)} →`}
+
+              {messages.length === 0 ? (
+                <div className="flex flex-wrap items-center gap-2 pt-1" aria-label="Starter prompts">
+                  {starters.map((starter) => (
+                    <button
+                      key={starter.label}
+                      type="button"
+                      className="inline-flex min-h-11 items-center rounded-full border border-[var(--hairline)] bg-[var(--surface-2)] px-4 py-2 text-left text-xs font-medium text-[var(--ink)] outline-none transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-text)] focus-visible:shadow-[var(--focus-ring)] sm:min-h-9"
+                      onClick={() => {
+                        setMentorMode(starter.mode);
+                        void transmit(starter.prompt, starter.mode);
+                      }}
+                    >
+                      {starter.label}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+
+              <div className="flex flex-wrap items-center gap-3 border-t border-[var(--hairline)] pt-3 text-xs">
+                <Link
+                  href={`/session/${focusNode.id}`}
+                  className="inline-flex min-h-9 items-center font-medium text-[var(--accent-text)] underline-offset-4 hover:underline"
+                >
+                  Practice {focusNode.shortTitle} →
                 </Link>
-                {savedIds.includes("briefing") ? (
-                  <Link href="/notebook?tab=journal" className={PILL_SECONDARY}>
-                    Saved to Study Notes
-                  </Link>
-                ) : (
-                  <button
-                    type="button"
-                    aria-pressed={false}
-                    className={PILL_SECONDARY}
-                    onClick={() => {
-                      const body = welcomeNote.trim();
-                      if (!body) return;
-                      saveNote(body, null, focusNode?.id ?? null);
-                      setSavedIds((current) => [...current, "briefing"]);
-                    }}
-                  >
-                    Save to Notes
-                  </button>
-                )}
               </div>
             </article>
 
-            {/* Top Recurring Misconceptions */}
+            {/* Recurring Mistakes (only when learner has open slips) */}
             {recurringMisconceptions && recurringMisconceptions.items.length > 0 ? (
               <section
-                aria-label="Top recurring misconceptions"
+                aria-label="Recurring mistakes"
                 data-testid="mentor-recurring-misconceptions"
                 className="min-w-0 space-y-3.5 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-5 shadow-[var(--sheet-shadow)] sm:p-6"
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <div>
                     <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--warn)]">
-                      Misconception Intelligence · {recurringMisconceptions.totalOpenCount} open
+                      Needs Practice · {recurringMisconceptions.totalOpenCount} open
                     </p>
                     <h2 className="atelier-serif mt-1 text-xl tracking-tight text-[var(--ink)]">
-                      Top Recurring Misconceptions
+                      Recurring Mistakes
                     </h2>
                   </div>
                   <Link
                     href="/session/slips"
                     className="inline-flex min-h-9 items-center font-mono text-[11px] font-medium text-[var(--accent-text)] underline-offset-4 hover:underline"
                   >
-                    Repair All Slips →
+                    Practice All →
                   </Link>
                 </div>
 
@@ -853,8 +832,8 @@ export function MentorClient() {
                           <span className="truncate text-sm font-semibold text-[var(--ink)]">
                             {item.nodeTitle}
                           </span>
-                          <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
-                            Tier {ROMAN[item.tier] ?? item.tier}
+                          <span className="shrink-0 font-mono text-[10px] text-[var(--muted)]">
+                            Unit {item.tier}
                           </span>
                         </div>
                         <span className="tabular shrink-0 rounded-full border border-[color-mix(in_srgb,var(--warn)_35%,var(--hairline))] bg-[var(--surface)] px-2.5 py-0.5 font-mono text-[10px] font-medium text-[var(--warn)]">
@@ -868,11 +847,11 @@ export function MentorClient() {
 
                       <div className="flex flex-wrap items-center gap-2">
                         <Link href={item.repairHref} className={PILL_ACCENT}>
-                          Repair Drill →
+                          Practice Topic →
                         </Link>
                         {item.labHref ? (
                           <Link href={item.labHref} className={PILL_SECONDARY}>
-                            Open Concept Lab →
+                            Open Visual →
                           </Link>
                         ) : null}
                         <button
@@ -882,13 +861,13 @@ export function MentorClient() {
                             setPinnedId(item.nodeId);
                             setMentorMode("diagnose");
                             void transmit(
-                              `Diagnose my recurring slip on ${item.nodeTitle}`,
+                              `Help me fix my recurring mistake on ${item.nodeTitle}`,
                               "diagnose",
                               item.nodeId,
                             );
                           }}
                         >
-                          Ask Mentor
+                          Ask Tutor
                         </button>
                       </div>
                     </li>
@@ -931,7 +910,7 @@ export function MentorClient() {
                   className="min-w-0 space-y-4 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-5 shadow-[var(--sheet-shadow)] sm:p-6"
                 >
                   <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--accent-text)]">
-                    Mentor
+                    Math Tutor
                     {message.mentorMode ? ` · ${MODE_LABEL[message.mentorMode]}` : ""}
                   </p>
                   <p className="text-sm leading-relaxed break-words text-[var(--ink)]">
@@ -942,22 +921,21 @@ export function MentorClient() {
                   ) : null}
                   <DerivationStrip steps={displaySteps(message)} />
 
-                  {/* Capped to at most 3 clean follow-up pills */}
                   <div className="flex flex-wrap items-center gap-2 pt-1" aria-label="Quick follow-up actions">
                     <button
                       type="button"
                       className={PILL_SECONDARY}
                       onClick={() => {
                         setMentorMode("socratic");
-                        void transmit("Show a smaller hint", "socratic");
+                        void transmit("Show a simpler hint", "socratic");
                       }}
                     >
-                      Smaller hint
+                      Simpler hint
                     </button>
 
                     {isSaved ? (
-                      <Link href="/notebook?tab=journal" className={PILL_SECONDARY}>
-                        Saved to Study Notes
+                      <Link href="/notebook?tab=notes" className={PILL_SECONDARY}>
+                        Saved to Notes
                       </Link>
                     ) : (
                       <button
@@ -967,7 +945,7 @@ export function MentorClient() {
                         onClick={() => {
                           const body = codexText(message.text, message.derivationSteps).trim();
                           if (!body) return;
-                          saveNote(body, null, message.citedNodes?.[0]?.id ?? focusNode?.id ?? null);
+                          saveNote(body, null, message.citedNodes?.[0]?.id ?? focusNode.id);
                           setSavedIds((current) => [...current, message.id]);
                         }}
                       >
@@ -992,7 +970,7 @@ export function MentorClient() {
                   aria-hidden="true"
                   className="h-2 w-2 animate-pulse rounded-full bg-[var(--accent)] motion-reduce:animate-none"
                 />
-                Mentor · Thinking…
+                Math Tutor · Thinking…
               </p>
             ) : null}
 
@@ -1017,34 +995,16 @@ export function MentorClient() {
         </div>
 
         {/* Calm Bottom Composer */}
-        <div className="shrink-0 space-y-2.5 border-t border-[var(--hairline)] pt-3 pb-2">
-          {messages.length === 0 ? (
-            <div className="flex flex-wrap items-center gap-2">
-              {promptChips.map((chip) => (
-                <button
-                  key={chip}
-                  type="button"
-                  className="inline-flex min-h-9 max-w-full items-center rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-3.5 py-1.5 text-left text-xs break-words text-[var(--muted)] outline-none transition-colors hover:border-[var(--accent)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
-                  onClick={() => {
-                    setQuestion(chip);
-                    void transmit(chip);
-                  }}
-                >
-                  {chip}
-                </button>
-              ))}
-            </div>
-          ) : null}
-
+        <div className="shrink-0 space-y-2.5 border-t border-[var(--hairline)] pt-3 pb-24 sm:pb-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div role="group" aria-label="Math symbols" className="flex flex-wrap items-center gap-1">
-              {MATH_SYMBOLS.map((entry) => (
+              {mathSymbols.map((entry) => (
                 <button
                   key={entry.symbol}
                   type="button"
                   aria-label={entry.label}
                   title={entry.label}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] text-sm text-[var(--ink)] outline-none transition-colors hover:border-[var(--accent)] hover:bg-[var(--surface-2)] focus-visible:shadow-[var(--focus-ring)]"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] text-sm text-[var(--ink)] outline-none transition-colors hover:border-[var(--accent)] hover:bg-[var(--surface-2)] focus-visible:shadow-[var(--focus-ring)] sm:h-9 sm:w-9"
                   onClick={() => insertSymbol(entry.symbol)}
                 >
                   {entry.symbol}
@@ -1057,7 +1017,7 @@ export function MentorClient() {
           </div>
 
           <form
-            aria-label="Ask AI Mentor"
+            aria-label="Ask Math Tutor"
             className="flex min-w-0 items-end gap-2 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-2 shadow-[var(--sheet-shadow)] transition-colors focus-within:border-[var(--accent)]"
             onSubmit={(event) => {
               event.preventDefault();
@@ -1065,7 +1025,7 @@ export function MentorClient() {
             }}
           >
             <label htmlFor="mentor-question" className="sr-only">
-              Ask AI Mentor
+              Ask Math Tutor
             </label>
             <textarea
               ref={textareaRef}
@@ -1080,13 +1040,13 @@ export function MentorClient() {
                   void transmit(question);
                 }
               }}
-              placeholder="Ask the mentor…"
+              placeholder="Ask a question or paste a problem…"
               className="atelier-field max-h-[120px] min-h-10 w-full min-w-0 flex-1 resize-none overflow-y-auto bg-transparent px-2.5 py-2 text-sm leading-6 text-[var(--ink)] outline-none placeholder:text-[var(--muted)]"
             />
             <button
               type="submit"
               aria-busy={pending || undefined}
-              className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-[var(--radius)] bg-[var(--accent)] px-4 text-sm font-medium text-[var(--accent-fg)] outline-none transition-colors hover:bg-[var(--accent-hover)] focus-visible:shadow-[var(--focus-ring)]"
+              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-[var(--radius)] bg-[var(--accent)] px-4 text-sm font-medium text-[var(--accent-fg)] outline-none transition-colors hover:bg-[var(--accent-hover)] focus-visible:shadow-[var(--focus-ring)] sm:min-h-10"
             >
               Send<span aria-hidden="true">→</span>
             </button>

@@ -15,10 +15,9 @@ import { getNodeVisibility, getTierUnlockSummary } from "./unlocks";
 import { useDeltaMuState } from "./useDeltaMuState";
 import type { MathTier } from "./types";
 
-const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"] as const;
 const PAGE_SIZE = 6;
 
-/** Complete 42-instrument suite covering 90/90 Knowledge Graph nodes (100%). */
+/** Complete 42-visual suite covering 90/90 Knowledge Graph nodes (100%). */
 const LAB_IDS = [
   "place-value",
   "factors-multiples",
@@ -87,8 +86,6 @@ const LABS: readonly LabCard[] = LAB_IDS.flatMap((nodeId) => {
   ];
 });
 
-type LabFilter = "all" | "unlocked" | "sealed";
-
 export function ConceptLabsGalleryClient() {
   const { state, ready } = useDeltaMuState();
   const router = useRouter();
@@ -96,9 +93,8 @@ export function ConceptLabsGalleryClient() {
   const searchParams = useSearchParams();
   const paramId = searchParams.get("lab");
   const paramPeek = searchParams.get("peek") === "1";
-  const [filter, setFilter] = useState<LabFilter>("all");
+  const [showUpcoming, setShowUpcoming] = useState(paramPeek);
   const [page, setPage] = useState(0);
-  const [peekAll, setPeekAll] = useState(paramPeek);
   const [openId, setOpenId] = useState<string | null>(null);
   const closedParamRef = useRef<string | null>(null);
   const pendingOpenRef = useRef<string | null>(null);
@@ -113,18 +109,19 @@ export function ConceptLabsGalleryClient() {
     return open;
   }, [state.mastery]);
 
-  const filtered = LABS.filter((lab) => {
-    const open = unlockedIds.has(lab.nodeId);
-    if (filter === "unlocked") return open;
-    if (filter === "sealed") return !open;
-    return true;
-  });
-  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const orderedLabs = useMemo(() => {
+    const unlockedList = LABS.filter((lab) => unlockedIds.has(lab.nodeId));
+    if (!showUpcoming) return unlockedList;
+    const upcomingList = LABS.filter((lab) => !unlockedIds.has(lab.nodeId));
+    return [...unlockedList, ...upcomingList];
+  }, [showUpcoming, unlockedIds]);
+
+  const pageCount = Math.max(1, Math.ceil(orderedLabs.length / PAGE_SIZE));
   const safePage = Math.min(page, pageCount - 1);
-  const visible = filtered.slice(safePage * PAGE_SIZE, safePage * PAGE_SIZE + PAGE_SIZE);
+  const visible = orderedLabs.slice(safePage * PAGE_SIZE, safePage * PAGE_SIZE + PAGE_SIZE);
   const openLab = LABS.find((lab) => lab.nodeId === openId) ?? null;
 
-  // Deep link: /labs?lab=<nodeId> opens that lab when it is unlocked (or peeked).
+  // Deep link: /labs?lab=<nodeId> opens that visual when it is unlocked (or peeked).
   useEffect(() => {
     if (!ready) return;
     if (!paramId) {
@@ -139,13 +136,13 @@ export function ConceptLabsGalleryClient() {
       LABS.find((entry) => entry.nodeId === paramId) ??
       (resolvedKind ? LABS.find((entry) => entry.kind === resolvedKind) : undefined);
     if (!lab) return;
-    if (unlockedIds.has(lab.nodeId) || peekAll || paramPeek) {
-      if (paramPeek && !peekAll) setPeekAll(true);
+    if (unlockedIds.has(lab.nodeId) || showUpcoming || paramPeek) {
+      if (paramPeek && !showUpcoming) setShowUpcoming(true);
       if (openId !== lab.nodeId) setOpenId(lab.nodeId);
     } else if (openId === lab.nodeId) {
       setOpenId(null);
     }
-  }, [ready, paramId, paramPeek, unlockedIds, peekAll, openId]);
+  }, [ready, paramId, paramPeek, unlockedIds, showUpcoming, openId]);
 
   function openLabById(nodeId: string) {
     closedParamRef.current = null;
@@ -178,14 +175,14 @@ export function ConceptLabsGalleryClient() {
               onClick={closeLab}
               className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 text-sm text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
             >
-              <span aria-hidden>←</span> Back to Gallery
+              <span aria-hidden>←</span> All Visuals
             </button>
             <div className="min-w-0">
               <h1 className="atelier-serif min-w-0 truncate text-2xl tracking-tight text-[var(--ink)] sm:text-3xl">
                 {openLab.title}
               </h1>
               <p className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
-                TIER {ROMAN[openLab.tier] ?? openLab.tier} · {openLab.domainLabel}
+                Unit {openLab.tier} · {openLab.domainLabel}
               </p>
             </div>
           </div>
@@ -202,70 +199,48 @@ export function ConceptLabsGalleryClient() {
   }
 
   return (
-    <div className="min-w-0">
+    <div className="min-w-0 pb-10">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="atelier-serif text-3xl leading-none text-[var(--ink)] sm:text-4xl">Concept Labs</h1>
-          <p className="mt-2 max-w-xl font-mono text-[11px] leading-relaxed tracking-[0.04em] text-[var(--muted)]">
-            Interactive geometric & algebraic instruments unlocked as you advance Tiers
+          <h1 className="atelier-serif text-3xl leading-none text-[var(--ink)] sm:text-4xl">
+            Interactive Visuals
+          </h1>
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-[var(--muted)]">
+            Explore math visually before or during practice.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <p
-            data-testid="labs-missions-total"
-            className="tabular rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-3.5 py-1.5 font-mono text-[11px] text-[var(--ink)] shadow-[var(--sheet-shadow)]"
-          >
-            {totalMissions.completed} / {totalMissions.total} Checks
-          </p>
-          <p className="rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-3.5 py-1.5 font-mono text-[11px] text-[var(--ink)] shadow-[var(--sheet-shadow)]">
-            {unlockedIds.size} of {LABS.length} Labs Unlocked
+          {totalMissions.completed > 0 ? (
+            <p
+              data-testid="labs-missions-total"
+              className="tabular rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-3.5 py-1.5 font-mono text-[11px] text-[var(--ink)] shadow-[var(--sheet-shadow)]"
+            >
+              {totalMissions.completed} / {totalMissions.total} done
+            </p>
+          ) : null}
+          <p className="rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-3.5 py-1.5 font-mono text-[11px] text-[var(--muted)] shadow-[var(--sheet-shadow)]">
+            {unlockedIds.size} of {LABS.length} unlocked
           </p>
         </div>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        <div
-          role="group"
-          aria-label="Lab filter"
-          className="inline-flex rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-0.5"
-        >
-          {(
-            [
-              ["all", "All"],
-              ["unlocked", "Unlocked"],
-              ["sealed", "Locked"],
-            ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              aria-pressed={filter === key}
-              onClick={() => {
-                setFilter(key);
-                setPage(0);
-              }}
-              className={
-                filter === key
-                  ? "inline-flex min-h-11 items-center rounded-[6px] bg-[var(--surface)] px-3 font-mono text-[11px] font-medium text-[var(--ink)] shadow-[var(--sheet-shadow)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] sm:min-h-10"
-                  : "inline-flex min-h-11 items-center rounded-[6px] px-3 font-mono text-[11px] text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] sm:min-h-10"
-              }
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
         <button
           type="button"
           role="switch"
-          aria-checked={peekAll}
-          onClick={() => setPeekAll((value) => !value)}
-          className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+          data-testid="labs-show-upcoming-toggle"
+          aria-checked={showUpcoming}
+          onClick={() => {
+            setShowUpcoming((value) => !value);
+            setPage(0);
+          }}
+          className="inline-flex min-h-11 items-center gap-2.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3.5 text-xs font-medium text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] sm:min-h-10"
         >
-          Peek All Labs
+          <span>Show upcoming units</span>
           <span
             aria-hidden
             className={
-              peekAll
+              showUpcoming
                 ? "inline-flex h-4 w-7 items-center justify-end rounded-full border border-[var(--accent)] bg-[var(--accent)] p-0.5"
                 : "inline-flex h-4 w-7 items-center justify-start rounded-full border border-[var(--hairline)] bg-[var(--sunken)] p-0.5"
             }
@@ -273,34 +248,41 @@ export function ConceptLabsGalleryClient() {
             <span className="h-2.5 w-2.5 rounded-full bg-[var(--surface)]" />
           </span>
         </button>
-        <div className="ml-auto flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setPage((value) => Math.max(0, Math.min(value, pageCount - 1) - 1))}
-            className="inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-          >
-            Previous
-          </button>
-          <span className="tabular px-1.5 font-mono text-[11px] text-[var(--muted)]">
-            {safePage + 1} / {pageCount}
-          </span>
-          <button
-            type="button"
-            onClick={() => setPage((value) => Math.min(pageCount - 1, Math.min(value, pageCount - 1) + 1))}
-            className="inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-          >
-            Next
-          </button>
-        </div>
+
+        {pageCount > 1 ? (
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setPage((value) => Math.max(0, Math.min(value, pageCount - 1) - 1))}
+              className="inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] sm:min-h-10"
+            >
+              Previous
+            </button>
+            <span className="tabular px-1.5 font-mono text-[11px] text-[var(--muted)]">
+              {safePage + 1} / {pageCount}
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                setPage((value) => Math.min(pageCount - 1, Math.min(value, pageCount - 1) + 1))
+              }
+              className="inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] sm:min-h-10"
+            >
+              Next
+            </button>
+          </div>
+        ) : null}
       </div>
 
       <ul className="mt-5 grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {visible.map((lab) => {
           const unlocked = unlockedIds.has(lab.nodeId);
-          const revealed = unlocked || peekAll;
-          const roman = ROMAN[lab.tier] ?? String(lab.tier);
-          const plateNum = String(LABS.findIndex((entry) => entry.nodeId === lab.nodeId) + 1).padStart(2, "0");
-          const labMissionProgress = getLabMissionProgress(lab.kind, state, undefined, completedMissionSet);
+          const labMissionProgress = getLabMissionProgress(
+            lab.kind,
+            state,
+            undefined,
+            completedMissionSet,
+          );
           return (
             <li key={lab.nodeId} className="min-w-0">
               <article
@@ -308,70 +290,47 @@ export function ConceptLabsGalleryClient() {
                 className="flex h-full min-w-0 flex-col rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] shadow-[var(--sheet-shadow)] transition-colors hover:border-[var(--accent)]/50"
               >
                 <div className="flex items-center justify-between gap-2 px-4 pt-3.5">
-                  <p className="min-w-0 truncate font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
-                    <span>Tier {roman} · </span>
-                    <span className={unlocked ? "text-[var(--ok)]" : ""}>
-                      {unlocked ? "Unlocked" : "Locked"}
-                    </span>
+                  <p className="min-w-0 truncate font-mono text-[11px] text-[var(--muted)]">
+                    Unit {lab.tier}
                     <span className="sr-only"> · {lab.domainLabel}</span>
                   </p>
-                  <span className="flex shrink-0 items-center gap-1.5">
+                  {labMissionProgress.completed > 0 ? (
                     <span
                       data-testid={`lab-mission-badge-${lab.nodeId}`}
                       className={
                         labMissionProgress.allComplete
-                          ? "tabular rounded-full border border-[color-mix(in_srgb,var(--ok)_40%,var(--hairline))] bg-[var(--surface-2)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--ok)]"
-                          : "tabular rounded-full border border-[var(--hairline)] bg-[var(--surface-2)] px-2 py-0.5 font-mono text-[10px] text-[var(--muted)]"
+                          ? "tabular shrink-0 rounded-full border border-[color-mix(in_srgb,var(--ok)_40%,var(--hairline))] bg-[var(--surface-2)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--ok)]"
+                          : "tabular shrink-0 rounded-full border border-[var(--hairline)] bg-[var(--surface-2)] px-2 py-0.5 font-mono text-[10px] text-[var(--muted)]"
                       }
                     >
-                      {labMissionProgress.completed}/{labMissionProgress.total} Checks
+                      {labMissionProgress.completed}/{labMissionProgress.total} done
                     </span>
+                  ) : (
                     <span
                       className={
                         unlocked
-                          ? "shrink-0 font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--ok)]"
-                          : "shrink-0 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]"
+                          ? "shrink-0 font-mono text-[10px] font-medium text-[var(--ok)]"
+                          : "shrink-0 font-mono text-[10px] text-[var(--muted)]"
                       }
                     >
-                      Plate {plateNum}
+                      {unlocked ? "Ready" : "Upcoming"}
                     </span>
-                  </span>
+                  )}
                 </div>
-                {revealed ? (
-                  <div className="mx-4 mt-2.5 overflow-hidden rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)]">
-                    <LabPreview kind={lab.kind} />
-                  </div>
-                ) : (
-                  <div className="relative mx-4 mt-2.5 overflow-hidden rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)]">
-                    <div className="opacity-55">
-                      <LabPreview kind={lab.kind} muted />
-                    </div>
-                    <div className="absolute inset-0 flex items-center justify-center p-3">
-                      <div
-                        data-testid="labs-sealed-plate"
-                        className="flex flex-col items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3.5 py-2 shadow-[var(--sheet-shadow)]"
-                      >
-                        <LockMark />
-                        <p className="text-center font-mono text-[11px] text-[var(--muted)]">
-                          Reach Tier {roman} to unlock
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                )}
+                <div className="mx-4 mt-2.5 overflow-hidden rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)]">
+                  <LabPreview kind={lab.kind} muted={!unlocked} />
+                </div>
                 <div className="mt-auto flex items-center justify-between gap-2 px-4 py-3">
                   <h2 className="atelier-serif min-w-0 truncate text-lg font-normal text-[var(--ink)]">
                     {lab.title}
                   </h2>
-                  {revealed ? (
-                    <button
-                      type="button"
-                      onClick={() => openLabById(lab.nodeId)}
-                      className="inline-flex min-h-11 shrink-0 items-center text-xs font-medium text-[var(--accent)] outline-none hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-                    >
-                      Open Lab →
-                    </button>
-                  ) : null}
+                  <button
+                    type="button"
+                    onClick={() => openLabById(lab.nodeId)}
+                    className="inline-flex min-h-11 shrink-0 items-center text-xs font-medium text-[var(--accent-text)] outline-none hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                  >
+                    Open →
+                  </button>
                 </div>
               </article>
             </li>
@@ -379,16 +338,6 @@ export function ConceptLabsGalleryClient() {
         })}
       </ul>
     </div>
-  );
-}
-
-function LockMark() {
-  return (
-    <svg viewBox="0 0 32 32" className="h-8 w-8" aria-hidden fill="none">
-      <circle cx="16" cy="16" r="11" stroke="var(--hairline)" />
-      <rect x="11" y="15" width="10" height="8" stroke="var(--muted)" />
-      <path d="M12 15 v-2.5 a4 4 0 0 1 8 0 V15" stroke="var(--muted)" />
-    </svg>
   );
 }
 

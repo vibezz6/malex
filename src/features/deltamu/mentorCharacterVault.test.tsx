@@ -87,11 +87,18 @@ describe("MentorClient Misconception Intelligence & CharacterClient Mastery Vaul
     render(<MentorClient />);
 
     const panel = await screen.findByTestId("mentor-recurring-misconceptions");
-    expect(panel.textContent).toContain("Top Recurring Misconceptions");
+    expect(panel.textContent).toContain("Recurring Mistakes");
     expect(panel.textContent).toContain("2× open");
     expect(panel.querySelector('a[href="/session/two-step-equations"]')).toBeTruthy();
     expect(panel.querySelector('a[href="/labs?lab=two-step-equations"]')).toBeTruthy();
     expect(panel.querySelector('a[href="/session/slips"]')).toBeTruthy();
+    // Calm Math Tutor welcome card without frontier jargon or out-of-level Calculus quotes on Unit 1
+    const welcome = screen.getByTestId("tutor-welcome-card");
+    expect(welcome.textContent).toContain("Stuck on a step?");
+    expect(document.body.textContent).toContain("Math Tutor · Place Value");
+    expect(document.body.textContent).not.toContain("Calibrate the frontier");
+    expect(document.body.textContent).not.toContain("Socratic Hint");
+    expect(welcome.textContent).not.toContain("derivative");
     expect(document.querySelectorAll(".katex-error")).toHaveLength(0);
   });
 
