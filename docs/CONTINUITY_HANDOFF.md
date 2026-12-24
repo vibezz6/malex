@@ -1,7 +1,7 @@
 # Malex — Continuity & Architecture Audit Handoff
 
 > **Purpose:** Drop-in state snapshot & execution handoff so any new agent session or usage pool can resume Malex development immediately with zero lost context.
-> **Last Updated:** 2026-12-24 (Malex 2.0 Steps 1–4 + Waves 13 & 14 complete — 100% Units I–IX Multistep Coverage, 49 Total Tasks)
+> **Last Updated:** 2026-12-24 (Malex 2.0 Steps 1–5 + Waves 13 & 14 complete — 49 Multistep Tasks across 100% of Units I–IX + 12 Algebraic Flaw Clinics)
 
 ---
 
@@ -31,6 +31,7 @@
 | **Knowledge Graph** | Complete | **90 nodes** (82 Tiers I–IX Spine + 8 Tier X bonus), FIRe weights, worked examples | `src/features/deltamu/graph.ts`, `wave4Nodes.generated.ts`, `masterySpine.ts` |
 | **Malex 2.0 Core Study Engine** | **Shipped (Steps 1–2, PRs #338, #339, #341, #342)** | Always-on FIRe compression, auto-scheduled cumulative quizzes with whole-quiz timer, Calc I ETA, calm de-gamified Study Desk & Progress, live WYSIWYG structured math input (`MathInputBox`), human answer guidance, true adaptive per-KP mastery gate (2 consecutive clean solves/KP), auto-woven Transfer, clean single-CTA recovery loop | `taskFeed.ts`, `TodayFeedClient.tsx`, `MathInputBox.tsx`, `mathInputModel.ts`, `kpGate.ts`, `answerFormat.ts`, `SessionPlayer.tsx` |
 | **Sequential Multistep Synthesis** | **100% Units I–IX (Steps 3–4 + Waves 13 & 14, PRs #344, #346, #348, #350, #351)** | **49 verified Part (a) → (b) → (c) tasks across 100% of Units I–IX** (6 seeds + 28 Wave 13 Units IV–IX + 15 Wave 14 Units I–III); Shared Setup + Verified So Far carry-forward ribbon + single-CTA recovery + transitive FIRe credit; persisted `completedMultisteps` in localStorage & `/api/deltamu/sync`; scheduled on `/today`; full visibility & `?filter=has-multistep` across `/character`, `/map`, and `/review` | `multistepTypes.ts`, `multistepRegistry.ts`, `multistepExam.ts`, `multistepSeeds/`, `wave13Multistep/`, `wave14Multistep/`, `MultistepPlayer.tsx`, `CharacterClient.tsx`, `KnowledgeMapClient.tsx`, `ReviewQueueClient.tsx` |
+| **Algebraic Flaw Clinic** | **Shipped (Step 5, Issue #353)** | **12 parameterized "Spot & Repair" clinics** across 12 distinct Units I–IX nodes (PEMDAS, Fraction Sum, Negative Distribution, Exponent Laws, Inequality Flip, Binomial Square, Radical Sum, Cancel Across Sum, Log of Sum, Trig Double-Angle, Chain Rule, Quotient Rule); 3-line flawed student work + counterexamples + Calc I impact + FIRe credit + `completedClinics` sync; strictly isolated to `/session/clinic/*` | `clinicTypes.ts`, `clinicRegistry.ts`, `clinicGenerators.ts`, `ClinicPlayer.tsx`, `src/app/(app)/session/clinic/` |
 | **Interactive Concept Labs** | 100% | **42 Labs**, **90/90 nodes (100%)**, **126 Playable 30s Missions** | `ConceptLab.tsx`, `coreLabs/`, `wave5Labs/`, `wave6Labs/`, `wave7Labs/`, `labMissionRegistry.ts` |
 | **Tier Sentinel Bosses** | 100% I–IX | **9 Tier Sentinels** (Tiers I–IX closed-book synthesis exams) | `sentinels.ts`, `sentinelExam.ts`, `wave7Sentinels/` |
 | **Reverse-Transfer Mastery Hubs** | **100% I–IX Spine** | **82 / 82 Tiers I–IX Spine nodes** across Waves 8A–12 | `transferRegistry.ts`, `transferExam.ts`, `wave8Transfer/`–`wave12Transfer/` |

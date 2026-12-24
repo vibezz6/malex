@@ -57,6 +57,7 @@ function toIncomingState(body: {
   completedTransfers?: DeltaMuState["completedTransfers"];
   completedBridges?: DeltaMuState["completedBridges"];
   completedMultisteps?: DeltaMuState["completedMultisteps"];
+  completedClinics?: DeltaMuState["completedClinics"];
 }): DeltaMuState {
   if (body.state) {
     const parsed = parseDeltaMuBackupJson(body.state);
@@ -81,6 +82,7 @@ function toIncomingState(body: {
     completedTransfers: body.completedTransfers ?? {},
     completedBridges: body.completedBridges ?? {},
     completedMultisteps: body.completedMultisteps ?? {},
+    completedClinics: body.completedClinics ?? {},
     updatedAt: Date.now(),
   });
 
@@ -225,6 +227,7 @@ function isSyncBody(value: unknown): value is {
   completedTransfers?: DeltaMuState["completedTransfers"];
   completedBridges?: DeltaMuState["completedBridges"];
   completedMultisteps?: DeltaMuState["completedMultisteps"];
+  completedClinics?: DeltaMuState["completedClinics"];
   replace?: boolean;
 } {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);

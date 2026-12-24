@@ -45,6 +45,7 @@ export function createInitialState(now = Date.now()): DeltaMuState {
     completedTransfers: {},
     completedBridges: {},
     completedMultisteps: {},
+    completedClinics: {},
     updatedAt: now,
   };
 }
@@ -631,3 +632,87 @@ export function recordMultistepSynthesis(
   };
 }
 
+export interface ClinicRepairOutcome {
+  state: DeltaMuState;
+  xpEarned: number;
+  fireCreditedNodeIds: string[];
+  fireDetails: FireCreditDetail[];
+  event: StudyEvent;
+}
+
+/**
+ * Records a completed Algebraic Flaw Clinic (Stage 1 Spot + Stage 2 Repair):
+ * - When the anchored node is already mastered and both stages are clean unassisted,
+ *   reinforces memory stability and cascades transitive FIRe credit via recordAttempt.
+ * - When the anchored node is still available/learning (or assisted), records XP and a
+ *   `kind: "review"` StudyEvent (obeying Postgres CHECK constraint) without bypassing lesson mastery.
+ */
+export function recordClinicRepair(
+  state: DeltaMuState,
+  params: {
+    nodeId: string;
+    xpReward: number;
+    totalResponseMs: number;
+    spottedClean: boolean;
+    repairedClean: boolean;
+    now?: number;
+  },
+): ClinicRepairOutcome {
+  const now = params.now ?? Date.now();
+  const assisted = !params.spottedClean || !params.repairedClean;
+  const targetXp = assisted
+    ? Math.min(18, Math.max(6, Math.round(params.xpReward * 0.5)))
+    : Math.min(60, Math.max(10, Math.round(params.xpReward)));
+
+  const existing = state.mastery[params.nodeId];
+  if (existing?.status === "mastered" && !assisted) {
+    const baseOutcome = recordAttempt(state, params.nodeId, {
+      kind: "review",
+      correct: true,
+      responseMs: Math.max(1_000, Math.round(params.totalResponseMs)),
+      assisted: false,
+      reviewWeight: 0.9,
+      now,
+    });
+    const xpDelta = Math.max(0, targetXp - baseOutcome.xpEarned);
+    const baseEvent = baseOutcome.state.events[0]!;
+    const adjustedEvent: StudyEvent = { ...baseEvent, xpEarned: targetXp };
+    const nextState: DeltaMuState = {
+      ...baseOutcome.state,
+      events: [adjustedEvent, ...baseOutcome.state.events.slice(1)],
+      lifetimeXp: (baseOutcome.state.lifetimeXp ?? 0) + xpDelta,
+      updatedAt: now,
+    };
+    return {
+      state: nextState,
+      xpEarned: targetXp,
+      fireCreditedNodeIds: baseOutcome.fireCreditedNodeIds,
+      fireDetails: baseOutcome.fireDetails,
+      event: adjustedEvent,
+    };
+  }
+
+  const event: StudyEvent = {
+    id: `clinic-${params.nodeId}-${now.toString(36)}`,
+    nodeId: params.nodeId,
+    kind: "review",
+    correct: true,
+    responseMs: Math.max(1_000, Math.round(params.totalResponseMs)),
+    fluency: assisted ? "slow" : "steady",
+    xpEarned: targetXp,
+    createdAt: now,
+  };
+  const nextState: DeltaMuState = {
+    ...state,
+    events: [event, ...state.events].slice(0, 500),
+    lifetimeXp: (state.lifetimeXp ?? 0) + targetXp,
+    updatedAt: now,
+  };
+  return {
+    state: nextState,
+    xpEarned: targetXp,
+    fireCreditedNodeIds: [],
+    fireDetails: [],
+    event,
+  };
+}

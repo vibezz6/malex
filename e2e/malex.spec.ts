@@ -980,4 +980,98 @@ test.describe("Malex core UI", () => {
     await expect(page.locator(".katex-error")).toHaveCount(0);
     expect(pageErrors).toEqual([]);
   });
+  test("Malex 2.0 Step 5: Algebraic Flaw Clinic runs Spot -> Repair -> Persist across /session/clinic, /character, and /review", async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    const pageErrors: string[] = [];
+    page.on("pageerror", (err) => pageErrors.push(err.message));
+
+    await page.addInitScript(() => {
+      if (window.localStorage.getItem("deltamu_state_v1")) return;
+      const now = Date.now();
+      const dayMs = 86_400_000;
+      const mastered = (nodeId: string) => ({
+        nodeId,
+        status: "mastered",
+        masteryScore: 100,
+        stabilityDays: 6,
+        reps: 4,
+        lapses: 0,
+        lastReviewedAt: now - 3 * dayMs,
+        dueAt: now + 3 * dayMs,
+        avgResponseMs: 6000,
+        updatedAt: now - 3 * dayMs,
+        everMastered: true,
+      });
+      window.localStorage.setItem(
+        "deltamu_state_v1",
+        JSON.stringify({
+          version: 1,
+          dailyGoalXp: 50,
+          diagnosticCompletedAt: now - dayMs,
+          mastery: {
+            "place-value": mastered("place-value"),
+            "multi-digit-ops": mastered("multi-digit-ops"),
+            "order-of-ops": mastered("order-of-ops"),
+          },
+          events: [],
+          mistakeHistory: [],
+          lifetimeXp: 80,
+          earnedBadges: {},
+          completedTransfers: {},
+          completedBridges: {},
+          completedMultisteps: {},
+          completedClinics: {},
+          updatedAt: now,
+        }),
+      );
+    });
+
+    await page.goto("/session/clinic");
+    const dir = page.getByTestId("clinic-directory");
+    await expect(dir).toBeVisible({ timeout: 15_000 });
+    await expect(dir).toContainText("0 / 12 Cleared");
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    await page.getByTestId("clinic-directory-recommended-cta").click();
+    await expect(page).toHaveURL(/\/session\/clinic\/clinic-pemdas-left-to-right/, {
+      timeout: 15_000,
+    });
+
+    // Stage 1: click flawed Line 1 -> reveals Flaw Breakdown & Stage 2 Repair
+    const stmt = (await page.locator('[data-testid="clinic-problem-statement"] .katex-html').first().innerText()) ?? "";
+    const nums = stmt.match(/(\d+)\s*\+\s*(\d+)\s*[·*⋅×]\s*(\d+)\s*[-−]\s*(\d+)/);
+    expect(nums, `Expected PEMDAS expression in "${stmt}"`).not.toBeNull();
+    const expectedAnswer = Number(nums![1]) + Number(nums![2]) * Number(nums![3]) - Number(nums![4]);
+
+    await page.getByTestId("clinic-line-1").click();
+    await expect(page.getByTestId("clinic-flaw-breakdown")).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByTestId("clinic-repair-stage")).toBeVisible();
+
+    // Stage 2: enter exact repaired answer & finish clinic
+    await page.getByLabel("Repair answer input").fill(String(expectedAnswer));
+    await page.getByTestId("clinic-check-btn").click();
+    await expect(page.getByTestId("clinic-feedback")).toHaveAttribute("data-correct", "true");
+    await page.getByTestId("clinic-finish-btn").click();
+
+    const complete = page.getByTestId("clinic-complete");
+    await expect(complete).toBeVisible({ timeout: 15_000 });
+    await expect(complete).toContainText("Flaw Repaired");
+    await expect(complete).toContainText("100%");
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    await page.goto("/character");
+    const charClinic = page.getByTestId("character-flaw-clinics");
+    await expect(charClinic).toBeVisible({ timeout: 15_000 });
+    await expect(charClinic).toContainText("1 / 12 Cleared");
+
+    await page.goto("/review");
+    const reviewDepth = page.getByTestId("review-depth-suggestions");
+    await expect(reviewDepth).toBeVisible({ timeout: 15_000 });
+    await expect(reviewDepth).toContainText("1/12 Clinics");
+    await expect(page.getByTestId("review-clinic-suggestion")).toBeVisible();
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    expect(pageErrors).toEqual([]);
+  });
 });
