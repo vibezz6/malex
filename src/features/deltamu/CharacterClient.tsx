@@ -18,6 +18,26 @@ import { computeTransferBridgeSummary } from "./transferRegistry";
 import { useOptionalDeltaMuContext } from "./DeltaMuContext";
 import { useDeltaMuState } from "./useDeltaMuState";
 
+const ROMAN_TO_NUM: Record<string, string> = {
+  I: "1",
+  II: "2",
+  III: "3",
+  IV: "4",
+  V: "5",
+  VI: "6",
+  VII: "7",
+  VIII: "8",
+  IX: "9",
+  X: "10",
+};
+
+function toPlainUnitTitle(label: string): string {
+  return label.replace(
+    /\bUnit\s+(IX|IV|VIII|VII|VI|V|III|II|I|X)\b/g,
+    (_, roman: string) => `Unit ${ROMAN_TO_NUM[roman] ?? roman}`,
+  );
+}
+
 export function CharacterClient() {
   const context = useOptionalDeltaMuContext();
   const local = useDeltaMuState();
@@ -101,6 +121,23 @@ export function CharacterClient() {
 
   const activeDays14d = profile.orbitPulse14d.filter((d) => d.intensity > 0).length;
   const totalXp14d = profile.orbitPulse14d.reduce((sum, d) => sum + d.xp, 0);
+  const showEta = eta.masteredTopics > 0 || !eta.usingGoalPace;
+  const plainCurrentUnit = toPlainUnitTitle(eta.currentUnitTitle);
+  const plainNextUnit = toPlainUnitTitle(nextStep.unitLabel);
+
+  const hasUpperUnits = masterySpine.tiers.some((row) => row.tier >= 7 && row.mastered > 0);
+  const showCalcPreviews =
+    transferSummary.completedBridges > 0 ||
+    transferSummary.masteredBridges > 0 ||
+    hasUpperUnits;
+
+  const hasAnyExtraProgress =
+    transferSummary.completedTransferHubs > 0 ||
+    multistepSummary.completedMultisteps > 0 ||
+    clinicSummary.completedClinics > 0 ||
+    transferSummary.completedBridges > 0 ||
+    labChecks.completed > 0;
+  const showExtraDirectly = profile.masteredCount > 0 || hasAnyExtraProgress;
 
   const prereqToneClass =
     prereqHealth.status === "strong"
@@ -117,14 +154,209 @@ export function CharacterClient() {
         ? "bg-[var(--warn)]"
         : "bg-[var(--progress-fill)]";
 
+  const extraPracticeContent = (
+    <div className="grid min-w-0 items-start gap-4 sm:grid-cols-2">
+      <section
+        aria-label="Extra practice"
+        data-testid="character-transfer-bridges"
+        className="flex min-w-0 flex-col justify-between gap-3 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-4 shadow-[var(--sheet-shadow)] sm:p-5"
+      >
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="os-kicker text-[var(--muted)]">Extra Practice</h2>
+        </div>
+
+        <dl className="space-y-2.5 text-xs">
+          <div data-testid="character-transfer-hubs">
+            <div className="flex items-baseline justify-between gap-2">
+              <dt className="font-medium text-[var(--ink)]">Extra Challenges</dt>
+              <dd className="tabular font-mono text-[11px] text-[var(--muted)]">
+                {transferSummary.completedTransferHubs} / {transferSummary.totalTransferHubs} Cleared
+              </dd>
+            </div>
+            <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-[var(--sunken)]">
+              <div
+                className="h-full rounded-full bg-[var(--progress-fill)] transition-all duration-300"
+                style={{ width: `${transferPct}%` }}
+              />
+            </div>
+          </div>
+
+          <div data-testid="character-multistep-synthesis">
+            <div className="flex items-baseline justify-between gap-2">
+              <dt className="font-medium text-[var(--ink)]">Multi-Step Problems</dt>
+              <dd className="tabular font-mono text-[11px] text-[var(--muted)]">
+                {multistepSummary.completedMultisteps} / {multistepSummary.totalMultisteps} Cleared
+              </dd>
+            </div>
+            <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-[var(--sunken)]">
+              <div
+                className="h-full rounded-full bg-[var(--progress-fill)] transition-all duration-300"
+                style={{ width: `${multistepPct}%` }}
+              />
+            </div>
+          </div>
+
+          <div data-testid="character-flaw-clinics">
+            <div className="flex items-baseline justify-between gap-2">
+              <dt className="font-medium text-[var(--ink)]">Spot the Mistake</dt>
+              <dd className="tabular font-mono text-[11px] text-[var(--muted)]">
+                {clinicSummary.completedClinics} / {clinicSummary.totalClinics} Cleared
+              </dd>
+            </div>
+            <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-[var(--sunken)]">
+              <div
+                className="h-full rounded-full bg-[var(--progress-fill)] transition-all duration-300"
+                style={{ width: `${clinicPct}%` }}
+              />
+            </div>
+          </div>
+
+          {showCalcPreviews ? (
+            <div data-testid="character-calc-bridges">
+              <div className="flex items-baseline justify-between gap-2">
+                <dt className="font-medium text-[var(--ink)]">Calculus Previews</dt>
+                <dd className="tabular font-mono text-[11px] text-[var(--muted)]">
+                  {transferSummary.completedBridges} / {transferSummary.totalBridges} Cleared
+                </dd>
+              </div>
+              <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-[var(--sunken)]">
+                <div
+                  className="h-full rounded-full bg-[var(--progress-fill)] transition-all duration-300"
+                  style={{ width: `${bridgePct}%` }}
+                />
+              </div>
+            </div>
+          ) : null}
+
+          <div data-testid="character-lab-missions">
+            <div className="flex items-baseline justify-between gap-2">
+              <dt className="font-medium text-[var(--ink)]">Interactive Visuals</dt>
+              <dd className="tabular font-mono text-[11px] text-[var(--muted)]">
+                {labChecks.completed} / {labChecks.total} Done
+              </dd>
+            </div>
+            <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-[var(--sunken)]">
+              <div
+                className="h-full rounded-full bg-[var(--progress-fill)] transition-all duration-300"
+                style={{ width: `${labChecksPct}%` }}
+              />
+            </div>
+          </div>
+        </dl>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-xs">
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href="/map?view=tree&filter=has-transfer"
+              className="inline-flex min-h-11 items-center text-[var(--muted)] underline-offset-4 outline-none hover:text-[var(--ink)] hover:underline focus-visible:shadow-[var(--focus-ring)] sm:min-h-9"
+            >
+              Extra Challenges
+            </Link>
+            <Link
+              href="/map?view=tree&filter=has-multistep"
+              data-testid="character-browse-multistep-link"
+              className="inline-flex min-h-11 items-center text-[var(--muted)] underline-offset-4 outline-none hover:text-[var(--ink)] hover:underline focus-visible:shadow-[var(--focus-ring)] sm:min-h-9"
+            >
+              Multi-Step
+            </Link>
+            <Link
+              href="/session/clinic"
+              data-testid="character-browse-clinics-link"
+              className="inline-flex min-h-11 items-center text-[var(--muted)] underline-offset-4 outline-none hover:text-[var(--ink)] hover:underline focus-visible:shadow-[var(--focus-ring)] sm:min-h-9"
+            >
+              Spot the Mistake
+            </Link>
+          </div>
+          <Link
+            href="/labs"
+            className="inline-flex min-h-11 items-center font-medium text-[var(--accent-text)] underline-offset-4 outline-none hover:underline focus-visible:shadow-[var(--focus-ring)] sm:min-h-9"
+          >
+            Visuals →
+          </Link>
+        </div>
+      </section>
+
+      <section
+        aria-label="Foundation health"
+        data-testid="character-prereq-health"
+        className="flex min-w-0 flex-col justify-between gap-2.5 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-4 shadow-[var(--sheet-shadow)] sm:p-5"
+      >
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="os-kicker text-[var(--muted)]">Foundation Health</h2>
+          <span
+            className={`font-mono text-[10px] font-medium uppercase tracking-[0.12em] ${prereqToneClass}`}
+          >
+            {prereqHealth.statusLabel}
+          </span>
+        </div>
+        <div className="flex items-baseline justify-between gap-2">
+          <p className="atelier-serif tabular text-2xl font-normal tracking-tight text-[var(--ink)]">
+            {prereqHealth.status === "starting" ? (
+              <>
+                0 / {prereqHealth.totalPrereqs}
+                <span className="ml-1.5 font-mono text-xs text-[var(--muted)]">Foundations</span>
+              </>
+            ) : (
+              <>
+                {prereqHealth.healthPct}%
+                <span className="ml-1.5 font-mono text-xs text-[var(--muted)]">Solid</span>
+              </>
+            )}
+          </p>
+          {prereqHealth.status !== "starting" ? (
+            <span className="tabular font-mono text-[11px] text-[var(--muted)]">
+              {prereqHealth.strongCount}/{prereqHealth.totalPrereqs} strong
+            </span>
+          ) : null}
+        </div>
+        <div
+          className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--sunken)]"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={prereqHealth.healthPct}
+          aria-label="Foundation health"
+        >
+          <div
+            className={`h-full rounded-full transition-all duration-300 ${prereqBarClass}`}
+            style={{ width: `${prereqHealth.healthPct}%` }}
+          />
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-xs">
+          <span className="tabular text-[var(--muted)]">
+            {prereqHealth.status === "starting"
+              ? "Master Unit 1 foundations to build your base"
+              : `${prereqHealth.decayingCount} due for review · ${prereqHealth.gapCount} gap${prereqHealth.gapCount === 1 ? "" : "s"}`}
+          </span>
+          {prereqHealth.weakestPrereq &&
+          getNodeStatus(prereqHealth.weakestPrereq.nodeId, state.mastery) !== "locked" ? (
+            <Link
+              href={prereqHealth.weakestPrereq.href}
+              className="inline-flex min-h-11 items-center font-medium text-[var(--accent-text)] underline-offset-4 outline-none hover:underline focus-visible:shadow-[var(--focus-ring)] sm:min-h-9"
+            >
+              Review {prereqHealth.weakestPrereq.title} →
+            </Link>
+          ) : (
+            <Link
+              href="/map?view=tree"
+              className="inline-flex min-h-11 items-center font-medium text-[var(--accent-text)] underline-offset-4 outline-none hover:underline focus-visible:shadow-[var(--focus-ring)] sm:min-h-9"
+            >
+              View Map →
+            </Link>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+
   return (
     <div className="mx-auto w-full min-w-0 max-w-4xl space-y-5 pb-10">
-      {/* Course Progress Overview */}
+      {/* Block 1: Overview */}
       <header className="rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-5 shadow-[var(--sheet-shadow)] sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="os-kicker text-[var(--muted)]">Foundations → Calculus I</p>
+              <p className="os-kicker text-[var(--muted)]">Units 1–9</p>
               <span className="text-[var(--hairline)]" aria-hidden>
                 ·
               </span>
@@ -137,7 +369,7 @@ export function CharacterClient() {
               Progress
             </h1>
             <p className="mt-1 text-xs text-[var(--muted)]">
-              Current focus: <span className="font-medium text-[var(--ink)]">{eta.currentUnitTitle}</span>
+              Current unit: <span className="font-medium text-[var(--ink)]">{plainCurrentUnit}</span>
             </p>
           </div>
 
@@ -145,14 +377,16 @@ export function CharacterClient() {
             href="/diagnostic"
             className="inline-flex min-h-11 shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3.5 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] sm:min-h-9"
           >
-            Placement Diagnostic
+            Placement Check
           </Link>
         </div>
 
-        <dl className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <dl
+          className={`mt-5 grid grid-cols-2 gap-3 ${showEta ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}
+        >
           <div className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3.5 py-2.5">
             <dt className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
-              Course Mastery
+              Topics Mastered
             </dt>
             <dd className="atelier-serif tabular mt-1 text-xl font-normal text-[var(--ink)]">
               {eta.masteredTopics} / {eta.totalTopics}
@@ -168,38 +402,43 @@ export function CharacterClient() {
               {eta.paceXpPerDay} XP/day
             </dd>
             <p className="tabular font-mono text-[10px] text-[var(--muted)]">
-              {eta.usingGoalPace ? `Goal: ${eta.dailyGoalXp} XP/day` : "14-day average"}
+              {eta.usingGoalPace ? `Daily goal` : "14-day average"}
             </p>
           </div>
 
           <div
-            data-testid="progress-calculus-eta"
-            className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3.5 py-2.5"
+            className={`rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3.5 py-2.5 ${showEta ? "" : "col-span-2 sm:col-span-1"}`}
           >
             <dt className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
-              Est. Calculus I
+              Active Streak
             </dt>
-            <dd className="atelier-serif mt-1 text-xl font-normal text-[var(--ink)]">
-              {eta.estimatedCompletionLabel}
+            <dd className="atelier-serif tabular mt-1 text-xl font-normal text-[var(--ink)]">
+              {profile.streakDays} {profile.streakDays === 1 ? "day" : "days"}
             </dd>
             <p className="tabular font-mono text-[10px] text-[var(--muted)]">
-              {eta.remainingTopics === 0
-                ? "Course completed"
-                : `${eta.remainingTopics} topics left`}
+              {activeDays14d}/14 active days
+              {profile.dueReviewCount > 0 ? ` · ${profile.dueReviewCount} due` : ""}
             </p>
           </div>
 
-          <div className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3.5 py-2.5">
-            <dt className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
-              Retention
-            </dt>
-            <dd className="atelier-serif tabular mt-1 text-xl font-normal text-[var(--ink)]">
-              {profile.masteredCount > 0 ? `${profile.avgRetentionPct}%` : "—"}
-            </dd>
-            <p className="tabular font-mono text-[10px] text-[var(--muted)]">
-              {profile.dueReviewCount} due · {profile.streakDays}d streak
-            </p>
-          </div>
+          {showEta ? (
+            <div
+              data-testid="progress-calculus-eta"
+              className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3.5 py-2.5"
+            >
+              <dt className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
+                Est. Completion
+              </dt>
+              <dd className="atelier-serif mt-1 text-xl font-normal text-[var(--ink)]">
+                {eta.estimatedCompletionLabel}
+              </dd>
+              <p className="tabular font-mono text-[10px] text-[var(--muted)]">
+                {eta.remainingTopics === 0
+                  ? "Course complete"
+                  : `${eta.remainingTopics} topics left`}
+              </p>
+            </div>
+          ) : null}
         </dl>
 
         <div
@@ -208,86 +447,89 @@ export function CharacterClient() {
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={eta.pct}
-          aria-label="Foundations to Calculus I mastery progress"
+          aria-label="Course mastery progress"
         >
           <div
             className="h-full rounded-full bg-[var(--progress-fill)] transition-all duration-300"
             style={{ width: `${eta.pct}%` }}
           />
         </div>
+
+        {/* Compact 14-Day Study Activity */}
+        <div
+          aria-label="14-day study activity"
+          data-testid="character-orbit-pulse-14d"
+          className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--hairline)] pt-4"
+        >
+          <div className="flex flex-wrap items-baseline gap-2.5">
+            <h2 className="os-kicker text-[var(--muted)]">14-Day Study Activity</h2>
+            <span className="tabular font-mono text-xs text-[var(--ink)]">
+              {activeDays14d}/14 active days
+            </span>
+            {totalXp14d > 0 ? (
+              <span className="tabular font-mono text-xs text-[var(--muted)]">
+                · {totalXp14d} XP
+              </span>
+            ) : null}
+          </div>
+          <ol
+            className="flex items-center gap-1.5"
+            aria-label="Daily study intensity over the past 14 days"
+          >
+            {profile.orbitPulse14d.map((day, idx) => {
+              const toneClass =
+                day.intensity === 3
+                  ? "bg-[var(--accent)]"
+                  : day.intensity === 2
+                    ? "bg-[color-mix(in_srgb,var(--accent)_62%,var(--surface-2))]"
+                    : day.intensity === 1
+                      ? "bg-[color-mix(in_srgb,var(--accent)_32%,var(--surface-2))]"
+                      : "bg-[var(--sunken)]";
+              return (
+                <li
+                  key={day.dateKey || `day-${idx}`}
+                  title={`${day.dateKey} · ${day.xp} XP · ${day.events} ${day.events === 1 ? "problem" : "problems"}`}
+                  aria-label={`${day.dateKey}: ${day.xp} XP, ${day.events} problems`}
+                  data-intensity={day.intensity}
+                  className={`h-3.5 w-3.5 rounded-[3px] border border-[var(--hairline)] transition-colors ${toneClass}`}
+                />
+              );
+            })}
+          </ol>
+        </div>
+
+        {/* Up Next */}
+        <div
+          aria-label="Up next"
+          data-testid="progress-next-step"
+          className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--accent)_30%,var(--hairline))] bg-[var(--surface-2)]/70 px-4 py-3.5"
+        >
+          <div className="min-w-0 flex-1">
+            <p className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--accent-text)]">
+              Up next · {plainNextUnit}
+            </p>
+            <h2 className="atelier-serif mt-0.5 break-words text-lg font-normal text-[var(--ink)] sm:text-xl">
+              {nextStep.title}
+            </h2>
+            <p className="mt-0.5 text-xs text-[var(--muted)]">{nextStep.reason}</p>
+          </div>
+          <Link
+            href={nextStep.href}
+            className="inline-flex min-h-11 shrink-0 items-center rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2 text-sm font-semibold text-[var(--accent-fg)] outline-none transition-colors hover:bg-[var(--accent-hover)] focus-visible:shadow-[var(--focus-ring)]"
+          >
+            {nextStep.ctaLabel}
+          </Link>
+        </div>
       </header>
 
-      {/* Recommended Next Study Step (strictly unlocked-only) */}
+      {/* Block 2: Units 1–9 Roadmap */}
       <section
-        aria-label="Recommended next step"
-        data-testid="progress-next-step"
-        className="flex flex-wrap items-center justify-between gap-4 rounded-[var(--radius-lg)] border border-[color-mix(in_srgb,var(--accent)_35%,var(--hairline))] bg-[var(--surface)] px-5 py-4 shadow-[var(--sheet-shadow)]"
-      >
-        <div className="min-w-0 flex-1">
-          <p className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--accent-text)]">
-            Recommended Next · {nextStep.unitLabel}
-          </p>
-          <h2 className="atelier-serif mt-0.5 break-words text-xl font-normal text-[var(--ink)]">
-            {nextStep.title}
-          </h2>
-          <p className="mt-0.5 text-xs text-[var(--muted)]">{nextStep.reason}</p>
-        </div>
-        <Link
-          href={nextStep.href}
-          className="inline-flex min-h-11 shrink-0 items-center rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2 text-sm font-semibold text-[var(--accent-fg)] outline-none transition-colors hover:bg-[var(--accent-hover)] focus-visible:shadow-[var(--focus-ring)]"
-        >
-          {nextStep.ctaLabel}
-        </Link>
-      </section>
-
-      {/* 14-Day Study Activity */}
-      <section
-        aria-label="14-day study activity"
-        data-testid="character-orbit-pulse-14d"
-        className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] px-5 py-3.5 shadow-[var(--sheet-shadow)]"
-      >
-        <div className="flex flex-wrap items-baseline gap-2.5">
-          <h2 className="os-kicker text-[var(--muted)]">14-Day Study Activity</h2>
-          <span className="tabular font-mono text-xs text-[var(--ink)]">
-            {activeDays14d}/14 active days
-          </span>
-          <span className="tabular font-mono text-xs text-[var(--muted)]">
-            · {totalXp14d} XP
-          </span>
-        </div>
-        <ol className="flex items-center gap-1.5" aria-label="Daily study intensity over the past 14 days">
-          {profile.orbitPulse14d.map((day, idx) => {
-            const toneClass =
-              day.intensity === 3
-                ? "bg-[var(--accent)]"
-                : day.intensity === 2
-                  ? "bg-[color-mix(in_srgb,var(--accent)_62%,var(--surface-2))]"
-                  : day.intensity === 1
-                    ? "bg-[color-mix(in_srgb,var(--accent)_32%,var(--surface-2))]"
-                    : "bg-[var(--sunken)]";
-            return (
-              <li
-                key={day.dateKey || `day-${idx}`}
-                title={`${day.dateKey} · ${day.xp} XP · ${day.events} ${day.events === 1 ? "problem" : "problems"}`}
-                aria-label={`${day.dateKey}: ${day.xp} XP, ${day.events} problems`}
-                data-intensity={day.intensity}
-                className={`h-3.5 w-3.5 rounded-[3px] border border-[var(--hairline)] transition-colors ${toneClass}`}
-              />
-            );
-          })}
-        </ol>
-      </section>
-
-      {/* Unit-by-Unit Mastery (Units I–IX · Foundations → Calculus I) */}
-      <section
-        aria-label="Unit mastery across Foundations to Calculus I"
+        aria-label="Units 1 to 9 roadmap"
         data-testid="character-mastery-spine"
-        className="rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-5 shadow-[var(--sheet-shadow)]"
+        className="rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-5 shadow-[var(--sheet-shadow)] sm:p-6"
       >
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <div className="flex flex-wrap items-baseline gap-2">
-            <h2 className="os-kicker text-[var(--muted)]">Units I–IX · Foundations → Calculus I</h2>
-          </div>
+          <h2 className="os-kicker text-[var(--muted)]">Units 1–9 Roadmap</h2>
           <div className="flex flex-wrap items-center gap-2">
             <span className="tabular font-mono text-xs font-medium text-[var(--ink)]">
               {masterySpine.masteredNodes} / {masterySpine.totalNodes} Mastered ({masterySpine.pct}%)
@@ -303,7 +545,7 @@ export function CharacterClient() {
                   : "inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--muted)] outline-none hover:border-[var(--accent)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] sm:min-h-9"
               }
             >
-              {spineActiveOnly ? "Active Units" : "All Units I–IX"}
+              {spineActiveOnly ? "Active Units" : "All Units 1–9"}
             </button>
           </div>
         </div>
@@ -332,7 +574,7 @@ export function CharacterClient() {
                 >
                   <div className="flex items-baseline justify-between gap-2">
                     <span className="truncate font-mono text-[11px] font-medium text-[var(--ink)]">
-                      Unit {row.roman} · {row.shortLabel}
+                      Unit {row.tier} · {row.shortLabel}
                     </span>
                     <span
                       className={`tabular shrink-0 font-mono text-[10px] ${
@@ -368,22 +610,22 @@ export function CharacterClient() {
         >
           <div className="min-w-0 flex-1">
             <p className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--accent-text)]">
-              Unit {focusedSpineRow.roman} · {focusedSpineRow.shortLabel} · {focusedSpineRow.pct}%
-              {focusedSpineRow.sentinelCleared ? " · Exam Passed ✓" : ""}
-              {focusedTierDepth.transferCount > 0
-                ? ` · ${focusedTierDepth.completedTransferCount}/${focusedTierDepth.transferCount} Transfer`
+              Unit {focusedSpineRow.tier} · {focusedSpineRow.shortLabel} · {focusedSpineRow.pct}%
+              {focusedSpineRow.sentinelCleared ? " · Unit Check Passed ✓" : ""}
+              {focusedTierDepth.completedTransferCount > 0
+                ? ` · ${focusedTierDepth.completedTransferCount}/${focusedTierDepth.transferCount} Extra Challenges`
                 : ""}
-              {focusedTierMultistep.total > 0
-                ? ` · ${focusedTierMultistep.completed}/${focusedTierMultistep.total} Multistep`
+              {focusedTierMultistep.completed > 0
+                ? ` · ${focusedTierMultistep.completed}/${focusedTierMultistep.total} Multi-Step`
                 : ""}
-              {focusedTierDepth.bridgeCount > 0
-                ? ` · ${focusedTierDepth.completedBridgeCount}/${focusedTierDepth.bridgeCount} ${focusedTierDepth.bridgeCount === 1 ? "Bridge" : "Bridges"}`
+              {focusedSpineRow.tier >= 7 && focusedTierDepth.completedBridgeCount > 0
+                ? ` · ${focusedTierDepth.completedBridgeCount}/${focusedTierDepth.bridgeCount} Calculus ${focusedTierDepth.bridgeCount === 1 ? "Preview" : "Previews"}`
                 : ""}
             </p>
             <p className="mt-0.5 text-xs text-[var(--muted)]">
               {focusedSpineRow.subtitle}
               {!focusedNextUnlocked && focusedSpineRow.state === "locked"
-                ? " · Unlocks after earlier prerequisites."
+                ? " · Unlocks after earlier units."
                 : ""}
             </p>
           </div>
@@ -400,7 +642,7 @@ export function CharacterClient() {
               href={`/map?view=tree&spine=1&tier=${focusedSpineRow.tier}`}
               className="inline-flex min-h-11 shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--ink)] outline-none transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] focus-visible:shadow-[var(--focus-ring)] sm:min-h-9 sm:px-3"
             >
-              Open Unit {focusedSpineRow.roman} on Map →
+              Open Unit {focusedSpineRow.tier} on Map →
             </Link>
           </div>
         </div>
@@ -409,205 +651,38 @@ export function CharacterClient() {
           <span>
             {masterySpine.completedTiers} / {masterySpine.totalTiers} units complete
           </span>
-          <span className="tabular">
-            Optional Extension (Unit X · Linear Algebra): {masterySpine.bonusMasteredCount}/
-            {masterySpine.bonusNodesCount} mastered
-          </span>
+          {masterySpine.bonusMasteredCount > 0 || masterySpine.completedTiers >= 8 ? (
+            <span className="tabular">
+              Optional · Unit 10 (Linear Algebra): {masterySpine.bonusMasteredCount}/
+              {masterySpine.bonusNodesCount} mastered
+            </span>
+          ) : null}
         </p>
       </section>
 
-      {/* Prerequisite Health & Practice Depth */}
-      <div className="grid min-w-0 items-start gap-4 sm:grid-cols-2">
-        <section
-          aria-label="Prerequisite mastery health"
-          data-testid="character-prereq-health"
-          className="flex min-w-0 flex-col justify-between gap-2.5 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-4 shadow-[var(--sheet-shadow)]"
+      {/* Block 3: Extra Practice (progressive disclosure when all zero) */}
+      {showExtraDirectly ? (
+        extraPracticeContent
+      ) : (
+        <details
+          data-testid="character-more-stats"
+          className="group rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] shadow-[var(--sheet-shadow)]"
         >
-          <div className="flex items-baseline justify-between gap-2">
-            <h2 className="os-kicker text-[var(--muted)]">Prerequisite Mastery Health</h2>
-            <span className={`font-mono text-[10px] font-medium uppercase tracking-[0.12em] ${prereqToneClass}`}>
-              {prereqHealth.statusLabel}
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-5 py-3.5 text-xs font-medium text-[var(--muted)] outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]">
+            <span className="flex items-center gap-2">
+              <span className="text-[var(--ink)]">More stats</span>
+              <span className="text-[var(--muted)]">· Extra practice &amp; foundation health</span>
             </span>
-          </div>
-          <div className="flex items-baseline justify-between gap-2">
-            <p className="atelier-serif tabular text-2xl font-normal tracking-tight text-[var(--ink)]">
-              {prereqHealth.status === "starting" ? (
-                <>
-                  0 / {prereqHealth.totalPrereqs}
-                  <span className="ml-1.5 font-mono text-xs text-[var(--muted)]">Foundations</span>
-                </>
-              ) : (
-                <>
-                  {prereqHealth.healthPct}%
-                  <span className="ml-1.5 font-mono text-xs text-[var(--muted)]">Solid</span>
-                </>
-              )}
-            </p>
-            {prereqHealth.status !== "starting" ? (
-              <span className="tabular font-mono text-[11px] text-[var(--muted)]">
-                {prereqHealth.strongCount}/{prereqHealth.totalPrereqs} strong
-              </span>
-            ) : null}
-          </div>
-          <div
-            className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--sunken)]"
-            role="progressbar"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={prereqHealth.healthPct}
-            aria-label="Prerequisite mastery health"
-          >
-            <div
-              className={`h-full rounded-full transition-all duration-300 ${prereqBarClass}`}
-              style={{ width: `${prereqHealth.healthPct}%` }}
-            />
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-xs">
-            <span className="tabular text-[var(--muted)]">
-              {prereqHealth.status === "starting"
-                ? "Master Unit I foundations to anchor your base"
-                : `${prereqHealth.decayingCount} refresh due · ${prereqHealth.gapCount} gap${prereqHealth.gapCount === 1 ? "" : "s"}`}
-            </span>
-            {prereqHealth.weakestPrereq &&
-            getNodeStatus(prereqHealth.weakestPrereq.nodeId, state.mastery) !== "locked" ? (
-              <Link
-                href={prereqHealth.weakestPrereq.href}
-                className="inline-flex min-h-11 sm:min-h-9 items-center font-medium text-[var(--accent-text)] underline-offset-4 outline-none hover:underline focus-visible:shadow-[var(--focus-ring)]"
-              >
-                Review {prereqHealth.weakestPrereq.title} →
-              </Link>
-            ) : (
-              <Link
-                href="/map?view=tree"
-                className="inline-flex min-h-11 sm:min-h-9 items-center font-medium text-[var(--accent-text)] underline-offset-4 outline-none hover:underline focus-visible:shadow-[var(--focus-ring)]"
-              >
-                View Map →
-              </Link>
-            )}
-          </div>
-        </section>
-
-        <section
-          aria-label="Mastery depth"
-          data-testid="character-transfer-bridges"
-          className="flex min-w-0 flex-col justify-between gap-3 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-4 shadow-[var(--sheet-shadow)]"
-        >
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="os-kicker text-[var(--muted)]">Mastery Depth</h2>
-            <span className="tabular font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
-              Transfers · Multistep · Clinics · Bridges · Labs
-            </span>
-          </div>
-
-          <dl className="space-y-2.5 text-xs">
-            <div data-testid="character-transfer-hubs">
-              <div className="flex items-baseline justify-between gap-2">
-                <dt className="font-medium text-[var(--ink)]">Structural Transfer Hubs</dt>
-                <dd className="tabular font-mono text-[11px] text-[var(--muted)]">
-                  {transferSummary.completedTransferHubs} / {transferSummary.totalTransferHubs} Cleared
-                </dd>
-              </div>
-              <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-[var(--sunken)]">
-                <div
-                  className="h-full rounded-full bg-[var(--progress-fill)] transition-all duration-300"
-                  style={{ width: `${transferPct}%` }}
-                />
-              </div>
-            </div>
-
-            <div data-testid="character-multistep-synthesis">
-              <div className="flex items-baseline justify-between gap-2">
-                <dt className="font-medium text-[var(--ink)]">Multistep Synthesis</dt>
-                <dd className="tabular font-mono text-[11px] text-[var(--muted)]">
-                  {multistepSummary.completedMultisteps} / {multistepSummary.totalMultisteps} Cleared
-                </dd>
-              </div>
-              <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-[var(--sunken)]">
-                <div
-                  className="h-full rounded-full bg-[var(--progress-fill)] transition-all duration-300"
-                  style={{ width: `${multistepPct}%` }}
-                />
-              </div>
-            </div>
-
-            <div data-testid="character-flaw-clinics">
-              <div className="flex items-baseline justify-between gap-2">
-                <dt className="font-medium text-[var(--ink)]">Algebraic Flaw Clinics</dt>
-                <dd className="tabular font-mono text-[11px] text-[var(--muted)]">
-                  {clinicSummary.completedClinics} / {clinicSummary.totalClinics} Cleared
-                </dd>
-              </div>
-              <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-[var(--sunken)]">
-                <div
-                  className="h-full rounded-full bg-[var(--progress-fill)] transition-all duration-300"
-                  style={{ width: `${clinicPct}%` }}
-                />
-              </div>
-            </div>
-
-            <div data-testid="character-calc-bridges">
-              <div className="flex items-baseline justify-between gap-2">
-                <dt className="font-medium text-[var(--ink)]">Calculus I Bridges</dt>
-                <dd className="tabular font-mono text-[11px] text-[var(--muted)]">
-                  {transferSummary.completedBridges} / {transferSummary.totalBridges} Cleared
-                </dd>
-              </div>
-              <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-[var(--sunken)]">
-                <div
-                  className="h-full rounded-full bg-[var(--progress-fill)] transition-all duration-300"
-                  style={{ width: `${bridgePct}%` }}
-                />
-              </div>
-            </div>
-
-            <div data-testid="character-lab-missions">
-              <div className="flex items-baseline justify-between gap-2">
-                <dt className="font-medium text-[var(--ink)]">Visual Lab Checks</dt>
-                <dd className="tabular font-mono text-[11px] text-[var(--muted)]">
-                  {labChecks.completed} / {labChecks.total} Completed
-                </dd>
-              </div>
-              <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-[var(--sunken)]">
-                <div
-                  className="h-full rounded-full bg-[var(--progress-fill)] transition-all duration-300"
-                  style={{ width: `${labChecksPct}%` }}
-                />
-              </div>
-            </div>
-          </dl>
-
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-xs">
-            <div className="flex flex-wrap items-center gap-3">
-              <Link
-                href="/map?view=tree&filter=has-transfer"
-                className="inline-flex min-h-11 sm:min-h-9 items-center text-[var(--muted)] underline-offset-4 outline-none hover:text-[var(--ink)] hover:underline focus-visible:shadow-[var(--focus-ring)]"
-              >
-                Browse Depth on Map
-              </Link>
-              <Link
-                href="/map?view=tree&filter=has-multistep"
-                data-testid="character-browse-multistep-link"
-                className="inline-flex min-h-11 sm:min-h-9 items-center text-[var(--muted)] underline-offset-4 outline-none hover:text-[var(--ink)] hover:underline focus-visible:shadow-[var(--focus-ring)]"
-              >
-                Multisteps on Map
-              </Link>
-              <Link
-                href="/session/clinic"
-                data-testid="character-browse-clinics-link"
-                className="inline-flex min-h-11 sm:min-h-9 items-center text-[var(--muted)] underline-offset-4 outline-none hover:text-[var(--ink)] hover:underline focus-visible:shadow-[var(--focus-ring)]"
-              >
-                Flaw Clinics
-              </Link>
-            </div>
-            <Link
-              href="/labs"
-              className="inline-flex min-h-11 sm:min-h-9 items-center font-medium text-[var(--accent-text)] underline-offset-4 outline-none hover:underline focus-visible:shadow-[var(--focus-ring)]"
+            <span
+              aria-hidden
+              className="font-mono text-[11px] transition-transform group-open:rotate-180"
             >
-              Open Labs →
-            </Link>
-          </div>
-        </section>
-      </div>
+              ▾
+            </span>
+          </summary>
+          <div className="border-t border-[var(--hairline)] p-4 sm:p-5">{extraPracticeContent}</div>
+        </details>
+      )}
 
       {/* Study Partner Standings (only shown when cloud-synced) */}
       {syncMode === "cloud" ? (
@@ -615,8 +690,6 @@ export function CharacterClient() {
           <ScoreboardCard syncMode={syncMode} refreshKey={state.updatedAt} embedded />
         </div>
       ) : null}
-
-
     </div>
   );
 }

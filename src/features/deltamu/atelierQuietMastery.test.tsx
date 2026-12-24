@@ -12,6 +12,7 @@ vi.mock("next/navigation", () => ({
 
 import { AtelierCompletionSheet } from "./session/AtelierCompletionSheet";
 import { CharacterClient } from "./CharacterClient";
+import { ReviewQueueClient } from "./ReviewQueueClient";
 import { createInitialState } from "./mastery";
 import { writeLocalDeltaMuState } from "./storage";
 import { TodayFeedClient } from "./TodayFeedClient";
@@ -166,10 +167,28 @@ describe("PR 4 — Editorial Atelier Polish & Quiet Mastery", () => {
     render(<CharacterClient />);
     await screen.findByTestId("character-mastery-spine");
 
-    expect(screen.getByRole("link", { name: "Placement Diagnostic" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: "Placement Check" }).getAttribute("href")).toBe(
       "/diagnostic",
     );
     expect(screen.queryByRole("link", { name: "Back to Today" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Knowledge Map" })).toBeNull();
+    // Day-0 beginner hides far-future completion date and tucks 0/X extra stats behind More stats
+    expect(screen.queryByTestId("progress-calculus-eta")).toBeNull();
+    const moreStats = screen.getByTestId("character-more-stats") as HTMLDetailsElement;
+    expect(moreStats.open).toBe(false);
+    expect(document.body.textContent).not.toContain("Unit I ·");
+  });
+
+  it("renders a warm single-card empty state on /review when 0 topics are mastered", async () => {
+    writeLocalDeltaMuState(createInitialState(Date.now()));
+    render(<ReviewQueueClient />);
+
+    const empty = await screen.findByTestId("review-empty-state");
+    expect(empty.textContent).toContain("Nothing to review yet");
+    expect(empty.textContent).toContain("Finish your first lesson");
+    expect(document.body.textContent).not.toContain("Illustrative curve");
+    expect(document.body.textContent).not.toContain("e^{-t/S}");
+    expect(document.body.textContent).not.toContain("0/82");
+    expect(screen.queryByTestId("review-depth-suggestions")).toBeNull();
   });
 });

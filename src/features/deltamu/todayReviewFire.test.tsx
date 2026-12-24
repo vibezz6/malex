@@ -135,8 +135,14 @@ describe("Math Academy Daily Spine Pulse (/today) & FIRe Review Transparency (/r
 
     const fireBadges = await screen.findAllByTestId("review-fire-badge");
     expect(fireBadges.length).toBeGreaterThanOrEqual(1);
-    expect(fireBadges.some((b) => /FIRe \+[1-9]/.test(b.textContent ?? ""))).toBe(true);
-    expect(document.body.textContent).toMatch(/FIRe refreshes \d+ due prereqs? automatically/i);
+    expect(fireBadges.some((b) => /\+[1-9]\s+earlier skills?/i.test(b.textContent ?? ""))).toBe(true);
+    expect(document.body.textContent).toMatch(/Also refreshes \d+ earlier skills?/i);
+    expect(document.body.textContent).not.toContain("FIRe");
+    // Retention curve stays tucked behind toggle by default
+    const curveToggle = screen.getByTestId("review-toggle-curve");
+    expect(curveToggle.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(curveToggle);
+    expect(curveToggle.getAttribute("aria-expanded")).toBe("true");
 
     // Switch to Mistakes tab and verify 1-click Concept Lab repair link
     const mistakesTab = screen.getByRole("tab", { name: /Mistakes/i });

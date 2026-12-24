@@ -128,7 +128,7 @@ describe("MentorClient Misconception Intelligence & CharacterClient Mastery Vaul
       expect(screen.getByTestId("character-lab-missions").textContent).toContain("2 / 126");
     });
     const healthCard = screen.getByTestId("character-prereq-health");
-    expect(healthCard.textContent).toContain("Prerequisite Mastery Health");
+    expect(healthCard.textContent).toContain("Foundation Health");
     expect(healthCard.textContent).toContain("100%");
     expect(healthCard.textContent).toContain("Solid");
   });

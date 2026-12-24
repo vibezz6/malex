@@ -49,7 +49,7 @@ test.describe("viewports", () => {
       await assertNoOverflow(page);
 
       await page.goto("/review");
-      await expect(page.getByRole("heading", { name: /all caught up|quick review/i })).toBeVisible();
+      await expect(page.getByRole("heading", { name: /nothing to review yet|all caught up|quick review/i })).toBeVisible();
       await assertNoOverflow(page);
 
       await page.goto("/settings");

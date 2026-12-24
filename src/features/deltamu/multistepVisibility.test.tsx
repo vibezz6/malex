@@ -181,7 +181,7 @@ describe("Malex 2.0 Step 4 — Multistep Depth Visibility (/character, /map, /re
     render(<CharacterClient />);
 
     const msRow = await screen.findByTestId("character-multistep-synthesis");
-    expect(msRow.textContent).toContain("Multistep Synthesis");
+    expect(msRow.textContent).toContain("Multi-Step Problems");
     expect(msRow.textContent).toContain("1 / 49 Cleared");
 
     const browseLink = screen.getByTestId("character-browse-multistep-link");
@@ -189,11 +189,11 @@ describe("Malex 2.0 Step 4 — Multistep Depth Visibility (/character, /map, /re
 
     fireEvent.click(screen.getByTestId("character-spine-tier-5"));
     const tier5Detail = screen.getByTestId("character-spine-focus-detail");
-    expect(tier5Detail.textContent).toContain("1/6 Multistep");
+    expect(tier5Detail.textContent).toContain("1/6 Multi-Step");
 
     fireEvent.click(screen.getByTestId("character-spine-tier-1"));
     const tier1Detail = screen.getByTestId("character-spine-focus-detail");
-    expect(tier1Detail.textContent).toContain("0/5 Multistep");
+    expect(tier1Detail.textContent).not.toContain("0/5");
     expect(document.querySelectorAll(".katex-error")).toHaveLength(0);
   });
 
@@ -262,12 +262,14 @@ describe("Malex 2.0 Step 4 — Multistep Depth Visibility (/character, /map, /re
 
     render(<ReviewQueueClient />);
     const beginnerDepth = await screen.findByTestId("review-depth-suggestions");
-    expect(beginnerDepth.textContent).toContain("0/82 Transfers · 0/15 Bridges");
-    expect(beginnerDepth.textContent).not.toContain("Multistep");
+    expect(beginnerDepth.textContent).not.toContain("0/82");
+    expect(beginnerDepth.textContent).not.toContain("0/15");
+    expect(beginnerDepth.textContent).not.toContain("Multi-Step");
     expect(screen.queryByTestId("review-multistep-suggestion")).toBeNull();
+    expect(screen.queryByTestId("review-bridge-suggestion")).toBeNull();
     cleanup();
 
-    // Unlock Unit V Multistep & clear one -> /review recommends the remaining uncompleted one
+    // Unlock Unit 5 Multi-Step & clear one -> /review recommends the remaining uncompleted one
     let progressed = createInitialState(now);
     for (const id of ["two-step-equations", "slope-intercept", "graphing-lines"]) {
       progressed.mastery[id] = makeMastered(id, now);
@@ -282,12 +284,12 @@ describe("Malex 2.0 Step 4 — Multistep Depth Visibility (/character, /map, /re
 
     render(<ReviewQueueClient />);
     const progDepth = await screen.findByTestId("review-depth-suggestions");
-    expect(progDepth.textContent).toContain("1/49 Multistep");
+    expect(progDepth.textContent).toContain("1/49 Multi-Step");
     const msRec = screen.getByTestId("review-multistep-suggestion");
     expect(msRec.getAttribute("href")).toBe(
       "/session/multistep/multistep-t5-linear-model-intersection",
     );
-    expect(msRec.textContent).toContain("Synthesize →");
+    expect(msRec.textContent).toContain("Start →");
     expect(document.querySelectorAll(".katex-error")).toHaveLength(0);
   });
 });

@@ -154,17 +154,17 @@ describe("Foundations → Calculus 1 Mastery Spine (Tiers I–IX)", () => {
     render(<CharacterClient />);
 
     const spineCard = await screen.findByTestId("character-mastery-spine");
-    expect(spineCard.textContent).toContain("Units I–IX · Foundations → Calculus I");
+    expect(spineCard.textContent).toContain("Units 1–9 Roadmap");
     expect(spineCard.textContent).toContain(`1 / ${SPINE_NODES.length} Mastered`);
-    expect(spineCard.textContent).toContain(`Optional Extension (Unit X · Linear Algebra): 0/${BONUS_NODES.length}`);
+    expect(spineCard.textContent).not.toContain("Unit X");
 
-    // Click Unit IX to focus Calculus I details (without linking directly into a locked session)
+    // Click Unit 9 to focus Calculus details (without linking directly into a locked session)
     const tier9Btn = screen.getByTestId("character-spine-tier-9");
     fireEvent.click(tier9Btn);
     expect(tier9Btn.getAttribute("aria-pressed")).toBe("true");
     const detail = screen.getByTestId("character-spine-focus-detail");
-    expect(detail.textContent).toContain("Unit IX · Calculus I");
-    const mapLink = screen.getByRole("link", { name: /Open Unit IX on Map/i });
+    expect(detail.textContent).toContain("Unit 9 · Calculus I");
+    const mapLink = screen.getByRole("link", { name: /Open Unit 9 on Map/i });
     expect(mapLink.getAttribute("href")).toBe("/map?view=tree&spine=1&tier=9");
 
     // Toggle Active Units filter cleanly

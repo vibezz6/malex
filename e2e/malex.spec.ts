@@ -600,7 +600,7 @@ test.describe("Malex core UI", () => {
 
     const prereqCard = page.getByTestId("character-prereq-health");
     await expect(prereqCard).toBeVisible();
-    await expect(prereqCard).toContainText("Prerequisite Mastery Health");
+    await expect(prereqCard).toContainText("Foundation Health");
     await expect(prereqCard).toContainText("50%");
     await expect(prereqCard).toContainText("Refresh Due");
     await expect(page.locator(".katex-error")).toHaveCount(0);
@@ -617,7 +617,7 @@ test.describe("Malex core UI", () => {
     await page.goto("/character");
     const charSpine = page.getByTestId("character-mastery-spine");
     await expect(charSpine).toBeVisible({ timeout: 15_000 });
-    await expect(charSpine).toContainText("Units I–IX · Foundations → Calculus I");
+    await expect(charSpine).toContainText("Units 1–9 Roadmap");
     await expect(charSpine).toContainText("0 / 82 Mastered");
     const activityCard = page.getByTestId("character-orbit-pulse-14d");
     await expect(activityCard).toBeVisible();
@@ -626,7 +626,7 @@ test.describe("Malex core UI", () => {
 
     // Focus Unit IX and deep-link straight to /map?view=tree&spine=1&tier=9
     await page.getByTestId("character-spine-tier-9").click();
-    const openTierMap = page.getByRole("link", { name: /Open Unit IX on Map/i });
+    const openTierMap = page.getByRole("link", { name: /Open Unit 9 on Map/i });
     await expect(openTierMap).toHaveAttribute("href", "/map?view=tree&spine=1&tier=9");
     await openTierMap.click();
 
@@ -681,14 +681,15 @@ test.describe("Malex core UI", () => {
     await expect(w11MvtTag).toContainText("Extra Challenge");
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
-    // Progress & Map depth visibility (while /today stays clean without side chips)
+    // Progress keeps zero-count extra practice tucked inside More stats for beginners
     await page.goto("/character");
+    const moreStats = page.getByTestId("character-more-stats");
+    await expect(moreStats).toBeVisible({ timeout: 15_000 });
+    await moreStats.locator("summary").click();
     const charTransfer = page.getByTestId("character-transfer-bridges");
     await expect(charTransfer).toBeVisible({ timeout: 15_000 });
-    await expect(charTransfer).toContainText("Structural Transfer Hubs");
+    await expect(charTransfer).toContainText("Extra Challenges");
     await expect(charTransfer).toContainText("82");
-    await expect(charTransfer).toContainText("Calculus I Bridges");
-    await expect(charTransfer).toContainText("15");
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
     await page.goto("/map?view=tree&filter=has-transfer");
@@ -786,7 +787,8 @@ test.describe("Malex core UI", () => {
     await page.goto("/review");
     const reviewDepth = page.getByTestId("review-depth-suggestions");
     await expect(reviewDepth).toBeVisible({ timeout: 15_000 });
-    await expect(reviewDepth).toContainText("1/82 Transfers · 0/15 Bridges");
+    await expect(reviewDepth).toContainText("1/82 Extra Challenges");
+    await expect(reviewDepth).not.toContainText("0/15");
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
     await page.goto("/today");
@@ -947,7 +949,7 @@ test.describe("Malex core UI", () => {
     await expect(msDepthRow).toBeVisible({ timeout: 15_000 });
     await expect(msDepthRow).toContainText("1 / 49 Cleared");
     await page.getByTestId("character-spine-tier-5").click();
-    await expect(page.getByTestId("character-spine-focus-detail")).toContainText("1/6 Multistep");
+    await expect(page.getByTestId("character-spine-focus-detail")).toContainText("1/6 Multi-Step");
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
     await page.goto("/map?view=tree&filter=has-multistep");
@@ -964,7 +966,7 @@ test.describe("Malex core UI", () => {
     await page.goto("/review");
     const reviewDepth = page.getByTestId("review-depth-suggestions");
     await expect(reviewDepth).toBeVisible({ timeout: 15_000 });
-    await expect(reviewDepth).toContainText("1/49 Multistep");
+    await expect(reviewDepth).toContainText("1/49 Multi-Step");
     const reviewMs = page.getByTestId("review-multistep-suggestion");
     await expect(reviewMs).toBeVisible();
     await expect(reviewMs).toHaveAttribute(
@@ -1071,7 +1073,7 @@ test.describe("Malex core UI", () => {
     await page.goto("/review");
     const reviewDepth = page.getByTestId("review-depth-suggestions");
     await expect(reviewDepth).toBeVisible({ timeout: 15_000 });
-    await expect(reviewDepth).toContainText("1/12 Clinics");
+    await expect(reviewDepth).toContainText("1/12 Spot the Mistake");
     await expect(page.getByTestId("review-clinic-suggestion")).toBeVisible();
     await expect(page.locator(".katex-error")).toHaveCount(0);
     expect(pageErrors).toEqual([]);
