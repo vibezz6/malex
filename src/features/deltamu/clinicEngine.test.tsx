@@ -151,7 +151,7 @@ describe("Malex 2.0 Step 5 — Algebraic Flaw Clinic Engine, Persistence, Isolat
       patternId: "neg-dist-slip",
       nodeId: "like-terms-distributive",
       diagnosis: "Remember to distribute the negative sign.",
-      now,
+      lastSeenAt: now,
     });
     const slipRec = computeClinicSummary(progressed).recommendedClinic;
     expect(slipRec?.slug).toBe("clinic-negative-distribution");

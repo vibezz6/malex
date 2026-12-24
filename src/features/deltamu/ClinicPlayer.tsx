@@ -165,7 +165,7 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
     [problemShim],
   );
   const keypadMode = useMemo(
-    () => (problemShim && problem ? keypadModeForProblem(problemShim, problem.tier) : "basic"),
+    () => (problemShim && problem ? keypadModeForProblem(problem.tier, problemShim) : "algebra"),
     [problem, problemShim],
   );
 
@@ -227,10 +227,10 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
         diagnosis = diagnoseMistakeOrFallback(problemShim, trimmed);
         if (matched) {
           const withSlip = recordMistakeSlip(state, {
-            patternId: matched.id,
+            patternId: matched.patternId,
             nodeId: problem.nodeId,
             diagnosis: matched.diagnosis,
-            now: Date.now(),
+            lastSeenAt: Date.now(),
           });
           commitState(withSlip);
         }
