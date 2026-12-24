@@ -24,6 +24,8 @@ const COLLAPSED_ROW = 46;
 export interface SealedTierGate {
   tier: MathTier;
   label: string;
+  shortLabel?: string;
+  count?: number;
 }
 
 interface NodeSpot {
@@ -73,7 +75,7 @@ function layoutNodes(
 
     cursor = startY + subRows * CARD_H + (subRows - 1) * SUBROW_GAP + TIER_BOTTOM_PAD;
   }
-  return { pos, headerY, chartH: Math.max(160, cursor + 24) };
+  return { pos, headerY, chartH: Math.max(64, cursor + 12) };
 }
 
 /** Signed BFS distance from a focus node: negative upstream, positive downstream. */
@@ -129,6 +131,7 @@ export function SkillTreeCanvas({
   masteryMap,
   sentinelProgressByTier,
   sentinelNodeIds,
+  drawerOpen = false,
 }: {
   nodes: readonly KnowledgeNode[];
   statusMap: Map<string, MasteryStatus>;
@@ -153,6 +156,7 @@ export function SkillTreeCanvas({
   masteryMap?: Readonly<Record<string, NodeMastery>>;
   sentinelProgressByTier?: ReadonlyMap<MathTier, TierSentinelProgress>;
   sentinelNodeIds?: ReadonlySet<string>;
+  drawerOpen?: boolean;
 }) {
   const [focusId, setFocusId] = useState<string | null>(null);
   const [userCollapsed, setUserCollapsed] = useState<ReadonlySet<MathTier> | null>(null);
@@ -308,9 +312,9 @@ export function SkillTreeCanvas({
   void onTogglePath;
 
   return (
-    <div role="region" aria-label="Skill tree" className="relative flex min-h-[420px] min-w-0 flex-col bg-[var(--bg)] lg:h-full lg:min-h-0">
+    <div role="region" aria-label="Skill tree" className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-[var(--bg)] lg:h-full">
 
-      <div data-testid="skill-tree-scroll" className="relative max-h-[72dvh] min-h-[340px] min-w-0 flex-1 overflow-y-auto overflow-x-hidden lg:max-h-none lg:min-h-0">
+      <div data-testid="skill-tree-scroll" className="relative min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden">
         {leadingMasteredCollapsed.length > 0 ? (
           <div className="px-3 pt-3 sm:px-5">
             <button
@@ -339,14 +343,15 @@ export function SkillTreeCanvas({
         {/* Mobile readable accordion list (zero truncated node stubs) */}
         <div className="space-y-2.5 px-3 py-3 md:hidden">
           {displayTiers.map((tier) => {
-            const tierNodesAll = nodes.filter(
-              (node) => node.tier === tier && (!fogActive || visibilityById?.[node.id] !== "sealed"),
+            const tierNodesFull = nodes.filter((node) => node.tier === tier);
+            const tierNodesAll = tierNodesFull.filter(
+              (node) => !fogActive || visibilityById?.[node.id] !== "sealed",
             );
             const filteredTierNodes = tierNodesAll.filter((node) => !dimmed(node));
-            const masteredCount = tierNodesAll.filter((node) => statusMap.get(node.id) === "mastered").length;
-            const dueCount = tierNodesAll.filter((node) => dueSet.has(node.id) || slipSet.has(node.id)).length;
+            const masteredCount = tierNodesFull.filter((node) => statusMap.get(node.id) === "mastered").length;
+            const dueCount = tierNodesFull.filter((node) => dueSet.has(node.id) || slipSet.has(node.id)).length;
             const isCollapsed = collapsedTiers.has(tier);
-            const allMastered = tierNodesAll.length > 0 && masteredCount === tierNodesAll.length;
+            const allMastered = tierNodesFull.length > 0 && masteredCount === tierNodesFull.length;
             const title = SECTOR_NAME[tier] ?? TIER_LABELS[tier].title;
             return (
               <section
@@ -372,15 +377,17 @@ export function SkillTreeCanvas({
                     </span>
                   </button>
                   <div className="flex shrink-0 items-center gap-2">
+                    <span
+                      data-testid={`mobile-tier-count-${tier}`}
+                      className={`tabular font-mono text-xs ${allMastered ? "text-[var(--ok)]" : "text-[var(--muted)]"}`}
+                    >
+                      {masteredCount}/{tierNodesFull.length}
+                    </span>
                     {dueCount > 0 ? (
                       <span className="rounded-full border border-[var(--ochre)]/40 px-2 py-0.5 font-mono text-[10px] uppercase text-[var(--ochre)]">
                         {dueCount} due
                       </span>
-                    ) : (
-                      <span className="tabular font-mono text-xs text-[var(--ok)]">
-                        {masteredCount}/{tierNodesAll.length}
-                      </span>
-                    )}
+                    ) : null}
                     {(() => {
                       const sentinel = sentinelProgressByTier?.get(tier);
                       if (sentinel?.status === "cleared") {
@@ -871,27 +878,50 @@ export function SkillTreeCanvas({
             );
           })}
         </div>
-      </div>
 
-      {sealedGates.length > 0 ? (
-        <div
-          role="region"
-          aria-label="Upcoming units"
-          className="grid gap-2 border-t border-[var(--hairline)] bg-[var(--surface)] p-3 sm:grid-cols-2 xl:grid-cols-3"
-        >
-          {sealedGates.map((gate) => (
+        {sealedGates.length > 0 ? (
+          <div
+            role="region"
+            aria-label="Upcoming units"
+            data-testid="map-upcoming-units"
+            className="border-t border-[var(--hairline)] bg-[var(--bg)] px-3 py-3 sm:px-4 sm:py-4"
+          >
+            <p className="mb-2.5 px-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
+              Upcoming units
+            </p>
             <div
-              key={gate.tier}
-              className="flex min-w-0 items-center justify-between gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 py-2"
+              className={
+                drawerOpen
+                  ? "grid grid-cols-1 gap-2 sm:grid-cols-2"
+                  : "grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3"
+              }
             >
-              <p className="min-w-0 truncate font-mono text-[10px] uppercase tracking-[0.06em] text-[var(--muted)]">
-                {gate.label}
-              </p>
-              <Lock className="h-3.5 w-3.5 shrink-0 text-[var(--muted)]" aria-hidden />
+              {sealedGates.map((gate) => (
+                <div
+                  key={gate.tier}
+                  aria-label={gate.label}
+                  className="flex min-h-11 min-w-0 items-center justify-between gap-2.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3.5 py-2"
+                >
+                  <p className="hidden min-w-0 truncate font-mono text-[10px] uppercase tracking-[0.06em] text-[var(--muted)] sm:block">
+                    {gate.label}
+                  </p>
+                  <p className="min-w-0 truncate text-xs font-medium text-[var(--ink)]/80 sm:hidden">
+                    {gate.shortLabel ?? gate.label}
+                  </p>
+                  <span className="flex shrink-0 items-center gap-1.5 text-[var(--muted)]">
+                    {gate.count != null ? (
+                      <span className="tabular font-mono text-[10px] sm:hidden">
+                        {gate.count} {gate.count === 1 ? "topic" : "topics"}
+                      </span>
+                    ) : null}
+                    <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                  </span>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-      ) : null}
+          </div>
+        ) : null}
+      </div>
 
       <div
         aria-label="Map legend"
