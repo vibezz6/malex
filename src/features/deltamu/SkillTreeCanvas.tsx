@@ -9,7 +9,7 @@ import { hasMultistepCatalogForNode } from "./multistepRegistry";
 import { hasCalculusBridgeForNode, hasTransferCatalogForNode } from "./transferRegistry";
 import { getAncestors, getDependents, getNode, TIER_LABELS } from "./graph";
 import { vaultQueryMatches } from "./vaultFocus";
-import { SENTINEL_CREST_XP, type TierSentinelProgress } from "./sentinels";
+import type { TierSentinelProgress } from "./sentinels";
 import { ALL_TIERS, type KnowledgeNode, type MasteryStatus, type MathTier, type NodeMastery } from "./types";
 import type { NodeVisibility } from "./unlocks";
 
@@ -20,7 +20,6 @@ const CARD_H = 56;
 const SUBROW_GAP = 22;
 const TIER_BOTTOM_PAD = 24;
 const COLLAPSED_ROW = 46;
-const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"] as const;
 
 export interface SealedTierGate {
   tier: MathTier;
@@ -103,8 +102,8 @@ function formatMasteredSummaryLabel(tiers: readonly MathTier[]): string {
   const first = tiers[0];
   const last = tiers[tiers.length - 1];
   if (first === undefined || last === undefined) return "Mastered ✓";
-  if (first === last) return `Tier ${ROMAN[first]} · Mastered ✓`;
-  return `Tiers ${ROMAN[first]}–${ROMAN[last]} · Mastered ✓`;
+  if (first === last) return `Unit ${first} · Mastered ✓`;
+  return `Units ${first}–${last} · Mastered ✓`;
 }
 
 export function SkillTreeCanvas({
@@ -365,7 +364,7 @@ export function SkillTreeCanvas({
                       <ChevronDown className="h-4 w-4 shrink-0 text-[var(--accent)]" aria-hidden />
                     )}
                     <span className="atelier-serif truncate text-base text-[var(--ink)]">
-                      {ROMAN[tier]} · {title.charAt(0) + title.slice(1).toLowerCase()}
+                      Unit {tier} · {title}
                     </span>
                   </button>
                   <div className="flex shrink-0 items-center gap-2">
@@ -384,11 +383,11 @@ export function SkillTreeCanvas({
                         return (
                           <Link
                             href={sentinel.href}
-                            aria-label={`Unit ${tier} Mastery Exam Passed — retake`}
+                            aria-label={`Unit ${tier} Mastery Check Passed — retake`}
                             className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full border border-[var(--ok)]/40 bg-[var(--surface-2)] px-2.5 py-0.5 font-mono text-[10px] font-medium text-[var(--ok)]"
                           >
                             <Award className="h-3 w-3" aria-hidden />
-                            <span>Exam ✓</span>
+                            <span>Check ✓</span>
                           </Link>
                         );
                       }
@@ -396,21 +395,21 @@ export function SkillTreeCanvas({
                         return (
                           <Link
                             href={sentinel.href}
-                            aria-label={`Take Unit ${tier} Mastery Exam`}
+                            aria-label={`Take Unit ${tier} Mastery Check`}
                             className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full border border-[var(--ochre)]/50 bg-[color-mix(in_srgb,var(--ochre)_12%,var(--surface))] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--ochre)]"
                           >
                             <Award className="h-3 w-3" aria-hidden />
-                            <span>Unit Exam</span>
+                            <span>Unit Check</span>
                           </Link>
                         );
                       }
                       return (
                         <Link
                           href={`/session/quiz?tier=${tier}`}
-                          aria-label={`Tier ${tier} Stage Checkpoint`}
+                          aria-label={`Unit ${tier} Check`}
                           className="inline-flex min-h-11 shrink-0 items-center px-1.5 text-[11px] font-medium text-[var(--accent)] hover:underline"
                         >
-                          Checkpoint
+                          Unit Check
                         </Link>
                       );
                     })()}
@@ -454,9 +453,9 @@ export function SkillTreeCanvas({
                                 {node.title}
                                 {sentinelNodeIds?.has(node.id) ? (
                                   <span
-                                    title="Unit Mastery Exam Topic"
+                                    title="Unit Check Topic"
                                     className="ml-1.5 inline-block font-mono text-[10px] text-[var(--ochre)]"
-                                    aria-label="Unit mastery exam topic"
+                                    aria-label="Unit check topic"
                                   >
                                     ◆
                                   </span>
@@ -621,7 +620,7 @@ export function SkillTreeCanvas({
               (node) => statusMap.get(node.id) === "mastered",
             ).length;
             const allMastered = tierNodesAll.length > 0 && masteredCount === tierNodesAll.length;
-            const label = `${ROMAN[tier]} · ${SECTOR_NAME[tier] ?? TIER_LABELS[tier].title}`;
+            const label = `Unit ${tier} · ${SECTOR_NAME[tier] ?? TIER_LABELS[tier].title}`;
             return (
               <div
                 key={tier}
@@ -633,7 +632,7 @@ export function SkillTreeCanvas({
                   <button
                     type="button"
                     aria-expanded={!isCollapsed}
-                    aria-label={`${isCollapsed ? "Expand" : "Collapse"} Tier ${ROMAN[tier]} ${label}`}
+                    aria-label={`${isCollapsed ? "Expand" : "Collapse"} ${label}`}
                     onClick={() => toggleTier(tier)}
                     className="pointer-events-auto inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-[var(--radius)] px-1.5 outline-none hover:bg-[var(--surface-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                   >
@@ -686,7 +685,7 @@ export function SkillTreeCanvas({
                   <button
                     type="button"
                     aria-pressed={laneFocusTier === tier}
-                    aria-label={`Focus Tier ${ROMAN[tier]}`}
+                    aria-label={`Focus Unit ${tier}`}
                     onClick={() => setLaneFocusTier((current) => (current === tier ? null : tier))}
                     className={
                       laneFocusTier === tier
@@ -703,11 +702,11 @@ export function SkillTreeCanvas({
                     return (
                       <Link
                         href={sentinel.href}
-                        aria-label={`Unit ${tier} Mastery Exam Passed — retake`}
+                        aria-label={`Unit ${tier} Mastery Check Passed — retake`}
                         className="pointer-events-auto inline-flex min-h-7 shrink-0 items-center gap-1.5 rounded-full border border-[color-mix(in_srgb,var(--ok)_42%,var(--hairline))] bg-[var(--surface)] px-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-[var(--ok)] outline-none transition-colors hover:border-[var(--ok)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                       >
                         <Award className="h-3 w-3 shrink-0" aria-hidden />
-                        <span>Exam Passed</span>
+                        <span>Check Passed</span>
                       </Link>
                     );
                   }
@@ -715,21 +714,21 @@ export function SkillTreeCanvas({
                     return (
                       <Link
                         href={sentinel.href}
-                        aria-label={`Take Unit ${tier} Mastery Exam`}
+                        aria-label={`Take Unit ${tier} Mastery Check`}
                         className="pointer-events-auto inline-flex min-h-7 shrink-0 items-center gap-1.5 rounded-full border border-[color-mix(in_srgb,var(--ochre)_55%,var(--hairline))] bg-[color-mix(in_srgb,var(--ochre)_14%,var(--surface))] px-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-[var(--ochre)] outline-none transition-colors hover:border-[var(--ochre)] hover:bg-[color-mix(in_srgb,var(--ochre)_22%,var(--surface))] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                       >
                         <Award className="h-3 w-3 shrink-0" aria-hidden />
-                        <span>Unit Exam · +{SENTINEL_CREST_XP} XP</span>
+                        <span>Unit Check</span>
                       </Link>
                     );
                   }
                   return (
                     <Link
                       href={`/session/quiz?tier=${tier}`}
-                      aria-label={`Tier ${tier} Stage Checkpoint`}
+                      aria-label={`Unit ${tier} Check`}
                       className="pointer-events-auto inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-[var(--radius)] px-2 text-[11px] font-medium leading-none text-[var(--accent-text)] outline-none hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                     >
-                      <span>Stage Checkpoint</span>
+                      <span>Unit Check</span>
                     </Link>
                   );
                 })()}
@@ -752,9 +751,9 @@ export function SkillTreeCanvas({
             const hint = fogActive && band === "next-wave" ? unlockHint?.(node.id) : "";
             const badge =
               dist !== undefined && dist < 0
-                ? `PREREQ ${dist}`
+                ? "BUILDS ON"
                 : dist !== undefined && dist > 0
-                  ? `UNLOCKS +${dist}`
+                  ? "UNLOCKS"
                   : dist === 0
                     ? repair
                       ? "DUE"
@@ -812,7 +811,7 @@ export function SkillTreeCanvas({
                   </span>
                   {isSentinelNode ? (
                     <span
-                      title="Unit Mastery Exam Topic"
+                      title="Unit Check Topic"
                       className={faded ? "shrink-0 font-mono text-[9px] text-[var(--muted)]" : "shrink-0 font-mono text-[9px] text-[var(--ochre)]"}
                       aria-hidden
                     >
@@ -889,25 +888,20 @@ export function SkillTreeCanvas({
         </span>
         <span className="inline-flex items-center gap-1.5">
           <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden />
-          <span>Frontier</span>
+          <span>Ready</span>
         </span>
         <span className="inline-flex items-center gap-1.5">
           <RefreshCw className="h-3.5 w-3.5 text-[var(--ochre)]" aria-hidden />
-          <span>Due for Review</span>
+          <span>Due</span>
         </span>
-        {fogActive ? (
-          <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-2.5 w-2.5 rounded-full border border-dashed border-[var(--muted)]" aria-hidden />
-            <span>Next wave</span>
-          </span>
-        ) : null}
+
         <span className="inline-flex items-center gap-1.5">
           <Lock className="h-3.5 w-3.5 text-[var(--muted)]" aria-hidden />
           <span>Locked</span>
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-block h-0.5 w-4 bg-[var(--ok)]" aria-hidden />
-          <span>Prerequisite</span>
+          <span>Builds on</span>
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-block h-0.5 w-4 border-t-2 border-dashed border-[var(--accent)]" aria-hidden />
@@ -915,7 +909,7 @@ export function SkillTreeCanvas({
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="font-mono text-[10px] text-[var(--ochre)]" aria-hidden>◆</span>
-          <span>Unit Exam Topic</span>
+          <span>Unit Check</span>
         </span>
       </div>
     </div>

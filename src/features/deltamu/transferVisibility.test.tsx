@@ -169,13 +169,13 @@ describe("Sprint 9A — Whisper-Clean Transfer & Bridge Mastery Visibility", () 
 
     render(<KnowledgeMapClient />);
 
-    const statusSelect = (await screen.findByLabelText("Status filter")) as HTMLSelectElement;
-    expect(statusSelect.value).toBe("has-transfer");
-    expect(statusSelect.textContent).toContain("Transfer Hubs (82)");
-    expect(statusSelect.textContent).toContain("Calc I Bridges (15)");
+    const banner = await screen.findByTestId("map-active-mode-banner");
+    expect(banner.textContent).toContain("Extra Challenges");
 
-    fireEvent.change(statusSelect, { target: { value: "has-bridge" } });
-    expect(statusSelect.value).toBe("has-bridge");
+    fireEvent.click(screen.getByTestId("map-view-options-toggle"));
+    const bridgeBtn = screen.getByTestId("map-filter-mode-has-bridge");
+    fireEvent.click(bridgeBtn);
+    expect(screen.getByTestId("map-active-mode-banner").textContent).toContain("Calculus Previews");
     expect(document.querySelectorAll(".katex-error")).toHaveLength(0);
   });
 

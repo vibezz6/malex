@@ -332,6 +332,7 @@ describe("Sprint 9C — Transfer & Bridge Completion Persistence + Review Integr
     state.mastery["integers-negatives"] = makeMastered("integers-negatives", now);
     state.mastery["integer-exponents"] = makeMastered("integer-exponents", now);
     state.mastery["exponents-roots"] = makeMastered("exponents-roots", now);
+    state.mastery["derivatives-power-chain"] = makeMastered("derivatives-power-chain", now);
     state = recordTransferCompletion(state, "place-value", 100, now + 1000);
     state = recordBridgeCompletion(state, "bridge-exponents-to-power-rule", 75, now + 2000);
     writeLocalDeltaMuState(state);
@@ -356,8 +357,15 @@ describe("Sprint 9C — Transfer & Bridge Completion Persistence + Review Integr
     expect(folioTransfer.getAttribute("data-completed")).toBe("true");
     expect(folioTransfer.textContent).toContain("Cleared · 100%");
 
+    // Unit 4 stays free of Calculus Preview links; Unit 9 Derivatives shows the cleared Calculus Preview
     const expBtn = screen.getAllByRole("button", { name: /Integer Exponents|Exponent Rules/i })[0]!;
     fireEvent.click(expBtn);
+    expect(screen.queryByTestId("map-folio-bridge-link")).toBeNull();
+
+    fireEvent.click(screen.getByTestId("map-view-options-toggle"));
+    fireEvent.click(screen.getByTestId("map-show-locked-toggle"));
+    const derivBtn = screen.getAllByRole("button", { name: /Derivatives/i })[0]!;
+    fireEvent.click(derivBtn);
     const folioBridge = (await screen.findAllByTestId("map-folio-bridge-link"))[0]!;
     expect(folioBridge.getAttribute("data-completed")).toBe("true");
     expect(folioBridge.textContent).toContain("Cleared · 75%");

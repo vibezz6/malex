@@ -228,9 +228,8 @@ describe("Malex 2.0 Step 4 — Multistep Depth Visibility (/character, /map, /re
     mockSearchParams = new URLSearchParams("view=tree&filter=has-multistep");
     render(<KnowledgeMapClient />);
 
-    const statusSelect = (await screen.findByLabelText("Status filter")) as HTMLSelectElement;
-    expect(statusSelect.value).toBe("has-multistep");
-    expect(statusSelect.textContent).toContain("Multistep (49)");
+    const banner = await screen.findByTestId("map-active-mode-banner");
+    expect(banner.textContent).toContain("Multi-Step");
 
     // Select Slope-Intercept -> 2 Multistep links (1 cleared, 1 unlocked)
     const slopeBtn = screen.getAllByRole("button", { name: /Slope & Lines|Coordinate Plane, Slope/i })[0]!;
@@ -245,13 +244,13 @@ describe("Malex 2.0 Step 4 — Multistep Depth Visibility (/character, /map, /re
     );
     expect(secondMs.getAttribute("data-completed")).toBe("false");
     expect(secondMs.getAttribute("data-unlocked")).toBe("true");
-    expect(secondMs.textContent).toContain("Multistep");
+    expect(secondMs.textContent).toContain("Multi-Step");
 
     // Select Integer Exponents -> seed task requires like-terms-distributive (2/3 Prereqs)
     const expBtn = screen.getAllByRole("button", { name: /Integer Exponents|Exponent Rules/i })[0]!;
     fireEvent.click(expBtn);
     const expMsLinks = screen.getAllByTestId(/map-folio-multistep-link/);
-    expect(expMsLinks.some((el) => el.textContent?.includes("2/3 Prereqs"))).toBe(true);
+    expect(expMsLinks.some((el) => el.textContent?.includes("2/3 prereqs"))).toBe(true);
     expect(document.querySelectorAll(".katex-error")).toHaveLength(0);
   }, 15_000);
 
