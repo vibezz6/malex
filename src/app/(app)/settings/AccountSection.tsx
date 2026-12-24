@@ -39,8 +39,8 @@ export function AccountSection({
     return (
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-lg text-sm leading-relaxed text-[var(--muted)]">
-          Studying on this device works without an account. Sign in to sync progress across
-          devices, set your display name, and compare weekly standings.
+          Studying on this device works without an account. Sign in anytime to keep your
+          progress in sync across devices.
         </p>
         <Link
           href="/login"
@@ -55,7 +55,7 @@ export function AccountSection({
   return (
     <div className="space-y-6">
       <form action={formAction} className="space-y-4">
-        <Field label="Display name" hint="Shown in your workspace masthead.">
+        <Field label="Display name" hint="Shown on your profile.">
           {(id) => (
             <Input
               id={id}

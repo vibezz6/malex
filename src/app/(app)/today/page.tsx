@@ -60,17 +60,28 @@ async function overlayLocalProgress(stats: DashboardStats): Promise<DashboardSta
 }
 
 /**
- * /today — the Prep front door. Personal home renders immediately while the
- * collapsed Classic Desk archive streams in via Suspense without blocking navigation.
+ * /today — Malex home desk. The legacy Classic Desk archive is strictly gated
+ * behind `?classic=1` so everyday learners see pure Malex.
  */
-export default function TodayPage() {
+export default async function TodayPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ classic?: string | string[] }>;
+}) {
+  const params = searchParams ? await searchParams : {};
+  const showClassic =
+    params.classic === "1" ||
+    (Array.isArray(params.classic) && params.classic.includes("1"));
+
   return (
     <div className="w-full min-w-0 space-y-6">
       <TodayFeedClient />
 
-      <Suspense fallback={null}>
-        <ClassicDeskArchive />
-      </Suspense>
+      {showClassic ? (
+        <Suspense fallback={null}>
+          <ClassicDeskArchive />
+        </Suspense>
+      ) : null}
     </div>
   );
 }

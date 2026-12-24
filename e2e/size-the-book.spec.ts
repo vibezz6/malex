@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { openClassicDesk } from "./classicDesk";
 import { walkDesk } from "./deskWalk";
 
 const SLUGS = [
@@ -40,6 +41,7 @@ test.describe("Size the book", () => {
 
   test("unsigned Continue opens the first sitting", async ({ page }) => {
     await page.goto("/dashboard");
+    await openClassicDesk(page);
     const cta = page.getByTestId("continue-cta");
     await expect(cta).toHaveAttribute("href", /\/learn\/prep-whole-numbers/);
     await expect(cta).toContainText(/sitting 01/i);

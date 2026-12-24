@@ -1,17 +1,17 @@
-/** DeltaMu Whisper-Clean destinations.
+/** Malex Whisper-Clean destinations.
  *  Primary top bar keeps 4 calm destinations (Today · Map · Review · Progress);
- *  depth modes & studio tools live cleanly inside the `More` menu and Command Palette (`⌘K`).
+ *  extra practice and study tools live cleanly inside the `More` menu and Command Palette (`⌘K`).
  */
 export const APP_NAV_LINKS = [
-  { code: "01", href: "/today", label: "Today", shortLabel: "Today", group: "primary", description: "Daily study queue & pace" },
-  { code: "02", href: "/map?view=tree", label: "Map", shortLabel: "Map", group: "primary", description: "Foundations → Calculus I graph" },
-  { code: "04", href: "/review", label: "Review", shortLabel: "Review", group: "primary", description: "FIRe memory curve & slips" },
-  { code: "05", href: "/character", label: "Progress", shortLabel: "Progress", group: "primary", description: "Units I–IX mastery & depth" },
-  { code: "08", href: "/labs", label: "Concept Labs", shortLabel: "Labs", group: "depth", description: "42 visual instruments" },
-  { code: "09", href: "/session/clinic", label: "Flaw Clinics", shortLabel: "Clinics", group: "depth", description: "12 spot & repair drills" },
-  { code: "10", href: "/map?view=tree&filter=has-multistep", label: "Multistep Synthesis", shortLabel: "Multistep", group: "depth", description: "49 part a→b→c chains" },
-  { code: "06", href: "/mentor", label: "AI Mentor", shortLabel: "Mentor", group: "tools", description: "Socratic math guidance" },
-  { code: "07", href: "/notebook", label: "Study Notes", shortLabel: "Study Notes", group: "tools", description: "Saved notes & vault" },
+  { code: "01", href: "/today", label: "Today", shortLabel: "Today", group: "primary", description: "Next math step & daily pace" },
+  { code: "02", href: "/map?view=tree", label: "Map", shortLabel: "Map", group: "primary", description: "Units 1–9 course path" },
+  { code: "04", href: "/review", label: "Review", shortLabel: "Review", group: "primary", description: "Smart review & past mistakes" },
+  { code: "05", href: "/character", label: "Progress", shortLabel: "Progress", group: "primary", description: "Units 1–9 mastery overview" },
+  { code: "08", href: "/labs", label: "Visuals", shortLabel: "Visuals", group: "depth", description: "Interactive math visuals" },
+  { code: "09", href: "/session/clinic", label: "Spot the Mistake", shortLabel: "Mistakes", group: "depth", description: "Find & fix common errors" },
+  { code: "10", href: "/map?view=tree&filter=has-multistep", label: "Multi-Step", shortLabel: "Multi-Step", group: "depth", description: "Connected multi-part problems" },
+  { code: "06", href: "/mentor", label: "Tutor", shortLabel: "Tutor", group: "tools", description: "Step-by-step math help" },
+  { code: "07", href: "/notebook", label: "Notes", shortLabel: "Notes", group: "tools", description: "Guides & personal notes" },
 ] as const;
 
 export type OsNavLink = (typeof APP_NAV_LINKS)[number];

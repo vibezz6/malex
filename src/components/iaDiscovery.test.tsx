@@ -81,24 +81,30 @@ describe("PR 2/4 — Information Architecture & Effortless Discovery", () => {
     expect(isOsNavActive(multistepLink, "/session/multistep/slug")).toBe(true);
   });
 
-  it("renders Atelier CommandPalette with full depth actions, zero legacy copy, and metadata search for clinics & multisteps", () => {
+  it("renders plain-English CommandPalette with zero internal jargon and metadata search for mistakes & multi-step", () => {
     render(<CommandPalette open={true} onOpenChange={() => {}} />);
 
     const dialog = screen.getByRole("dialog", { name: "Command palette" });
     expect(dialog.className).toContain("rounded-[var(--radius-lg)]");
     expect(dialog.textContent).not.toContain("Start Review Flight");
     expect(dialog.textContent).not.toContain("Obsidian Monolith");
-    expect(dialog.textContent).toContain("Algebraic Flaw Clinics");
-    expect(dialog.textContent).toContain("Multistep Synthesis");
-    expect(dialog.textContent).toContain("Concept Labs");
+    expect(dialog.textContent).not.toContain("Depth studio");
+    expect(dialog.textContent).not.toContain("Algebraic Flaw Clinics");
+    expect(dialog.textContent).not.toContain("Multistep Synthesis");
+    expect(dialog.textContent).not.toContain("Concept Labs");
+    expect(dialog.textContent).toContain("Spot the Mistake");
+    expect(dialog.textContent).toContain("Multi-Step");
+    expect(dialog.textContent).toContain("Visuals");
+    expect(dialog.textContent).toContain("Tutor");
+    expect(dialog.textContent).toContain("Notes");
 
     const search = screen.getByRole("searchbox", { name: "Search commands and concepts" });
     fireEvent.change(search, { target: { value: "Negative" } });
-    expect(dialog.textContent).toContain("Flaw Clinic");
+    expect(dialog.textContent).toContain("Spot the Mistake");
     expect(dialog.textContent).toContain("Dropped Sign Distributing a Negative");
 
     fireEvent.change(search, { target: { value: "Exponent Scaling" } });
-    expect(dialog.textContent).toContain("Multistep");
+    expect(dialog.textContent).toContain("Multi-Step");
     expect(dialog.textContent).toContain("Exponent Scaling & Expression Chain");
   });
 

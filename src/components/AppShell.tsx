@@ -192,7 +192,7 @@ function AppShellInner({
                   className="absolute left-1/2 top-full z-50 mt-2 w-64 -translate-x-1/2 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-2 shadow-[var(--sheet-shadow)]"
                 >
                   <p className="px-2.5 pb-1 pt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
-                    Depth Studio
+                    Extra Practice
                   </p>
                   {depthLinks.map((link) => {
                     const isCurrent = active(link);
@@ -226,7 +226,7 @@ function AppShellInner({
                   })}
                   <div className="my-1.5 border-t border-[var(--hairline)]" />
                   <p className="px-2.5 pb-1 pt-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
-                    Studio Tools
+                    Help & Notes
                   </p>
                   {toolLinks.map((link) => {
                     const isCurrent = active(link);

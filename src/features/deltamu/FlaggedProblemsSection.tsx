@@ -66,19 +66,24 @@ export function FlaggedProblemsSection() {
     setFallbackJson(null);
   };
 
-  return (
-    <div role="region" aria-label="Flagged problems" className="os-frame min-w-0 max-w-full space-y-4 p-4">
-      {items === null ? (
-        <p className="text-sm text-[var(--muted)]">Loading flagged problems…</p>
-      ) : (
-        <p className="tabular text-sm text-[var(--muted)]">{items.length} flagged</p>
-      )}
+  if (items === null || items.length === 0) {
+    return null;
+  }
 
-      {items !== null && items.length === 0 ? (
-        <p className="text-sm leading-relaxed text-[var(--muted)]">
-          Flag a problem during practice and it will be listed here.
+  return (
+    <section
+      id="flagged"
+      aria-label="Flagged problems"
+      className="scroll-mt-20 space-y-4 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-5 shadow-[var(--sheet-shadow)] sm:p-6"
+    >
+      <div>
+        <h2 className="prep-title">Flagged problems</h2>
+        <p className="mt-1 text-sm leading-relaxed text-[var(--muted)]">
+          Problems you flagged during practice stay on this device, ready to review or copy.
         </p>
-      ) : null}
+      </div>
+      <div className="os-frame min-w-0 max-w-full space-y-4 p-4">
+        <p className="tabular text-sm text-[var(--muted)]">{items.length} flagged</p>
 
       {items !== null && items.length > 0 ? (
         <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
@@ -140,7 +145,7 @@ export function FlaggedProblemsSection() {
           {items.map((item) => {
             const node = getNode(item.nodeId);
             const meta = [
-              node ? `Tier ${node.tier}` : null,
+              node ? `Unit ${node.tier}` : null,
               difficultyName(item.difficulty),
               item.patternId ? item.patternId : null,
             ].filter((part): part is string => Boolean(part));
@@ -189,6 +194,7 @@ export function FlaggedProblemsSection() {
           })}
         </ul>
       ) : null}
-    </div>
+      </div>
+    </section>
   );
 }
