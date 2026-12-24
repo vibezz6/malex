@@ -15,6 +15,7 @@ import {
   getDueReviewNodes,
   summarizeDailyQueue,
 } from "./taskFeed";
+import { computeClinicSummary } from "./clinicRegistry";
 import { computeMultistepSummary } from "./multistepRegistry";
 import { computeTransferBridgeSummary } from "./transferRegistry";
 import type { MistakeSlip } from "./types";
@@ -46,6 +47,7 @@ export function ReviewQueueClient() {
   const profile = computeOperativeProfile(state, now);
   const transferSummary = computeTransferBridgeSummary(state);
   const multistepSummary = computeMultistepSummary(state);
+  const clinicSummary = computeClinicSummary(state);
   const slips = activeMistakeSlips(state);
   const resolvedSlips = (state.mistakeHistory ?? []).filter(
     (slip) => slip.count > 0 && (slip.repaired ?? 0) >= slip.count,
@@ -460,12 +462,20 @@ export function ReviewQueueClient() {
                   Every recurring slip has been verified unassisted. A quick mixed check keeps
                   accuracy sharp.
                 </p>
-                <Link
-                  href="/session/quiz"
-                  className="mt-4 inline-flex min-h-9 items-center text-xs font-medium text-[var(--accent-text)] underline-offset-4 outline-none hover:underline focus-visible:shadow-[var(--focus-ring)]"
-                >
-                  Mixed Check →
-                </Link>
+                <div className="mt-4 flex flex-wrap items-center justify-center gap-4">
+                  <Link
+                    href="/session/quiz"
+                    className="inline-flex min-h-9 items-center text-xs font-medium text-[var(--accent-text)] underline-offset-4 outline-none hover:underline focus-visible:shadow-[var(--focus-ring)]"
+                  >
+                    Mixed Check →
+                  </Link>
+                  <Link
+                    href="/session/clinic"
+                    className="inline-flex min-h-9 items-center text-xs font-medium text-[var(--muted)] underline-offset-4 outline-none hover:text-[var(--ink)] hover:underline focus-visible:shadow-[var(--focus-ring)]"
+                  >
+                    Algebraic Flaw Clinics →
+                  </Link>
+                </div>
               </div>
             )}
 
@@ -482,7 +492,7 @@ export function ReviewQueueClient() {
         )}
       </section>
 
-      {transferSummary.recommendedTransfer || multistepSummary.recommendedMultistep || transferSummary.recommendedBridge ? (
+      {transferSummary.recommendedTransfer || multistepSummary.recommendedMultistep || clinicSummary.recommendedClinic || transferSummary.recommendedBridge ? (
         <section
           aria-label="Deepen mastery"
           data-testid="review-depth-suggestions"
@@ -495,6 +505,9 @@ export function ReviewQueueClient() {
               {transferSummary.completedBridges}/{transferSummary.totalBridges} Bridges
               {multistepSummary.unlockedMultisteps > 0 || multistepSummary.completedMultisteps > 0
                 ? ` · ${multistepSummary.completedMultisteps}/${multistepSummary.totalMultisteps} Multistep`
+                : ""}
+              {clinicSummary.unlockedClinics > 0 || clinicSummary.completedClinics > 0
+                ? ` · ${clinicSummary.completedClinics}/${clinicSummary.totalClinics} Clinics`
                 : ""}
             </span>
           </div>
@@ -539,6 +552,28 @@ export function ReviewQueueClient() {
                   </span>
                   <span className="shrink-0 text-xs font-medium text-[var(--muted)] transition-colors group-hover:text-[var(--accent-text)]">
                     {multistepSummary.recommendedMultistep.completed ? "Revisit →" : "Synthesize →"}
+                  </span>
+                </Link>
+              </li>
+            ) : null}
+            {clinicSummary.recommendedClinic ? (
+              <li>
+                <Link
+                  href={clinicSummary.recommendedClinic.href}
+                  data-testid="review-clinic-suggestion"
+                  className="group flex min-h-11 items-center justify-between gap-3 py-2 text-sm outline-none focus-visible:shadow-[var(--focus-ring)]"
+                >
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="shrink-0 rounded-full border border-[var(--hairline)] bg-[var(--surface-2)] px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--accent-text)]">
+                      Flaw Clinic
+                    </span>
+                    <span className="min-w-0 truncate text-[var(--ink)]">
+                      {clinicSummary.recommendedClinic.completed ? "✓ " : ""}
+                      {clinicSummary.recommendedClinic.title}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-xs font-medium text-[var(--muted)] transition-colors group-hover:text-[var(--accent-text)]">
+                    {clinicSummary.recommendedClinic.completed ? "Revisit →" : "Inspect →"}
                   </span>
                 </Link>
               </li>

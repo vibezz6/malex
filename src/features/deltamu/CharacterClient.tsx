@@ -12,6 +12,7 @@ import {
 } from "./operative";
 import { ScoreboardCard } from "./ScoreboardCard";
 import { computeCourseProgressAndEta } from "./taskFeed";
+import { computeClinicSummary } from "./clinicRegistry";
 import { computeMultistepSummary } from "./multistepRegistry";
 import { computeTransferBridgeSummary } from "./transferRegistry";
 import { useOptionalDeltaMuContext } from "./DeltaMuContext";
@@ -71,6 +72,11 @@ export function CharacterClient() {
   const multistepPct =
     multistepSummary.totalMultisteps > 0
       ? Math.round((multistepSummary.completedMultisteps / multistepSummary.totalMultisteps) * 100)
+      : 0;
+  const clinicSummary = computeClinicSummary(state);
+  const clinicPct =
+    clinicSummary.totalClinics > 0
+      ? Math.round((clinicSummary.completedClinics / clinicSummary.totalClinics) * 100)
       : 0;
 
   const activeSpineTierId: SpineTier =
@@ -492,7 +498,7 @@ export function CharacterClient() {
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="os-kicker text-[var(--muted)]">Mastery Depth</h2>
             <span className="tabular font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
-              Transfers · Multistep · Bridges · Labs
+              Transfers · Multistep · Clinics · Bridges · Labs
             </span>
           </div>
 
@@ -523,6 +529,21 @@ export function CharacterClient() {
                 <div
                   className="h-full rounded-full bg-[var(--accent)]"
                   style={{ width: `${multistepPct}%` }}
+                />
+              </div>
+            </div>
+
+            <div data-testid="character-flaw-clinics">
+              <div className="flex items-baseline justify-between gap-2">
+                <dt className="font-medium text-[var(--ink)]">Algebraic Flaw Clinics</dt>
+                <dd className="tabular font-mono text-[11px] text-[var(--muted)]">
+                  {clinicSummary.completedClinics} / {clinicSummary.totalClinics} Cleared
+                </dd>
+              </div>
+              <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-[var(--sunken)]">
+                <div
+                  className="h-full rounded-full bg-[var(--accent)]"
+                  style={{ width: `${clinicPct}%` }}
                 />
               </div>
             </div>
@@ -572,6 +593,13 @@ export function CharacterClient() {
                 className="inline-flex min-h-9 items-center text-[var(--muted)] underline-offset-4 outline-none hover:text-[var(--ink)] hover:underline focus-visible:shadow-[var(--focus-ring)]"
               >
                 Multisteps on Map
+              </Link>
+              <Link
+                href="/session/clinic"
+                data-testid="character-browse-clinics-link"
+                className="inline-flex min-h-9 items-center text-[var(--muted)] underline-offset-4 outline-none hover:text-[var(--ink)] hover:underline focus-visible:shadow-[var(--focus-ring)]"
+              >
+                Flaw Clinics
               </Link>
             </div>
             <Link
