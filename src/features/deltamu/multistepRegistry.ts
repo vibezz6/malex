@@ -11,6 +11,7 @@ import type {
 import type { CalcExpansionTools } from "./calcExpansionGenerators";
 import type { DeltaMuState, DepthCompletionRecord, MathTier } from "./types";
 import { WAVE13_MULTISTEP_CATALOG } from "./wave13Multistep/catalog";
+import { WAVE14_MULTISTEP_CATALOG } from "./wave14Multistep/catalog";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MULTISTEP_REFRESHER_COOLDOWN_MS = 7 * DAY_MS;
@@ -122,6 +123,9 @@ export function listMultistepCatalog(): MultistepCatalogItem[] {
   for (const item of MULTISTEP_SEED_CATALOG) {
     bySlug.set(item.slug, item);
   }
+  for (const item of WAVE14_MULTISTEP_CATALOG) {
+    bySlug.set(item.slug, item);
+  }
   for (const item of WAVE13_MULTISTEP_CATALOG) {
     bySlug.set(item.slug, item);
   }
@@ -158,6 +162,7 @@ export function getMultistepCatalogBySlug(slug: string): MultistepCatalogItem | 
   }
   return (
     MULTISTEP_SEED_CATALOG.find((item) => item.slug === slug) ??
+    WAVE14_MULTISTEP_CATALOG.find((item) => item.slug === slug) ??
     WAVE13_MULTISTEP_CATALOG.find((item) => item.slug === slug) ??
     null
   );

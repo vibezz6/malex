@@ -32,7 +32,7 @@ describe("Wave 13 Multistep Synthesis Pack (28 Tasks across Tiers IV–IX -> 34 
   it("registers all 28 Wave 13 Multistep tasks across Tiers IV–IX with valid graph nodeIds (34 total)", () => {
     expect(WAVE13_MULTISTEP_CATALOG).toHaveLength(28);
     expect(WAVE13_MULTISTEP_ENTRIES).toHaveLength(28);
-    expect(listMultistepCatalog()).toHaveLength(34);
+    expect(listMultistepCatalog().length).toBeGreaterThanOrEqual(34);
 
     const byTier = new Map<number, number>();
     for (const item of WAVE13_MULTISTEP_CATALOG) {

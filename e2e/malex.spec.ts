@@ -943,7 +943,7 @@ test.describe("Malex core UI", () => {
     await page.goto("/character");
     const msDepthRow = page.getByTestId("character-multistep-synthesis");
     await expect(msDepthRow).toBeVisible({ timeout: 15_000 });
-    await expect(msDepthRow).toContainText("1 / 34 Cleared");
+    await expect(msDepthRow).toContainText("1 / 49 Cleared");
     await page.getByTestId("character-spine-tier-5").click();
     await expect(page.getByTestId("character-spine-focus-detail")).toContainText("1/6 Multistep");
     await expect(page.locator(".katex-error")).toHaveCount(0);
@@ -962,13 +962,21 @@ test.describe("Malex core UI", () => {
     await page.goto("/review");
     const reviewDepth = page.getByTestId("review-depth-suggestions");
     await expect(reviewDepth).toBeVisible({ timeout: 15_000 });
-    await expect(reviewDepth).toContainText("1/34 Multistep");
+    await expect(reviewDepth).toContainText("1/49 Multistep");
     const reviewMs = page.getByTestId("review-multistep-suggestion");
     await expect(reviewMs).toBeVisible();
     await expect(reviewMs).toHaveAttribute(
       "href",
       "/session/multistep/multistep-t5-linear-model-intersection",
     );
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    // Wave 14: verify a live Units I–III Multistep task renders cleanly unlocked
+    await page.goto("/session/multistep/ms-t1-integer-elevation-shift");
+    await expect(page.getByTestId("multistep-active-part")).toHaveAttribute("data-part", "a", {
+      timeout: 15_000,
+    });
+    await expect(page.getByTestId("multistep-setup")).toBeVisible();
     await expect(page.locator(".katex-error")).toHaveCount(0);
     expect(pageErrors).toEqual([]);
   });

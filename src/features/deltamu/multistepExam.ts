@@ -3,14 +3,16 @@ import { resolveMultistepTask } from "./multistepRegistry";
 import { registerMultistepSeedTasks } from "./multistepSeeds";
 import type { GeneratedMultistepTask } from "./multistepTypes";
 import { registerWave13MultistepTasks } from "./wave13Multistep";
+import { registerWave14MultistepTasks } from "./wave14Multistep";
 
 // Register all Multistep synthesis generators (6 Tiers IV–IX seeds + Wave 13 Colab pack)
 // strictly inside `multistepExam.ts` (never `multistepRegistry.ts`) so /today, /map,
 // /review, and /character remain completely free of generator bundles.
 registerMultistepSeedTasks();
 registerWave13MultistepTasks();
+registerWave14MultistepTasks();
 
-export { registerMultistepSeedTasks, registerWave13MultistepTasks };
+export { registerMultistepSeedTasks, registerWave13MultistepTasks, registerWave14MultistepTasks };
 
 /** Generates a deterministic seeded Multistep (Part a -> b -> c) synthesis task. */
 export function generateMultistepTask(
