@@ -1284,7 +1284,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
             ? `+${feedback.masteryDelta}% mastery · ${PACE_LABELS[feedback.fluency]}`
             : feedback.correct
               ? `100% mastered · ${PACE_LABELS[feedback.fluency]}`
-              : "Recovery needed";
+              : "Let's lock this in";
 
   const attemptMemoryLine = feedback?.correct
     ? refreshedMemoryLine(feedback.fireCredited)
@@ -1654,7 +1654,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
               </button>
             ) : (
               <p className="mt-2.5 text-xs leading-relaxed text-[var(--muted)]">
-                Guided solves stay below mastery (99% cap). A fresh twin on your own is what reaches 100%.
+                Guided solves stay below mastery (99% cap). Solving a fresh variation on your own reaches 100%.
               </p>
             )}
           </div>
@@ -1872,7 +1872,8 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
                     {deltaLabel}
                   </span>
                   <span className="tabular font-mono text-xs text-[var(--muted)]">
-                    {feedback.responseSec}s · +{feedback.xpEarned} XP
+                    {feedback.responseSec}s
+                    {feedback.xpEarned > 0 ? ` · +${feedback.xpEarned} XP` : ""}
                   </span>
                 </div>
               </div>
@@ -1880,7 +1881,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
               {feedback.reclaimed ? (
                 <p className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-[color-mix(in_srgb,var(--ok)_35%,var(--hairline))] bg-[var(--surface)] px-3 py-1 text-xs font-semibold text-[var(--ok)]">
                   <Sparkles className="h-3.5 w-3.5" aria-hidden />
-                  <span>Reclaimed on fresh twin (+4 XP Recovery)</span>
+                  <span>Locked in on retry (+4 XP)</span>
                 </p>
               ) : null}
 
@@ -1898,7 +1899,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
 
               {feedback.correct && feedback.assisted ? (
                 <p className="mt-3 text-sm leading-relaxed text-[var(--ink)]">
-                  Solved with guided steps — try a fresh twin on your own to build mastery.
+                  Solved with guided steps — try a fresh variation on your own to build mastery.
                 </p>
               ) : null}
 

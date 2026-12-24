@@ -189,7 +189,7 @@ export function ConceptLabShell<P = unknown>({
         <div className="flex min-w-0 items-center justify-between gap-2">
           <div className="min-w-0">
             <p className="min-w-0 font-mono text-[10px] uppercase leading-snug tracking-[0.14em] text-[var(--muted)]">
-              <span>{compact ? "Visual Explorer · " : "Interactive Lab · "}</span>
+              <span>{compact ? "Visual Explorer · " : "Interactive Visual · "}</span>
               <span className="atelier-serif text-sm font-normal normal-case tracking-tight text-[var(--ink)]">
                 {title}
               </span>
@@ -236,7 +236,7 @@ export function ConceptLabShell<P = unknown>({
                     aria-pressed={selected}
                     onClick={() => selectMission(idx)}
                     className={[
-                      "inline-flex min-h-8 items-center gap-1 rounded-[var(--radius)] border px-2 py-0.5 font-mono text-[11px] font-medium transition-colors",
+                      "inline-flex min-h-11 items-center gap-1 rounded-[var(--radius)] border px-2.5 py-0.5 font-mono text-[11px] font-medium transition-colors sm:min-h-8 sm:px-2",
                       selected
                         ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]"
                         : "border-[var(--hairline)] bg-[var(--surface)] text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--ink)]",
@@ -278,7 +278,7 @@ export function ConceptLabShell<P = unknown>({
             <button
               type="button"
               onClick={() => setShowMissionHint((open) => !open)}
-              className="inline-flex min-h-8 items-center gap-1 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)]"
+              className="inline-flex min-h-11 items-center gap-1 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)] sm:min-h-8 sm:px-2.5"
             >
               <Lightbulb className="h-3 w-3" aria-hidden />
               <span>{showMissionHint ? "Hide hint" : "Hint"}</span>
@@ -290,7 +290,7 @@ export function ConceptLabShell<P = unknown>({
                   lastWinKeyRef.current = null;
                   onApplyParams(activeMission.initialParams);
                 }}
-                className="inline-flex min-h-8 items-center gap-1 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)]"
+                className="inline-flex min-h-11 items-center gap-1 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)] sm:min-h-8 sm:px-2.5"
               >
                 <span>Reset check</span>
               </button>
@@ -319,7 +319,7 @@ export function ConceptLabShell<P = unknown>({
                 <button
                   type="button"
                   onClick={() => selectMission(nextMissionIdx)}
-                  className="mt-2.5 inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius)] bg-[var(--accent)] px-3 text-xs font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)]"
+                  className="mt-2.5 inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] bg-[var(--accent)] px-3 text-xs font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] sm:min-h-9"
                 >
                   <span>Next check</span>
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden />

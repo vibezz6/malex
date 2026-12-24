@@ -70,7 +70,8 @@ export function TodayFeedClient() {
   const summary = summarizeDailyQueue(state, now);
   const eta = computeCourseProgressAndEta(state, now);
   const unitHeading = toPlainUnitTitle(eta.currentUnitTitle);
-  const showCompletionEta = eta.masteredTopics > 0 || !eta.usingGoalPace;
+  const hideFarFutureEta = eta.estimatedDaysRemaining > 210 && eta.masteredTopics < 5;
+  const showCompletionEta = (eta.masteredTopics > 0 || !eta.usingGoalPace) && !hideFarFutureEta;
 
   const frontier = getFrontierNodes(state.mastery);
   const dueNodes = getDueReviewNodes(state, now);
@@ -264,7 +265,7 @@ export function TodayFeedClient() {
       : [];
 
   return (
-    <div className="mx-auto w-full max-w-3xl min-w-0 space-y-5 pb-16 sm:pb-10">
+    <div className="mx-auto w-full max-w-3xl min-w-0 space-y-5 pb-20 sm:pb-10">
       {/* Compact Header: Unit Progress + Daily Pace */}
       <section
         aria-label="Course progress and pace"
@@ -334,7 +335,11 @@ export function TodayFeedClient() {
             aria-label="Daily pace progress"
           >
             <div
-              className="h-full rounded-full bg-[var(--ok)] transition-all duration-300"
+              className={`h-full rounded-full transition-all duration-300 ${
+                summary.todayXp >= summary.dailyGoalXp
+                  ? "bg-[var(--ok)]"
+                  : "bg-[var(--progress-fill)]"
+              }`}
               style={{ width: `${summary.xpProgressPct}%` }}
             />
           </div>

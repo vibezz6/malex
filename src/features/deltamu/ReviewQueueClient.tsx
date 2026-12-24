@@ -482,7 +482,7 @@ export function ReviewQueueClient() {
                               </div>
                               <span className="tabular font-mono text-[11px] text-[var(--muted)]">
                                 {label} · {pct}%
-                                {row.dueNow ? ` · ${formatQueueMinutes(3)}` : ""}
+                                {row.dueNow ? ` · ${formatQueueMinutes(2)}` : ""}
                               </span>
                             </div>
 
