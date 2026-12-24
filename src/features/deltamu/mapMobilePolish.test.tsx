@@ -83,12 +83,19 @@ describe("Knowledge Map & Mobile Touch Ergonomics (PR 4)", () => {
     vi.unstubAllGlobals();
   });
 
-  it("defaults /map to Course Path (Tree) view and puts Start Lesson CTA above the fold in the Topic Drawer", async () => {
+  it("defaults /map to Course Path (Tree) view with units collapsed by default and puts Start Lesson CTA above the fold in the Topic Drawer", async () => {
     writeLocalDeltaMuState(createInitialState(Date.now()));
     render(<KnowledgeMapClient />);
 
     expect(await screen.findByRole("region", { name: "Skill tree" })).toBeTruthy();
 
+    // Units start automatically collapsed by default for a calm overview
+    const expandUnit1 = screen.getByRole("button", { name: /Expand Unit 1 · Foundations/i });
+    expect(expandUnit1.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("button", { name: /Place Value/i })).toBeNull();
+
+    // Clicking the Unit 1 row expands its topics cleanly
+    fireEvent.click(expandUnit1);
     const pvBtn = screen.getAllByRole("button", { name: /Place Value/i })[0]!;
     fireEvent.click(pvBtn);
 
