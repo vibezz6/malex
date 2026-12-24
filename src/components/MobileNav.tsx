@@ -82,8 +82,8 @@ export function MobileNav({
             {(
               [
                 ["primary", "Study"],
-                ["depth", "Depth Studio"],
-                ["tools", "Tools"],
+                ["depth", "Extra Practice"],
+                ["tools", "Help & Notes"],
               ] as const
             ).map(([groupKey, heading], groupIdx) => {
               const groupLinks = links.filter((link) => link.group === groupKey);

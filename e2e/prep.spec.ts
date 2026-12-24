@@ -167,12 +167,13 @@ test.describe("Prep", () => {
 
     await page.goto("/settings");
     const downloadPromise = page.waitForEvent("download");
-    await page.getByRole("button", { name: /export backup/i }).click();
+    await page.getByRole("button", { name: /export malex backup/i }).click();
     const download = await downloadPromise;
-    const path = join(mkdtempSync(join(tmpdir(), "prep-")), "backup.json");
+    const path = join(mkdtempSync(join(tmpdir(), "malex-")), "backup.json");
     await download.saveAs(path);
     const blob = JSON.parse(readFileSync(path, "utf8"));
-    expect(blob.v).toBe(2);
+    expect(blob.app).toBe("Malex");
+    expect(blob.notes?.v).toBe(2);
     expect(JSON.stringify(blob)).toContain("Round-trip note.");
 
     await page.goto("/notebook");
@@ -181,19 +182,18 @@ test.describe("Prep", () => {
     await expect(page.getByText(/round-trip note/i)).toHaveCount(0);
 
     await page.goto("/settings");
-    // Hydration marker: the backup-age line only renders client-side.
-    await page.getByText(/backed up|no backup/i).waitFor({ timeout: 10_000 });
-    await page.locator("#prep-import-file").setInputFiles(path);
-    await expect(page.getByText(/backup restored/i)).toBeVisible();
+    await page.getByRole("button", { name: /export malex backup/i }).waitFor({ timeout: 10_000 });
+    await page.locator("#deltamu-import-file").setInputFiles(path);
+    await expect(page.getByText(/restored backup/i)).toBeVisible();
     await page.goto("/notebook");
     await openFieldJournal(page);
     await expect(page.getByText(/round-trip note/i)).toBeVisible();
 
-    const bad = join(mkdtempSync(join(tmpdir(), "prep-")), "bad.json");
+    const bad = join(mkdtempSync(join(tmpdir(), "malex-")), "bad.json");
     writeFileSync(bad, "{nope");
     await page.goto("/settings");
-    await page.locator("#prep-import-file").setInputFiles(bad);
-    await expect(page.getByText(/not a prep backup|could not read/i)).toBeVisible();
+    await page.locator("#deltamu-import-file").setInputFiles(bad);
+    await expect(page.getByText(/not a valid malex backup|could not read/i)).toBeVisible();
   });
 
   test("Notebook saves, edits, and keeps a note", async ({ page }) => {

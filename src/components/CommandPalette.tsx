@@ -24,12 +24,10 @@ import {
 import { applyThemeClass, storeTheme } from "@/lib/theme/theme";
 import { cn } from "@/lib/cn";
 
-const TIER_ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"] as const;
-
 const VISIBILITY_LABEL: Record<NodeVisibility, string> = {
   mastered: "Mastered",
   frontier: "Ready",
-  "next-wave": "Next wave",
+  "next-wave": "Up next",
   sealed: "Locked",
 };
 
@@ -53,7 +51,7 @@ interface ActionItem {
 interface DepthItem {
   kind: "depth";
   id: string;
-  badge: "Flaw Clinic" | "Multistep";
+  badge: "Spot the Mistake" | "Multi-Step";
   title: string;
   subtitle: string;
   unlocked: boolean;
@@ -153,87 +151,87 @@ export function CommandPalette({
         kind: "action",
         id: "action-next-lesson",
         title: "Continue Next Lesson",
-        hint: nextFrontier ? nextFrontier.shortTitle : "Today's Study",
+        hint: nextFrontier ? nextFrontier.shortTitle : "Today",
         score: 0,
         run: () => router.push(nextFrontier ? `/session/${nextFrontier.id}` : "/today"),
       },
       {
         kind: "action",
         id: "action-review",
-        title: "Spaced Review Queue",
-        hint: "Memory curve & slips",
+        title: "Smart Review",
+        hint: "Due topics & past mistakes",
         score: 0,
         run: () => router.push("/review"),
       },
       {
         kind: "action",
         id: "action-skill-tree",
-        title: "Knowledge Map (Tree)",
-        hint: "Units I–IX",
+        title: "Course Map",
+        hint: "Units 1–9",
         score: 0,
         run: () => router.push("/map?view=tree"),
       },
       {
         kind: "action",
         id: "action-universe",
-        title: "Universe Constellation",
-        hint: "Visual atlas",
+        title: "Star Map View",
+        hint: "Full course overview",
         score: 0,
         run: () => router.push("/map?view=universe"),
       },
       {
         kind: "action",
         id: "action-progress",
-        title: "Progress & Mastery Depth",
-        hint: "Course ETA & units",
+        title: "Progress",
+        hint: "Units 1–9 & daily pace",
         score: 0,
         run: () => router.push("/character"),
       },
       {
         kind: "action",
         id: "action-labs",
-        title: "Concept Labs",
-        hint: "42 visual instruments",
+        title: "Visuals",
+        hint: "Interactive math visuals",
         score: 0,
         run: () => router.push("/labs"),
       },
       {
         kind: "action",
         id: "action-clinics",
-        title: "Algebraic Flaw Clinics",
-        hint: "12 spot & repair drills",
+        title: "Spot the Mistake",
+        hint: "Find & fix common errors",
         score: 0,
         run: () => router.push("/session/clinic"),
       },
       {
         kind: "action",
         id: "action-multistep",
-        title: "Multistep Synthesis",
-        hint: "49 part a→b→c chains",
+        title: "Multi-Step",
+        hint: "Connected multi-part problems",
         score: 0,
         run: () => router.push("/map?view=tree&filter=has-multistep"),
       },
       {
         kind: "action",
         id: "action-mentor",
-        title: "AI Mentor",
-        hint: "Socratic math tutor",
+        title: "Tutor",
+        hint: "Step-by-step math help",
         score: 0,
         run: () => router.push("/mentor"),
       },
       {
         kind: "action",
         id: "action-notes",
-        title: "Study Notes",
-        hint: "Personal vault",
+        title: "Notes",
+        hint: "Guides & personal notes",
         score: 0,
         run: () => router.push("/notebook"),
       },
       {
         kind: "action",
         id: "action-settings",
-        title: "Preferences & Palettes",
-        hint: "Themes & backup",
+        title: "Settings",
+        hint: "Theme, account & backup",
         score: 0,
         run: () => router.push("/settings"),
       },
@@ -263,14 +261,14 @@ export function CommandPalette({
             return {
               kind: "depth" as const,
               id: `clinic-${clinic.slug}`,
-              badge: "Flaw Clinic" as const,
+              badge: "Spot the Mistake" as const,
               title: clinic.title,
-              subtitle: `Unit ${TIER_ROMAN[clinic.tier]} · ${clinic.flawTag}`,
+              subtitle: `Unit ${clinic.tier} · ${clinic.flawTag}`,
               unlocked,
               href: unlocked
                 ? `/session/clinic/${encodeURIComponent(clinic.slug)}`
                 : "/session/clinic",
-              score: fuzzyScore(query, [clinic.title, clinic.flawTag, clinic.subtitle, "clinic", "flaw"]),
+              score: fuzzyScore(query, [clinic.title, clinic.flawTag, clinic.subtitle, "mistake", "spot", "clinic", "flaw"]),
             };
           }),
           ...listMultistepCatalog().map((task: MultistepCatalogItem) => {
@@ -278,14 +276,14 @@ export function CommandPalette({
             return {
               kind: "depth" as const,
               id: `multistep-${task.slug}`,
-              badge: "Multistep" as const,
+              badge: "Multi-Step" as const,
               title: task.title,
-              subtitle: `Unit ${TIER_ROMAN[task.tier]} · Parts a→b→c`,
+              subtitle: `Unit ${task.tier} · Multi-part problem`,
               unlocked,
               href: unlocked
                 ? `/session/multistep/${encodeURIComponent(task.slug)}`
                 : "/map?view=tree&filter=has-multistep",
-              score: fuzzyScore(query, [task.title, task.subtitle, "multistep", "synthesis"]),
+              score: fuzzyScore(query, [task.title, task.subtitle, "multi-step", "multistep", "synthesis"]),
             };
           }),
         ]
@@ -304,7 +302,7 @@ export function CommandPalette({
             node.title,
             node.shortTitle,
             node.id,
-            TIER_LABELS[node.tier].title,
+            `Unit ${node.tier}`, TIER_LABELS[node.tier].title,
             DOMAIN_LABELS[node.domain],
           ])
         : 0,
@@ -470,7 +468,7 @@ export function CommandPalette({
           >
             <span className="min-w-0 flex-1">
               <span className="block break-words text-sm text-[var(--muted)]">
-                Locked topic · Unit {TIER_ROMAN[node.tier]}
+                Locked topic · Unit {node.tier}
               </span>
               <span className="block break-words text-xs text-[var(--muted)]">
                 {getUnlockHint(node.id, state.mastery)}
@@ -508,7 +506,7 @@ export function CommandPalette({
           <span className="min-w-0 flex-1">
             <span className="block break-words text-sm text-[var(--ink)]">{node.title}</span>
             <span className="block break-words text-xs text-[var(--muted)]">
-              {TIER_LABELS[node.tier].title}
+              Unit {node.tier} · {DOMAIN_LABELS[node.domain]}
             </span>
           </span>
           <span className="tabular shrink-0 font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--accent-text)]">
@@ -522,7 +520,7 @@ export function CommandPalette({
           Notes
         </Link>
         <Link href={`/mentor?node=${node.id}&topic=${node.id}`} onClick={close} className={linkClass}>
-          Mentor
+          Tutor
         </Link>
       </li>
     );
@@ -555,7 +553,7 @@ export function CommandPalette({
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={onInputKeyDown}
-            placeholder="Jump to topics, clinics, multisteps, labs…"
+            placeholder="Search topics, visuals, multi-step, or actions…"
             className="min-h-12 min-w-0 flex-1 bg-transparent text-sm text-[var(--ink)] outline-none ring-0 placeholder:text-[var(--muted)] focus:outline-none focus:ring-0 focus-visible:outline-none"
           />
           <kbd className="shrink-0 rounded-[5px] border border-[var(--hairline)] bg-[var(--surface-2)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--muted)]">
@@ -575,7 +573,7 @@ export function CommandPalette({
           {depthItems.length > 0 ? (
             <div>
               <p className="px-3 pb-1 pt-2.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
-                Depth studio
+                Extra practice
               </p>
               <ul>{depthItems.map((item) => renderItem(item, items.indexOf(item)))}</ul>
             </div>
@@ -583,7 +581,7 @@ export function CommandPalette({
           {conceptItems.length > 0 ? (
             <div>
               <p className="px-3 pb-1 pt-2.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
-                Math concepts
+                Math topics
               </p>
               <ul>{conceptItems.map((item) => renderItem(item, items.indexOf(item)))}</ul>
             </div>
