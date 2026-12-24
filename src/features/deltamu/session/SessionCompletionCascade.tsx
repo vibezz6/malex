@@ -25,6 +25,7 @@ import {
   isTransferCompleted,
 } from "../transferRegistry";
 import type { DeltaMuState, FireCreditDetail, FluencyBand, KnowledgeNode, MathTier } from "../types";
+import { AtelierCompletionSheet } from "./AtelierCompletionSheet";
 import { FireCreditNote, QuizDiagnosticBreakdown } from "./SessionChrome";
 
 export function SlipsCompletionView({
@@ -46,40 +47,17 @@ export function SlipsCompletionView({
   const remaining = activeMistakeSlips(state).length;
 
   return (
-    <div className="min-h-dvh bg-[var(--bg)] px-4 py-10">
-      <section className="mx-auto w-full min-w-0 max-w-[620px] rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-7 shadow-[var(--sheet-shadow)] sm:p-9">
-        <div className="inline-flex items-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--ok)_30%,var(--hairline))] bg-[color-mix(in_srgb,var(--ok)_8%,var(--surface))] px-3 py-1 text-xs font-medium text-[var(--ok)]">
-          <CheckCircle2 className="h-4 w-4" aria-hidden />
-          <span>Slip Repair Complete</span>
-        </div>
-        <h1 className="atelier-serif mt-3 text-3xl font-normal tracking-tight text-[var(--ink)]">
-          Slip repair complete
-        </h1>
-        <p className="mt-2 text-sm text-[var(--muted)]">
-          {remaining === 0 ? "No recurring slips left." : `${remaining} still open.`}
-        </p>
-        <div className="mt-6 grid grid-cols-3 gap-3">
-          <div className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-3.5 text-center">
-            <div className="text-xs text-[var(--muted)]">XP Earned</div>
-            <div className="tabular mt-1 font-mono text-xl font-semibold text-[var(--accent-text)]">
-              +{sessionXp}
-            </div>
-          </div>
-          <div className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-3.5 text-center">
-            <div className="text-xs text-[var(--muted)]">Accuracy</div>
-            <div className="tabular mt-1 font-mono text-xl font-semibold text-[var(--ink)]">
-              {acc}%
-            </div>
-          </div>
-          <div className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-3.5 text-center">
-            <div className="text-xs text-[var(--muted)]">Problems</div>
-            <div className="tabular mt-1 font-mono text-xl font-semibold text-[var(--ink)]">
-              {sessionTotal}
-            </div>
-          </div>
-        </div>
-        <FireCreditNote nodeIds={fireSummary} details={fireDetailsSummary} />
-        <div className="mt-8 flex flex-wrap items-center gap-3">
+    <AtelierCompletionSheet
+      badge="Slip Repair Complete"
+      title="Slip repair complete"
+      subtitle={remaining === 0 ? "No recurring slips left." : `${remaining} still open.`}
+      metrics={[
+        { label: "XP Earned", value: `+${sessionXp}`, accent: true },
+        { label: "Accuracy", value: `${acc}%` },
+        { label: "Problems", value: String(sessionTotal) },
+      ]}
+      actions={
+        <>
           <Link
             href="/today"
             className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)]"
@@ -87,23 +65,25 @@ export function SlipsCompletionView({
             <span>Back to Today</span>
             <ArrowRight className="h-4 w-4" aria-hidden />
           </Link>
-          <Link
-            href="/map"
-            className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2.5 text-sm font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)]"
-          >
-            <span>Knowledge Map</span>
-          </Link>
           {remaining > 0 ? (
             <Link
               href="/session/slips"
-              className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2.5 text-sm font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)]"
+              className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
             >
               <span>Repair slips</span>
             </Link>
           ) : null}
-        </div>
-      </section>
-    </div>
+          <Link
+            href="/map"
+            className="inline-flex min-h-11 items-center px-3 py-2 text-sm font-medium text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
+          >
+            <span>Knowledge Map</span>
+          </Link>
+        </>
+      }
+    >
+      <FireCreditNote nodeIds={fireSummary} details={fireDetailsSummary} />
+    </AtelierCompletionSheet>
   );
 }
 
@@ -209,60 +189,144 @@ export function SessionCompletionView({
         : null;
   const hasCustomPrimaryCta = isInterleaved || nextDueReviews.length > 0 || nextSkill !== null;
 
-  return (
-    <div className="min-h-dvh bg-[var(--bg)] px-4 py-10">
-      <section className="mx-auto w-full min-w-0 max-w-[620px] rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-7 shadow-[var(--sheet-shadow)] sm:p-9">
-        <div className="inline-flex items-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--ok)_30%,var(--hairline))] bg-[color-mix(in_srgb,var(--ok)_8%,var(--surface))] px-3 py-1 text-xs font-medium text-[var(--ok)]">
-          <CheckCircle2 className="h-4 w-4" aria-hidden />
-          <span>
-            {isBoss
-              ? bossDefeated
-                ? `Unit ${activeSentinel?.roman ?? quizTier} Mastery Exam Passed`
-                : `Unit ${activeSentinel?.roman ?? quizTier} Mastery Exam · Review Needed`
-              : isQuiz
-                ? "Cumulative Quiz Complete"
-                : isInterleaved
-                  ? "Interleaved Review Complete"
-                  : bridgeSlug
-                    ? "Calculus 1 Bridge Complete"
-                    : isTransfer
-                      ? "Structural Transfer Complete"
-                      : isReview
-                        ? "Spaced Review Complete"
-                        : "Concept Mastered"}
-          </span>
-        </div>
+  const completionBadge = isBoss
+    ? bossDefeated
+      ? `Unit ${activeSentinel?.roman ?? quizTier} Mastery Exam Passed`
+      : `Unit ${activeSentinel?.roman ?? quizTier} Mastery Exam · Review Needed`
+    : isQuiz
+      ? "Cumulative Quiz Complete"
+      : isInterleaved
+        ? "Interleaved Review Complete"
+        : bridgeSlug
+          ? "Calculus 1 Bridge Complete"
+          : isTransfer
+            ? "Structural Transfer Complete"
+            : isReview
+              ? "Spaced Review Complete"
+              : "Concept Mastered";
 
-        <h1 className="atelier-serif mt-3 text-3xl font-normal tracking-tight text-[var(--ink)] sm:text-[2.125rem]">
-          {isBoss
-            ? bossDefeated
-              ? activeSentinel?.shortTitle ?? "Unit Mastery Exam Passed"
-              : `${activeSentinel?.shortTitle ?? "Unit Mastery Exam"} · Review`
-            : isQuiz
-              ? "Cumulative Quiz Complete"
-              : isInterleaved
-                ? "Review queue updated"
-                : activeBridge?.title ?? node?.title}
-        </h1>
-        <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
-          {isBoss
-            ? bossDefeated
-              ? `You solved ${sessionCorrect}/${SENTINEL_BOSS_SEGMENTS} synthesis problems unassisted across all 3 exam sections.${bossCrestAwardedXp > 0 ? ` +${bossCrestAwardedXp} XP Unit Mastery recorded.` : " Unit Mastery already recorded."}`
-              : `You solved ${sessionCorrect}/${SENTINEL_BOSS_SEGMENTS} problems (need ${SENTINEL_PASS_THRESHOLD}/${SENTINEL_BOSS_SEGMENTS} to pass). Review the missed topics below and retake when ready.`
-            : isQuiz
-              ? "Your FSRS retention intervals have been updated across the tested topics."
-              : isInterleaved
-                ? "Stability and due dates were updated for each topic in this sitting."
-                : bridgeSlug
-                  ? "You connected foundational structure directly into Calculus 1 — saved to your mastery record."
-                  : isTransfer
-                    ? "You solved inverted and structural variations of this concept — saved to your mastery record."
-                    : isReview
-                      ? stillMastered
-                        ? "Memory stability extended — this concept won't interrupt you until it starts to fade."
-                        : "Review finished — give this one another quick pass soon to lock it back into mastered memory."
-                      : "You proved speed and accuracy on fresh problems."}
-        </p>
+  const completionTitle = isBoss
+    ? bossDefeated
+      ? activeSentinel?.shortTitle ?? "Unit Mastery Exam Passed"
+      : `${activeSentinel?.shortTitle ?? "Unit Mastery Exam"} · Review`
+    : isQuiz
+      ? "Cumulative Quiz Complete"
+      : isInterleaved
+        ? "Review queue updated"
+        : activeBridge?.title ?? node?.title;
+
+  const completionSubtitle = isBoss
+    ? bossDefeated
+      ? `You solved ${sessionCorrect}/${SENTINEL_BOSS_SEGMENTS} synthesis problems unassisted across all 3 exam sections.${bossCrestAwardedXp > 0 ? ` +${bossCrestAwardedXp} XP Unit Mastery recorded.` : " Unit Mastery already recorded."}`
+      : `You solved ${sessionCorrect}/${SENTINEL_BOSS_SEGMENTS} problems (need ${SENTINEL_PASS_THRESHOLD}/${SENTINEL_BOSS_SEGMENTS} to pass). Review the missed topics below and retake when ready.`
+    : isQuiz
+      ? "Your FSRS retention intervals have been updated across the tested topics."
+      : isInterleaved
+        ? "Stability and due dates were updated for each topic in this sitting."
+        : bridgeSlug
+          ? "You connected foundational structure directly into Calculus 1 — saved to your mastery record."
+          : isTransfer
+            ? "You solved inverted and structural variations of this concept — saved to your mastery record."
+            : isReview
+              ? stillMastered
+                ? "Memory stability extended — this concept won't interrupt you until it starts to fade."
+                : "Review finished — give this one another quick pass soon to lock it back into mastered memory."
+              : "You proved speed and accuracy on fresh problems.";
+
+  return (
+    <AtelierCompletionSheet
+      badge={completionBadge}
+      badgeTone={isBoss && !bossDefeated ? "ochre" : "ok"}
+      title={completionTitle}
+      subtitle={completionSubtitle}
+      metrics={[
+        { label: "XP Earned", value: `+${sessionXp}`, accent: true },
+        { label: "Accuracy", value: `${acc}%` },
+        { label: "Problems", value: String(sessionTotal) },
+      ]}
+      actions={
+        <>
+          {isInterleaved ? (
+            <Link
+              href="/review"
+              className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)]"
+            >
+              <span>Back to Review</span>
+              <ArrowRight className="h-4 w-4" aria-hidden />
+            </Link>
+          ) : nextDueReviews.length > 0 ? (
+            <Link
+              href={`/session/${nextDueReviews[0].node.id}?mode=review`}
+              className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)]"
+            >
+              <span>Next Review: {nextDueReviews[0].node.shortTitle}</span>
+              <ArrowRight className="h-4 w-4" aria-hidden />
+            </Link>
+          ) : nextSkill ? (
+            <Link
+              href={`/session/${nextSkill.id}`}
+              className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)]"
+            >
+              <span>Next: {nextSkill.shortTitle}</span>
+              <ArrowRight className="h-4 w-4" aria-hidden />
+            </Link>
+          ) : (
+            <Link
+              href="/today"
+              className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)]"
+            >
+              <span>Back to Today</span>
+              <ArrowRight className="h-4 w-4" aria-hidden />
+            </Link>
+          )}
+
+          {secondaryRun ? (
+            <Link
+              href={secondaryRun.href}
+              className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--accent)_35%,var(--hairline))] bg-[var(--accent-soft)] px-4 py-2.5 text-sm font-medium text-[var(--accent-text)] transition-colors hover:border-[var(--accent)]"
+            >
+              <span>{secondaryRun.label}</span>
+            </Link>
+          ) : null}
+
+          {isBoss && !bossDefeated && quizTier ? (
+            <Link
+              href={`/session/quiz?tier=${quizTier}&boss=1`}
+              onClick={onRetryBoss}
+              className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--accent)_40%,var(--hairline))] bg-[var(--accent-soft)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-text)] transition-colors hover:border-[var(--accent)]"
+            >
+              <Award className="h-4 w-4" aria-hidden />
+              <span>Retake Exam</span>
+            </Link>
+          ) : null}
+
+          {isQuiz && sessionCorrect < sessionTotal ? (
+            <Link
+              href="/review"
+              className="inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2 text-sm font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
+            >
+              <span>Review missed topics</span>
+            </Link>
+          ) : null}
+
+          {hasCustomPrimaryCta ? (
+            <Link
+              href="/today"
+              className="inline-flex min-h-11 items-center px-3 py-2 text-sm font-medium text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
+            >
+              <span>Back to Today</span>
+            </Link>
+          ) : null}
+
+          <Link
+            href="/map"
+            className="inline-flex min-h-11 items-center px-3 py-2 text-sm font-medium text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
+          >
+            <span>Knowledge Map</span>
+          </Link>
+        </>
+      }
+    >
 
         {depthClearedKind && depthSummary ? (
           <div
@@ -317,27 +381,6 @@ export function SessionCompletionView({
             />
           </div>
         ) : null}
-
-        <div className="mt-6 grid grid-cols-3 gap-3">
-          <div className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-4 text-center">
-            <div className="text-xs text-[var(--muted)]">XP Earned</div>
-            <div className="tabular mt-1 font-mono text-xl font-semibold text-[var(--accent-text)]">
-              +{sessionXp}
-            </div>
-          </div>
-          <div className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-4 text-center">
-            <div className="text-xs text-[var(--muted)]">Accuracy</div>
-            <div className="tabular mt-1 font-mono text-xl font-semibold text-[var(--ink)]">
-              {acc}%
-            </div>
-          </div>
-          <div className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-4 text-center">
-            <div className="text-xs text-[var(--muted)]">Problems</div>
-            <div className="tabular mt-1 font-mono text-xl font-semibold text-[var(--ink)]">
-              {sessionTotal}
-            </div>
-          </div>
-        </div>
 
         <FireCreditNote nodeIds={fireSummary} details={fireDetailsSummary} />
         <QuizDiagnosticBreakdown topics={quizTopics} />
@@ -397,87 +440,6 @@ export function SessionCompletionView({
           </div>
         ) : null}
 
-        <div className="mt-8 flex flex-wrap items-center gap-3">
-          {isInterleaved ? (
-            <Link
-              href="/review"
-              className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)]"
-            >
-              <span>Back to Review</span>
-              <ArrowRight className="h-4 w-4" aria-hidden />
-            </Link>
-          ) : nextDueReviews.length > 0 ? (
-            <Link
-              href={`/session/${nextDueReviews[0].node.id}?mode=review`}
-              className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)]"
-            >
-              <span>Next Review: {nextDueReviews[0].node.shortTitle}</span>
-              <ArrowRight className="h-4 w-4" aria-hidden />
-            </Link>
-          ) : nextSkill ? (
-            <Link
-              href={`/session/${nextSkill.id}`}
-              className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)]"
-            >
-              <span>Next: {nextSkill.shortTitle}</span>
-              <ArrowRight className="h-4 w-4" aria-hidden />
-            </Link>
-          ) : (
-            <Link
-              href="/today"
-              className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)]"
-            >
-              <span>Back to Today</span>
-              <ArrowRight className="h-4 w-4" aria-hidden />
-            </Link>
-          )}
-
-          {secondaryRun ? (
-            <Link
-              href={secondaryRun.href}
-              className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--accent)_35%,var(--hairline))] bg-[var(--accent-soft)] px-4 py-2.5 text-sm font-medium text-[var(--accent-text)] transition-colors hover:border-[var(--accent)]"
-            >
-              <span>{secondaryRun.label}</span>
-            </Link>
-          ) : null}
-
-          {hasCustomPrimaryCta ? (
-            <Link
-              href="/today"
-              className="inline-flex min-h-11 items-center px-3 py-2 text-sm font-medium text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
-            >
-              <span>Back to Today</span>
-            </Link>
-          ) : null}
-
-          {isBoss && !bossDefeated && quizTier ? (
-            <Link
-              href={`/session/quiz?tier=${quizTier}&boss=1`}
-              onClick={onRetryBoss}
-              className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--accent)_40%,var(--hairline))] bg-[var(--accent-soft)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-text)] transition-colors hover:border-[var(--accent)]"
-            >
-              <Award className="h-4 w-4" aria-hidden />
-              <span>Retake Exam</span>
-            </Link>
-          ) : null}
-
-          {isQuiz && sessionCorrect < sessionTotal ? (
-            <Link
-              href="/review"
-              className="inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2 text-sm font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
-            >
-              <span>Review missed topics</span>
-            </Link>
-          ) : null}
-
-          <Link
-            href="/map"
-            className="inline-flex min-h-11 items-center px-3 py-2 text-sm font-medium text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
-          >
-            <span>Knowledge Map</span>
-          </Link>
-        </div>
-      </section>
-    </div>
+    </AtelierCompletionSheet>
   );
 }

@@ -44,6 +44,7 @@ import {
   pickScheduledMultistepTask,
 } from "./multistepRegistry";
 import type { GeneratedMultistepTask, MultistepPartDraft } from "./multistepTypes";
+import { AtelierCompletionSheet } from "./session/AtelierCompletionSheet";
 import {
   FireCreditNote,
   keypadModeForProblem,
@@ -529,62 +530,22 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
   // Completion View
   if (completion) {
     return (
-      <div className="min-h-dvh bg-[var(--bg)] px-4 py-10">
-        <section
-          data-testid="multistep-complete"
-          className="mx-auto w-full min-w-0 max-w-[620px] rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-7 shadow-[var(--sheet-shadow)] sm:p-9"
-        >
-          <div className="inline-flex items-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--ok)_30%,var(--hairline))] bg-[color-mix(in_srgb,var(--ok)_8%,var(--surface))] px-3 py-1 text-xs font-medium text-[var(--ok)]">
-            <CheckCircle2 className="h-4 w-4" aria-hidden />
-            <span>Multistep Synthesis Complete · Unit {ROMAN[task.tier]}</span>
-          </div>
-          <h1 className="atelier-serif mt-3 text-3xl font-normal tracking-tight text-[var(--ink)] sm:text-[2.125rem]">
-            {task.title}
-          </h1>
-          <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
-            {completion.assisted
-              ? "You worked through all three sequential parts. Try another fresh variation unassisted whenever you want full FIRe credit across every linked skill."
-              : "You connected all three sequential parts cleanly — memory stability and FIRe credit have been refreshed across every synthesized topic."}
-          </p>
-
-          <div className="mt-6 grid grid-cols-3 gap-3">
-            <div className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-3.5 text-center">
-              <div className="text-xs text-[var(--muted)]">XP Earned</div>
-              <div className="tabular mt-1 font-mono text-xl font-semibold text-[var(--accent-text)]">
-                +{completion.xpEarned}
-              </div>
-            </div>
-            <div className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-3.5 text-center">
-              <div className="text-xs text-[var(--muted)]">Parts Cleared</div>
-              <div className="tabular mt-1 font-mono text-xl font-semibold text-[var(--ink)]">
-                3 / 3
-              </div>
-            </div>
-            <div className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-3.5 text-center">
-              <div className="text-xs text-[var(--muted)]">Clean Accuracy</div>
-              <div className="tabular mt-1 font-mono text-xl font-semibold text-[var(--ink)]">
-                {completion.accuracyPct}%
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-5 flex flex-wrap gap-1.5">
-            {task.synthesizedNodeIds.map((nodeId) => (
-              <span
-                key={nodeId}
-                className="inline-flex items-center rounded-full border border-[var(--hairline)] bg-[var(--surface-2)] px-3 py-1 text-xs font-medium text-[var(--ink)]"
-              >
-                {getNode(nodeId)?.shortTitle ?? nodeId}
-              </span>
-            ))}
-          </div>
-
-          <FireCreditNote
-            nodeIds={completion.fireCreditedNodeIds}
-            details={completion.fireDetails}
-          />
-
-          <div className="mt-8 flex flex-wrap items-center gap-3">
+      <AtelierCompletionSheet
+        testId="multistep-complete"
+        badge={`Multistep Synthesis Complete · Unit ${ROMAN[task.tier]}`}
+        title={task.title}
+        subtitle={
+          completion.assisted
+            ? "You worked through all three sequential parts. Try another fresh variation unassisted whenever you want full FIRe credit across every linked skill."
+            : "You connected all three sequential parts cleanly — memory stability and FIRe credit have been refreshed across every synthesized topic."
+        }
+        metrics={[
+          { label: "XP Earned", value: `+${completion.xpEarned}`, accent: true },
+          { label: "Parts Cleared", value: "3 / 3" },
+          { label: "Clean Accuracy", value: `${completion.accuracyPct}%` },
+        ]}
+        actions={
+          <>
             <Link
               href="/today"
               className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)]"
@@ -603,13 +564,28 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
             <Link
               href="/map?view=tree&filter=has-multistep"
               data-testid="multistep-browse-map-link"
-              className="inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2.5 text-sm font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)]"
+              className="inline-flex min-h-11 items-center px-3 py-2 text-sm font-medium text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
             >
               Browse Multisteps
             </Link>
-          </div>
-        </section>
-      </div>
+          </>
+        }
+      >
+        <div className="mt-5 flex flex-wrap gap-1.5">
+          {task.synthesizedNodeIds.map((nodeId) => (
+            <span
+              key={nodeId}
+              className="inline-flex items-center rounded-full border border-[var(--hairline)] bg-[var(--surface-2)] px-3 py-1 text-xs font-medium text-[var(--ink)]"
+            >
+              {getNode(nodeId)?.shortTitle ?? nodeId}
+            </span>
+          ))}
+        </div>
+        <FireCreditNote
+          nodeIds={completion.fireCreditedNodeIds}
+          details={completion.fireDetails}
+        />
+      </AtelierCompletionSheet>
     );
   }
 

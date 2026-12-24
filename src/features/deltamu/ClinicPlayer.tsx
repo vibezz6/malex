@@ -43,6 +43,7 @@ import {
 import { MathKeypad } from "./MathKeypad";
 import { MathWorkbench, ScratchpadToggle, WorkbenchLayout } from "./MathWorkbench";
 import { diagnoseMistake, diagnoseMistakeOrFallback } from "./mentor";
+import { AtelierCompletionSheet } from "./session/AtelierCompletionSheet";
 import {
   FireCreditNote,
   keypadModeForProblem,
@@ -461,49 +462,21 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
         : null;
 
     return (
-      <div className="min-h-dvh bg-[var(--bg)] px-4 py-10">
-        <section
-          data-testid="clinic-complete"
-          className="mx-auto w-full min-w-0 max-w-[620px] rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-7 shadow-[var(--sheet-shadow)] sm:p-9"
-        >
-          <div className="inline-flex items-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--ok)_30%,var(--hairline))] bg-[color-mix(in_srgb,var(--ok)_8%,var(--surface))] px-3 py-1 text-xs font-medium text-[var(--ok)]">
-            <CheckCircle2 className="h-4 w-4" aria-hidden />
-            <span>Flaw Repaired · Unit {ROMAN[problem.tier]}</span>
-          </div>
-          <h1 className="atelier-serif mt-3 text-3xl font-normal tracking-tight text-[var(--ink)]">
-            {problem.title}
-          </h1>
-          <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
-            <MathText text={problem.calcImpact} />
-          </p>
-
-          <div className="mt-6 grid grid-cols-3 gap-3">
-            <div className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-3.5 text-center">
-              <div className="text-xs text-[var(--muted)]">XP Earned</div>
-              <div className="tabular mt-1 font-mono text-xl font-semibold text-[var(--accent-text)]">
-                +{completion.xpEarned}
-              </div>
-            </div>
-            <div className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-3.5 text-center">
-              <div className="text-xs text-[var(--muted)]">Clean Accuracy</div>
-              <div className="tabular mt-1 font-mono text-xl font-semibold text-[var(--ink)]">
-                {completion.accuracyPct}%
-              </div>
-            </div>
-            <div className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-3.5 text-center">
-              <div className="text-xs text-[var(--muted)]">Clinics Cleared</div>
-              <div className="tabular mt-1 font-mono text-xl font-semibold text-[var(--ink)]">
-                {summaryAfter.completedClinics} / {summaryAfter.totalClinics}
-              </div>
-            </div>
-          </div>
-
-          <FireCreditNote
-            nodeIds={completion.fireCreditedNodeIds}
-            details={completion.fireDetails}
-          />
-
-          <div className="mt-8 flex flex-wrap items-center gap-3">
+      <AtelierCompletionSheet
+        testId="clinic-complete"
+        badge={`Flaw Repaired · Unit ${ROMAN[problem.tier]}`}
+        title={problem.title}
+        subtitle={<MathText text={problem.calcImpact} />}
+        metrics={[
+          { label: "XP Earned", value: `+${completion.xpEarned}`, accent: true },
+          { label: "Clean Accuracy", value: `${completion.accuracyPct}%` },
+          {
+            label: "Clinics Cleared",
+            value: `${summaryAfter.completedClinics} / ${summaryAfter.totalClinics}`,
+          },
+        ]}
+        actions={
+          <>
             {nextRec ? (
               <Link
                 href={nextRec.href}
@@ -531,13 +504,18 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
             </button>
             <Link
               href="/session/clinic"
-              className="inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2.5 text-sm font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)]"
+              className="inline-flex min-h-11 items-center px-3 py-2 text-sm font-medium text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
             >
               All Flaw Clinics
             </Link>
-          </div>
-        </section>
-      </div>
+          </>
+        }
+      >
+        <FireCreditNote
+          nodeIds={completion.fireCreditedNodeIds}
+          details={completion.fireDetails}
+        />
+      </AtelierCompletionSheet>
     );
   }
 

@@ -18,9 +18,6 @@ import { computeTransferBridgeSummary } from "./transferRegistry";
 import { useOptionalDeltaMuContext } from "./DeltaMuContext";
 import { useDeltaMuState } from "./useDeltaMuState";
 
-const ACTION =
-  "inline-flex min-h-11 sm:min-h-10 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-4 text-sm text-[var(--ink)] outline-none transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] focus-visible:shadow-[var(--focus-ring)]";
-
 export function CharacterClient() {
   const context = useOptionalDeltaMuContext();
   const local = useDeltaMuState();
@@ -118,7 +115,7 @@ export function CharacterClient() {
       ? "bg-[var(--ok)]"
       : prereqHealth.status === "needs-refresh"
         ? "bg-[var(--warn)]"
-        : "bg-[var(--accent)]";
+        : "bg-[var(--progress-fill)]";
 
   return (
     <div className="mx-auto w-full min-w-0 max-w-4xl space-y-5 pb-10">
@@ -145,10 +142,10 @@ export function CharacterClient() {
           </div>
 
           <Link
-            href="/today"
-            className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3.5 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+            href="/diagnostic"
+            className="inline-flex min-h-11 shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3.5 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] sm:min-h-9"
           >
-            Back to Today
+            Placement Diagnostic
           </Link>
         </div>
 
@@ -214,7 +211,7 @@ export function CharacterClient() {
           aria-label="Foundations to Calculus I mastery progress"
         >
           <div
-            className="h-full rounded-full bg-[var(--accent)] transition-all duration-300"
+            className="h-full rounded-full bg-[var(--progress-fill)] transition-all duration-300"
             style={{ width: `${eta.pct}%` }}
           />
         </div>
@@ -318,7 +315,7 @@ export function CharacterClient() {
               row.state === "complete"
                 ? "bg-[var(--ok)]"
                 : row.state === "active"
-                  ? "bg-[var(--accent)]"
+                  ? "bg-[var(--progress-fill)]"
                   : "bg-[var(--hairline)]";
             return (
               <li key={row.tier}>
@@ -420,7 +417,7 @@ export function CharacterClient() {
       </section>
 
       {/* Prerequisite Health & Practice Depth */}
-      <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+      <div className="grid min-w-0 items-start gap-4 sm:grid-cols-2">
         <section
           aria-label="Prerequisite mastery health"
           data-testid="character-prereq-health"
@@ -512,7 +509,7 @@ export function CharacterClient() {
               </div>
               <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-[var(--sunken)]">
                 <div
-                  className="h-full rounded-full bg-[var(--accent)]"
+                  className="h-full rounded-full bg-[var(--progress-fill)] transition-all duration-300"
                   style={{ width: `${transferPct}%` }}
                 />
               </div>
@@ -527,7 +524,7 @@ export function CharacterClient() {
               </div>
               <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-[var(--sunken)]">
                 <div
-                  className="h-full rounded-full bg-[var(--accent)]"
+                  className="h-full rounded-full bg-[var(--progress-fill)] transition-all duration-300"
                   style={{ width: `${multistepPct}%` }}
                 />
               </div>
@@ -542,7 +539,7 @@ export function CharacterClient() {
               </div>
               <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-[var(--sunken)]">
                 <div
-                  className="h-full rounded-full bg-[var(--accent)]"
+                  className="h-full rounded-full bg-[var(--progress-fill)] transition-all duration-300"
                   style={{ width: `${clinicPct}%` }}
                 />
               </div>
@@ -557,7 +554,7 @@ export function CharacterClient() {
               </div>
               <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-[var(--sunken)]">
                 <div
-                  className="h-full rounded-full bg-[var(--accent)]"
+                  className="h-full rounded-full bg-[var(--progress-fill)] transition-all duration-300"
                   style={{ width: `${bridgePct}%` }}
                 />
               </div>
@@ -572,7 +569,7 @@ export function CharacterClient() {
               </div>
               <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-[var(--sunken)]">
                 <div
-                  className="h-full rounded-full bg-[var(--accent)]"
+                  className="h-full rounded-full bg-[var(--progress-fill)] transition-all duration-300"
                   style={{ width: `${labChecksPct}%` }}
                 />
               </div>
@@ -619,18 +616,7 @@ export function CharacterClient() {
         </div>
       ) : null}
 
-      {/* Quiet Navigation Actions */}
-      <div className="flex flex-wrap gap-2 pt-1">
-        <Link href="/diagnostic" className={ACTION}>
-          Placement Diagnostic
-        </Link>
-        <Link href="/today" className={ACTION}>
-          Today&rsquo;s Study
-        </Link>
-        <Link href="/map?view=tree" className={ACTION}>
-          Knowledge Map
-        </Link>
-      </div>
+
     </div>
   );
 }

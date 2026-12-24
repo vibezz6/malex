@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { CheckCircle2 } from "lucide-react";
 import { MathText } from "@/features/stem/desk/StemMath";
 import { computeClinicSummary } from "./clinicRegistry";
 import { getFrontierNodes, getNode } from "./graph";
@@ -318,13 +319,24 @@ export function TodayFeedClient() {
           aria-label="Foundations to Calculus I course progress"
         >
           <div
-            className="h-full rounded-full bg-[var(--accent)] transition-all duration-300"
+            className="h-full rounded-full bg-[var(--progress-fill)] transition-all duration-300"
             style={{ width: `${eta.pct}%` }}
           />
         </div>
 
         <div className="mt-4 flex min-w-0 flex-wrap items-center gap-3 border-t border-[var(--hairline)] pt-3.5">
-          <span className="shrink-0 text-xs font-medium text-[var(--muted)]">Daily pace</span>
+          <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-medium text-[var(--muted)]">
+            <span>Daily pace</span>
+            {summary.todayXp >= summary.dailyGoalXp ? (
+              <span
+                data-testid="today-daily-goal-met"
+                className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--ok)]"
+              >
+                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
+                <span>Met</span>
+              </span>
+            ) : null}
+          </span>
           <div
             className="h-1.5 min-w-[80px] flex-1 overflow-hidden rounded-full bg-[var(--sunken)]"
             role="progressbar"

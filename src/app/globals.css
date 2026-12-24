@@ -29,6 +29,7 @@ html[data-theme="light"],
   --accent-fg: #ffffff;
   --accent-soft: #fce8f0;
   --accent-text: #b33865;
+  --progress-fill: var(--accent);
   --cyan: #b8588a;
   --violet: #9d578e;
   --ok: #2f855a;
@@ -80,6 +81,7 @@ html[data-palette="petal"]:not(.dark):not([data-theme="dark"]) {
   --accent-fg: #341120;
   --accent-soft: #fdeef4;
   --accent-text: #b3416b;
+  --progress-fill: #bf4f78;
   --cyan: #cc6d94;
   --violet: #a86496;
   --paper-dot: rgba(212, 112, 148, 0.075);

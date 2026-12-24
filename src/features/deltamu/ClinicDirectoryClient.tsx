@@ -90,7 +90,7 @@ export function ClinicDirectoryClient() {
           aria-label="Algebraic Flaw Clinic completion progress"
         >
           <div
-            className="h-full rounded-full bg-[var(--accent)] transition-all duration-300"
+            className="h-full rounded-full bg-[var(--progress-fill)] transition-all duration-300"
             style={{ width: `${pct}%` }}
           />
         </div>
