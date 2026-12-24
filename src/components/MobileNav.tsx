@@ -76,29 +76,50 @@ export function MobileNav({
       {open ? (
         <div
           id="mobile-nav-menu"
-          className="absolute right-0 top-full z-50 mt-2 w-56 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-1.5 shadow-[var(--sheet-shadow)]"
+          className="absolute right-0 top-full z-50 mt-2 w-64 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-2 shadow-[var(--sheet-shadow)]"
         >
-          <nav aria-label="All destinations">
-            {links.map((link) => {
-              const active = isActive(link);
-              const showDue = link.code === "04" && dueReviewCount > 0;
+          <nav aria-label="All destinations" className="space-y-1">
+            {(
+              [
+                ["primary", "Study"],
+                ["depth", "Depth Studio"],
+                ["tools", "Tools"],
+              ] as const
+            ).map(([groupKey, heading], groupIdx) => {
+              const groupLinks = links.filter((link) => link.group === groupKey);
+              if (groupLinks.length === 0) return null;
               return (
-                <Link
-                  key={link.code}
-                  href={link.href}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "flex min-h-10 items-center justify-between gap-3 rounded-[var(--radius)] px-3 text-sm outline-none focus-visible:shadow-[var(--focus-ring)]",
-                    active
-                      ? "bg-[var(--surface-2)] font-medium text-[var(--ink)]"
-                      : "text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]",
-                  )}
+                <div
+                  key={groupKey}
+                  className={groupIdx > 0 ? "border-t border-[var(--hairline)] pt-1.5" : undefined}
                 >
-                  <span className="min-w-0 flex-1 truncate">{link.label}</span>
-                  {showDue ? (
-                    <span className="h-2 w-2 rounded-full bg-[var(--accent)]" aria-label={`${dueReviewCount} due`} />
-                  ) : null}
-                </Link>
+                  <p className="px-3 pb-0.5 pt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
+                    {heading}
+                  </p>
+                  {groupLinks.map((link) => {
+                    const active = isActive(link);
+                    const showDue = link.code === "04" && dueReviewCount > 0;
+                    return (
+                      <Link
+                        key={link.code}
+                        href={link.href}
+                        aria-current={active ? "page" : undefined}
+                        onClick={() => setOpen(false)}
+                        className={cn(
+                          "flex min-h-11 items-center justify-between gap-3 rounded-[var(--radius)] px-3 text-sm outline-none focus-visible:shadow-[var(--focus-ring)]",
+                          active
+                            ? "bg-[var(--surface-2)] font-medium text-[var(--ink)]"
+                            : "text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]",
+                        )}
+                      >
+                        <span className="min-w-0 flex-1 truncate">{link.label}</span>
+                        {showDue ? (
+                          <span className="h-2 w-2 rounded-full bg-[var(--accent)]" aria-label={`${dueReviewCount} due`} />
+                        ) : null}
+                      </Link>
+                    );
+                  })}
+                </div>
               );
             })}
           </nav>

@@ -241,6 +241,10 @@ describe("Malex 2.0 Step 5 — Algebraic Flaw Clinic Engine, Persistence, Isolat
       "src/features/deltamu/CharacterClient.tsx",
       "src/features/deltamu/taskFeed.ts",
       "src/features/deltamu/clinicRegistry.ts",
+      "src/features/deltamu/ClinicDirectoryClient.tsx",
+      "src/app/(app)/session/clinic/page.tsx",
+      "src/components/AppShell.tsx",
+      "src/components/CommandPalette.tsx",
     ];
     const forbiddenRe = /from\s+["'][^"']*(?:clinicGenerators|ClinicPlayer)["']/;
     for (const rel of isolatedFiles) {

@@ -498,18 +498,39 @@ export function ReviewQueueClient() {
           data-testid="review-depth-suggestions"
           className="min-w-0 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] px-5 py-4 shadow-[var(--sheet-shadow)]"
         >
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="os-kicker text-[var(--muted)]">Deepen mastery</h2>
-            <span className="tabular font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
-              {transferSummary.completedTransferHubs}/{transferSummary.totalTransferHubs} Transfers ·{" "}
-              {transferSummary.completedBridges}/{transferSummary.totalBridges} Bridges
-              {multistepSummary.unlockedMultisteps > 0 || multistepSummary.completedMultisteps > 0
-                ? ` · ${multistepSummary.completedMultisteps}/${multistepSummary.totalMultisteps} Multistep`
-                : ""}
-              {clinicSummary.unlockedClinics > 0 || clinicSummary.completedClinics > 0
-                ? ` · ${clinicSummary.completedClinics}/${clinicSummary.totalClinics} Clinics`
-                : ""}
-            </span>
+            <div className="tabular flex flex-wrap items-center gap-y-1 font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--muted)]">
+              <span>
+                {transferSummary.completedTransferHubs}/{transferSummary.totalTransferHubs} Transfers
+              </span>
+              <span aria-hidden>{" · "}</span>
+              <span>
+                {transferSummary.completedBridges}/{transferSummary.totalBridges} Bridges
+              </span>
+              {multistepSummary.unlockedMultisteps > 0 || multistepSummary.completedMultisteps > 0 ? (
+                <>
+                  <span aria-hidden>{" · "}</span>
+                  <Link
+                    href="/map?view=tree&filter=has-multistep"
+                    className="underline-offset-4 hover:text-[var(--ink)] hover:underline"
+                  >
+                    {multistepSummary.completedMultisteps}/{multistepSummary.totalMultisteps} Multistep
+                  </Link>
+                </>
+              ) : null}
+              {clinicSummary.unlockedClinics > 0 || clinicSummary.completedClinics > 0 ? (
+                <>
+                  <span aria-hidden>{" · "}</span>
+                  <Link
+                    href="/session/clinic"
+                    className="underline-offset-4 hover:text-[var(--ink)] hover:underline"
+                  >
+                    {clinicSummary.completedClinics}/{clinicSummary.totalClinics} Clinics
+                  </Link>
+                </>
+              ) : null}
+            </div>
           </div>
           <ul className="mt-2 divide-y divide-[var(--hairline)]">
             {transferSummary.recommendedTransfer ? (
