@@ -278,7 +278,7 @@ export function DiagnosticClient() {
           <div className="mx-auto flex h-14 w-full max-w-4xl items-center justify-between gap-3 px-4 sm:px-6">
             <Link
               href="/today"
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius)] px-2 text-sm text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] px-2 text-sm text-[var(--muted)] transition-colors hover:text-[var(--ink)] sm:min-h-10"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden />
               <span>Today</span>
@@ -289,7 +289,7 @@ export function DiagnosticClient() {
             <button
               type="button"
               onClick={restartDiagnostic}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius)] px-2 text-xs text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] px-2 text-xs text-[var(--muted)] transition-colors hover:text-[var(--ink)] sm:min-h-10"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden />
               <span>Retake</span>
@@ -377,7 +377,7 @@ export function DiagnosticClient() {
                       <Link
                         key={item.id}
                         href={`/session/${item.id}`}
-                        className="inline-flex min-h-8 max-w-full items-center gap-1 rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-2.5 py-1 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+                        className="inline-flex min-h-11 max-w-full items-center gap-1 rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-3 py-1 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] sm:min-h-8 sm:px-2.5"
                       >
                         <span className="truncate">{item.title}</span>
                       </Link>
@@ -459,7 +459,7 @@ export function DiagnosticClient() {
 
               <Link
                 href="/map"
-                className="inline-flex min-h-10 items-center px-2.5 text-xs font-medium text-[var(--muted)] underline decoration-[var(--hairline)] underline-offset-4 transition-colors hover:text-[var(--ink)] hover:decoration-[var(--accent)]"
+                className="inline-flex min-h-11 items-center px-2.5 text-xs font-medium text-[var(--muted)] underline decoration-[var(--hairline)] underline-offset-4 transition-colors hover:text-[var(--ink)] hover:decoration-[var(--accent)] sm:min-h-10"
               >
                 Explore Map
               </Link>
@@ -494,7 +494,7 @@ export function DiagnosticClient() {
         <div className="mx-auto flex w-full min-w-0 max-w-4xl items-center justify-between gap-3 py-1 sm:gap-5">
           <Link
             href="/today"
-            className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-[var(--radius)] px-2 text-sm text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
+            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-[var(--radius)] px-2 text-sm text-[var(--muted)] transition-colors hover:text-[var(--ink)] sm:min-h-10 sm:min-w-0"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden />
             <span>Exit</span>
@@ -570,8 +570,8 @@ export function DiagnosticClient() {
                   onClick={() => setAnswerMode("type")}
                   className={
                     answerMode === "type"
-                      ? "inline-flex min-h-9 min-w-10 items-center justify-center rounded-[calc(var(--radius)-2px)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-medium text-[var(--ink)] shadow-xs"
-                      : "inline-flex min-h-9 min-w-10 items-center justify-center rounded-[calc(var(--radius)-2px)] border border-transparent px-3 text-[var(--muted)] hover:text-[var(--ink)]"
+                      ? "inline-flex min-h-11 min-w-11 items-center justify-center rounded-[calc(var(--radius)-2px)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-medium text-[var(--ink)] shadow-xs sm:min-h-9 sm:min-w-10"
+                      : "inline-flex min-h-11 min-w-11 items-center justify-center rounded-[calc(var(--radius)-2px)] border border-transparent px-3 text-[var(--muted)] hover:text-[var(--ink)] sm:min-h-9 sm:min-w-10"
                   }
                 >
                   Type
@@ -581,8 +581,8 @@ export function DiagnosticClient() {
                   onClick={() => setAnswerMode("choice")}
                   className={
                     answerMode === "choice"
-                      ? "inline-flex min-h-9 min-w-10 items-center justify-center rounded-[calc(var(--radius)-2px)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-medium text-[var(--ink)] shadow-xs"
-                      : "inline-flex min-h-9 min-w-10 items-center justify-center rounded-[calc(var(--radius)-2px)] border border-transparent px-3 text-[var(--muted)] hover:text-[var(--ink)]"
+                      ? "inline-flex min-h-11 min-w-11 items-center justify-center rounded-[calc(var(--radius)-2px)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-medium text-[var(--ink)] shadow-xs sm:min-h-9 sm:min-w-10"
+                      : "inline-flex min-h-11 min-w-11 items-center justify-center rounded-[calc(var(--radius)-2px)] border border-transparent px-3 text-[var(--muted)] hover:text-[var(--ink)] sm:min-h-9 sm:min-w-10"
                   }
                 >
                   Choices
@@ -632,11 +632,11 @@ export function DiagnosticClient() {
                   onPinnedChange={setFunctionsPinned}
                 />
 
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--hairline)] pt-5">
+                <div className="flex flex-col gap-2.5 border-t border-[var(--hairline)] pt-5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
                   <button
                     type="button"
                     onClick={() => handleStep({ skipped: true })}
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)]/50 hover:text-[var(--ink)]"
+                    className="order-2 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)]/50 hover:text-[var(--ink)] sm:order-1 sm:w-auto sm:justify-start"
                   >
                     <HelpCircle className="h-3.5 w-3.5" aria-hidden />
                     <span>I haven&rsquo;t learned this yet</span>
@@ -648,8 +648,8 @@ export function DiagnosticClient() {
                     style={{ transition: "none" }}
                     className={
                       canSubmit
-                        ? "inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent)] px-6 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
-                        : "inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--disabled-bg)] px-6 py-2.5 text-sm font-medium text-[var(--disabled-fg)] disabled:cursor-not-allowed"
+                        ? "order-1 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent)] px-6 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] sm:order-2 sm:w-auto"
+                        : "order-1 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--disabled-bg)] px-6 py-2.5 text-sm font-medium text-[var(--disabled-fg)] disabled:cursor-not-allowed sm:order-2 sm:w-auto"
                     }
                   >
                     <span>Submit</span>
@@ -681,12 +681,12 @@ export function DiagnosticClient() {
                   <button
                     type="button"
                     onClick={() => handleStep({ skipped: true })}
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)]/50 hover:text-[var(--ink)]"
+                    className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)]/50 hover:text-[var(--ink)] sm:w-auto sm:justify-start"
                   >
                     <HelpCircle className="h-3.5 w-3.5" aria-hidden />
                     <span>I haven&rsquo;t learned this yet</span>
                   </button>
-                  <span className="font-mono text-[11px] text-[var(--muted)]">
+                  <span className="hidden font-mono text-[11px] text-[var(--muted)] sm:inline">
                     Keys 1–4 to pick
                   </span>
                 </div>

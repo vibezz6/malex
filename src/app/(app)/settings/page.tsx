@@ -73,23 +73,23 @@ export default async function SettingsPage() {
 
       <nav
         aria-label="Settings sections"
-        className="mt-6 flex flex-wrap gap-1.5 border-b border-[var(--hairline)] pb-3 text-sm text-[var(--muted)]"
+        className="mt-6 flex flex-wrap gap-2 border-b border-[var(--hairline)] pb-4 text-sm text-[var(--muted)]"
       >
         <a
           href="#appearance"
-          className="inline-flex min-h-11 items-center justify-center rounded-[var(--radius)] bg-[var(--accent-soft)] px-3 text-sm font-medium text-[var(--accent-text)] outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
+          className="inline-flex min-h-11 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3.5 text-sm font-medium text-[var(--ink)] outline-none transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] focus-visible:shadow-[var(--focus-ring)] sm:min-h-10"
         >
           Appearance
         </a>
         <a
           href="#account"
-          className="inline-flex min-h-11 items-center justify-center rounded-[var(--radius)] px-3 text-sm outline-none transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
+          className="inline-flex min-h-11 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3.5 text-sm font-medium text-[var(--ink)] outline-none transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] focus-visible:shadow-[var(--focus-ring)] sm:min-h-10"
         >
           Account
         </a>
         <a
           href="#data"
-          className="inline-flex min-h-11 items-center justify-center rounded-[var(--radius)] px-3 text-sm outline-none transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
+          className="inline-flex min-h-11 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3.5 text-sm font-medium text-[var(--ink)] outline-none transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] focus-visible:shadow-[var(--focus-ring)] sm:min-h-10"
         >
           Data &amp; Reset
         </a>

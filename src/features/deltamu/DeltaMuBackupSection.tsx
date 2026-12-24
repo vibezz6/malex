@@ -115,7 +115,7 @@ export function DeltaMuBackupSection() {
         </p>
         <p className="tabular mt-1 text-sm leading-relaxed text-[var(--muted)]">
           {ready
-            ? `${stats.masteredCount} of ${stats.totalNodes} topics mastered · ${state.events.length} problems logged.`
+            ? `${stats.masteredCount} of ${stats.totalNodes} topics mastered · ${state.events.length} ${state.events.length === 1 ? "problem" : "problems"} logged.`
             : "Loading your progress…"}
         </p>
       </div>
@@ -167,14 +167,14 @@ export function DeltaMuBackupSection() {
             <button
               type="button"
               onClick={handleReset}
-              className="inline-flex min-h-10 items-center rounded-[var(--radius)] px-2.5 text-xs font-semibold text-[var(--warn)] hover:bg-[var(--surface)]"
+              className="inline-flex min-h-11 items-center rounded-[var(--radius)] px-2.5 text-xs font-semibold text-[var(--warn)] hover:bg-[var(--surface)] sm:min-h-10"
             >
               Confirm reset
             </button>
             <button
               type="button"
               onClick={() => setConfirmReset(false)}
-              className="inline-flex min-h-10 items-center rounded-[var(--radius)] px-2.5 text-xs text-[var(--muted)] hover:text-[var(--ink)]"
+              className="inline-flex min-h-11 items-center rounded-[var(--radius)] px-2.5 text-xs text-[var(--muted)] hover:text-[var(--ink)] sm:min-h-10"
             >
               Cancel
             </button>

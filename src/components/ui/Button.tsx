@@ -18,7 +18,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const sizeClass: Record<Size, string> = {
-  sm: "min-h-10 px-3.5 py-2 text-[13px]",
+  sm: "min-h-11 px-3.5 py-2 text-[13px] sm:min-h-10",
   md: "min-h-11 px-4 py-2 text-sm",
   lg: "min-h-11 px-5 py-2.5 text-[15px]",
 };

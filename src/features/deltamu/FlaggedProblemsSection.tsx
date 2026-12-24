@@ -108,14 +108,14 @@ export function FlaggedProblemsSection() {
               <button
                 type="button"
                 onClick={handleClear}
-                className="inline-flex min-h-10 items-center rounded-[var(--radius)] px-2.5 text-xs font-semibold text-[var(--warn)] hover:bg-[var(--surface)]"
+                className="inline-flex min-h-11 items-center rounded-[var(--radius)] px-2.5 text-xs font-semibold text-[var(--warn)] hover:bg-[var(--surface)] sm:min-h-10"
               >
                 Confirm clear
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmClear(false)}
-                className="inline-flex min-h-10 items-center rounded-[var(--radius)] px-2.5 text-xs text-[var(--muted)] hover:text-[var(--ink)]"
+                className="inline-flex min-h-11 items-center rounded-[var(--radius)] px-2.5 text-xs text-[var(--muted)] hover:text-[var(--ink)] sm:min-h-10"
               >
                 Cancel
               </button>
@@ -169,7 +169,7 @@ export function FlaggedProblemsSection() {
                   <button
                     type="button"
                     onClick={() => handleRemove(item.id)}
-                    className="inline-flex min-h-10 shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)]"
+                    className="inline-flex min-h-11 shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)] sm:min-h-10"
                   >
                     Remove
                   </button>

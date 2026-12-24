@@ -153,9 +153,15 @@ export function NotebookClient() {
 
   const needle = query.trim().toLowerCase();
   const topics = KNOWLEDGE_GRAPH.filter((node) => {
-    if (!needle) return true;
-    const haystack = `${node.title} ${node.shortTitle} ${node.idea} ${node.formula ?? ""} unit ${node.tier}`.toLowerCase();
-    return haystack.includes(needle);
+    if (needle) {
+      const haystack = `${node.title} ${node.shortTitle} ${node.idea} ${node.formula ?? ""} unit ${node.tier}`.toLowerCase();
+      return haystack.includes(needle);
+    }
+    if (!showAllTopics) {
+      const visibility = visibilityById.get(node.id) ?? "sealed";
+      return visibility === "mastered" || visibility === "frontier" || node.id === selectedId;
+    }
+    return true;
   });
   const selected = KNOWLEDGE_GRAPH.find((node) => node.id === selectedId) ?? topics[0] ?? null;
   const selectedVisibility = selected ? (visibilityById.get(selected.id) ?? "sealed") : "sealed";
@@ -270,7 +276,7 @@ export function NotebookClient() {
               role="switch"
               aria-checked={showAllTopics}
               onClick={() => setShowAllTopics((value) => !value)}
-              className="inline-flex min-h-10 w-full items-center justify-between gap-2 rounded-[var(--radius)] text-left text-sm font-medium text-[var(--ink)] outline-none focus-visible:shadow-[var(--focus-ring)]"
+              className="inline-flex min-h-11 w-full items-center justify-between gap-2 rounded-[var(--radius)] text-left text-sm font-medium text-[var(--ink)] outline-none focus-visible:shadow-[var(--focus-ring)] sm:min-h-10"
             >
               <span>Show all topics</span>
               <span
@@ -302,7 +308,7 @@ export function NotebookClient() {
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search topics or notes"
-              className="atelier-field min-h-10 w-full min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 text-sm text-[var(--ink)] outline-none transition-colors placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:bg-[var(--surface)]"
+              className="atelier-field min-h-11 w-full min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 text-sm text-[var(--ink)] outline-none transition-colors placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:bg-[var(--surface)] sm:min-h-10"
             />
           </div>
 
@@ -329,7 +335,7 @@ export function NotebookClient() {
                                 aria-label={node.title}
                                 aria-current={current ? "true" : undefined}
                                 onClick={() => selectNode(node.id)}
-                                className={`flex min-h-10 w-full min-w-0 items-center gap-2 rounded-[var(--radius)] px-2.5 py-1.5 text-left outline-none transition-colors focus-visible:shadow-[var(--focus-ring)] ${
+                                className={`flex min-h-11 w-full min-w-0 items-center gap-2 rounded-[var(--radius)] px-2.5 py-1.5 text-left outline-none transition-colors focus-visible:shadow-[var(--focus-ring)] sm:min-h-9 ${
                                   current
                                     ? "bg-[var(--accent-soft)] font-medium text-[var(--ink)]"
                                     : "text-[var(--ink)] hover:bg-[var(--surface-2)]"
@@ -346,6 +352,14 @@ export function NotebookClient() {
                 ))
               )}
             </div>
+            {!showAllTopics && !needle && KNOWLEDGE_GRAPH.length > unlockedCount ? (
+              <p
+                data-testid="notebook-unlocked-hint"
+                className="mt-2 border-t border-[var(--hairline)] pt-2 font-mono text-[10px] text-[var(--muted)]"
+              >
+                Showing {unlockedCount} unlocked · toggle above for all {KNOWLEDGE_GRAPH.length}
+              </p>
+            ) : null}
           </div>
         </aside>
 
@@ -424,7 +438,7 @@ export function NotebookClient() {
                         "text/markdown",
                       )
                     }
-                    className="inline-flex min-h-10 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 text-[var(--ink)] outline-none transition-colors hover:border-[var(--accent)] focus-visible:shadow-[var(--focus-ring)] sm:min-h-9"
+                    className="inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 text-[var(--ink)] outline-none transition-colors hover:border-[var(--accent)] focus-visible:shadow-[var(--focus-ring)] sm:min-h-9"
                   >
                     Export MD
                   </button>
@@ -437,7 +451,7 @@ export function NotebookClient() {
                         "application/json",
                       )
                     }
-                    className="inline-flex min-h-10 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 text-[var(--ink)] outline-none transition-colors hover:border-[var(--accent)] focus-visible:shadow-[var(--focus-ring)] sm:min-h-9"
+                    className="inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 text-[var(--ink)] outline-none transition-colors hover:border-[var(--accent)] focus-visible:shadow-[var(--focus-ring)] sm:min-h-9"
                   >
                     Export JSON
                   </button>
