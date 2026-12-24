@@ -80,6 +80,7 @@ export function readLocalDeltaMuState(): DeltaMuState {
       completedTransfers: sanitizeCompletedTransfers(parsed.completedTransfers),
       completedBridges: sanitizeCompletedBridges(parsed.completedBridges),
       completedMultisteps: sanitizeCompletedMultisteps(parsed.completedMultisteps),
+      completedClinics: sanitizeCompletedClinics(parsed.completedClinics),
       updatedAt: typeof parsed.updatedAt === "number" ? parsed.updatedAt : Date.now(),
     };
   } catch {
@@ -300,6 +301,10 @@ export function sanitizeCompletedMultisteps(raw: unknown): Record<string, DepthC
   return sanitizeDepthCompletions(raw, isValidBridgeSlug);
 }
 
+export function sanitizeCompletedClinics(raw: unknown): Record<string, DepthCompletionRecord> {
+  return sanitizeDepthCompletions(raw, isValidBridgeSlug);
+}
+
 function mergeDepthCompletions(
   local: Record<string, DepthCompletionRecord> | undefined,
   remote: Record<string, DepthCompletionRecord> | undefined,
@@ -425,6 +430,36 @@ export function recordMultistepCompletion(
   return {
     ...state,
     completedMultisteps: {
+      ...existing,
+      [slug]: nextRecord,
+    },
+    updatedAt: Math.max(state.updatedAt || 0, stamp),
+  };
+}
+
+export function recordClinicCompletion(
+  state: DeltaMuState,
+  clinicSlug: string,
+  accuracyPct: number,
+  nowMs?: number,
+): DeltaMuState {
+  const slug = clinicSlug.trim();
+  if (!isValidBridgeSlug(slug)) return state;
+  const stamp =
+    typeof nowMs === "number" && Number.isFinite(nowMs) && nowMs > 0
+      ? Math.round(nowMs)
+      : Date.now();
+  const acc = Number.isFinite(accuracyPct) ? clamp(Math.round(accuracyPct), 0, 100) : 0;
+  const existing = sanitizeCompletedClinics(state.completedClinics);
+  const prev = existing[slug];
+  const nextRecord: DepthCompletionRecord = {
+    completions: clamp((prev?.completions ?? 0) + 1, 1, 10_000),
+    lastCompletedAt: Math.max(prev?.lastCompletedAt ?? 0, stamp),
+    bestAccuracyPct: Math.max(prev?.bestAccuracyPct ?? 0, acc),
+  };
+  return {
+    ...state,
+    completedClinics: {
       ...existing,
       [slug]: nextRecord,
     },
@@ -701,6 +736,7 @@ export function composeDeltaMuCloudState(
     completedTransfers: sanitizeCompletedTransfers(snapshot?.completedTransfers),
     completedBridges: sanitizeCompletedBridges(snapshot?.completedBridges),
     completedMultisteps: sanitizeCompletedMultisteps(snapshot?.completedMultisteps),
+    completedClinics: sanitizeCompletedClinics(snapshot?.completedClinics),
     updatedAt,
   };
 }
@@ -755,6 +791,7 @@ export function parseDeltaMuBackupJson(raw: unknown): DeltaMuState | null {
     completedTransfers: sanitizeCompletedTransfers(candidate.completedTransfers),
     completedBridges: sanitizeCompletedBridges(candidate.completedBridges),
     completedMultisteps: sanitizeCompletedMultisteps(candidate.completedMultisteps),
+    completedClinics: sanitizeCompletedClinics(candidate.completedClinics),
     updatedAt:
       typeof candidate.updatedAt === "number" &&
       Number.isFinite(candidate.updatedAt) &&
@@ -828,6 +865,11 @@ export function mergeDeltaMuStates(
       remote.completedMultisteps,
       isValidBridgeSlug,
     ),
+    completedClinics: mergeDepthCompletions(
+      local.completedClinics,
+      remote.completedClinics,
+      isValidBridgeSlug,
+    ),
     updatedAt: Math.max(local.updatedAt, remote.updatedAt ?? 0),
   };
 }
@@ -894,7 +936,8 @@ function hasAnyProgress(s: DeltaMuState): boolean {
     (s.mistakeHistory?.length ?? 0) > 0 ||
     Object.keys(s.completedTransfers ?? {}).length > 0 ||
     Object.keys(s.completedBridges ?? {}).length > 0 ||
-    Object.keys(s.completedMultisteps ?? {}).length > 0
+    Object.keys(s.completedMultisteps ?? {}).length > 0 ||
+    Object.keys(s.completedClinics ?? {}).length > 0
   );
 }
 
@@ -934,6 +977,7 @@ function needsCloudUpload(
   if (depthCompletionsNeedUpload(merged.completedTransfers, remote.completedTransfers)) return true;
   if (depthCompletionsNeedUpload(merged.completedBridges, remote.completedBridges)) return true;
   if (depthCompletionsNeedUpload(merged.completedMultisteps, remote.completedMultisteps)) return true;
+  if (depthCompletionsNeedUpload(merged.completedClinics, remote.completedClinics)) return true;
   if (
     typeof remote.dailyGoalXp === "number" &&
     merged.dailyGoalXp !== remote.dailyGoalXp
@@ -1016,6 +1060,7 @@ export async function pushDeltaMuToCloud(
         completedTransfers: state.completedTransfers ?? {},
         completedBridges: state.completedBridges ?? {},
         completedMultisteps: state.completedMultisteps ?? {},
+        completedClinics: state.completedClinics ?? {},
         mastery: Object.values(state.mastery),
         events: newEvents,
         replace: Boolean(options.replace),

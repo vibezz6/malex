@@ -246,5 +246,7 @@ export interface DeltaMuState {
   completedBridges?: Record<string, DepthCompletionRecord>;
   /** Completed Multistep (Part a -> b -> c) synthesis tasks, keyed by task slug. Absent on older backups. */
   completedMultisteps?: Record<string, DepthCompletionRecord>;
+  /** Completed Algebraic Flaw Clinics keyed by clinic slug (local + cloud synced). */
+  completedClinics?: Record<string, DepthCompletionRecord>;
   updatedAt: number;
 }
