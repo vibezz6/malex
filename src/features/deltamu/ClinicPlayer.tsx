@@ -575,6 +575,7 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
       open={scratchpadOpen}
       spacing="space-y-5"
       onClose={() => setScratchpadOpen(false)}
+      promptRecap={problem ? <MathText text={problem.problemStatement} /> : undefined}
       header={
         <StudioHud
           progressPct={progressPct}

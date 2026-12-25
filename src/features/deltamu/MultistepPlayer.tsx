@@ -655,6 +655,7 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
       open={scratchpadOpen}
       spacing="space-y-5"
       onClose={() => setScratchpadOpen(false)}
+      promptRecap={activePart ? <MathText text={activePart.prompt} /> : undefined}
       header={
         <StudioHud
           progressPct={progressPct}

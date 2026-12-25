@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { ConceptLab } from "./ConceptLab";
+import { ConceptLabSidePanelProvider } from "./ConceptLabShell";
 import { hasConceptLab } from "./conceptLabMath";
 import { useOptionalDeltaMuContext } from "./DeltaMuContext";
 import { getPrerequisites } from "./graph";
@@ -118,12 +119,13 @@ function drawPaper(
     const color = palette.muted || palette.hairline;
     if (!color) return;
     ctx.save();
+    ctx.globalAlpha = 0.36;
     ctx.fillStyle = color;
-    const step = 16;
+    const step = 18;
     for (let y = step; y < height; y += step) {
       for (let x = step; x < width; x += step) {
         ctx.beginPath();
-        ctx.arc(x, y, 1.15, 0, Math.PI * 2);
+        ctx.arc(x, y, 1, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -131,27 +133,55 @@ function drawPaper(
     return;
   }
 
-  const color = palette.hairline || palette.ink || palette.muted;
-  if (!color) return;
+  const gridColor = palette.hairline || palette.muted;
+  const axisColor = palette.muted || palette.ink || palette.hairline;
+  if (!axisColor) return;
   ctx.save();
-  ctx.strokeStyle = color;
-  ctx.fillStyle = color;
-  ctx.lineWidth = 1;
+  const midX = Math.round(width / 2) + 0.5;
+  const midY = Math.round(height / 2) + 0.5;
+  const tick = 24;
+  if (gridColor) {
+    ctx.strokeStyle = gridColor;
+    ctx.globalAlpha = 0.55;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = midX + tick; x < width - 8; x += tick) {
+      ctx.moveTo(x, 8);
+      ctx.lineTo(x, height - 8);
+    }
+    for (let x = midX - tick; x > 8; x -= tick) {
+      ctx.moveTo(x, 8);
+      ctx.lineTo(x, height - 8);
+    }
+    for (let y = midY + tick; y < height - 8; y += tick) {
+      ctx.moveTo(8, y);
+      ctx.lineTo(width - 8, y);
+    }
+    for (let y = midY - tick; y > 8; y -= tick) {
+      ctx.moveTo(8, y);
+      ctx.lineTo(width - 8, y);
+    }
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 0.75;
+  ctx.strokeStyle = axisColor;
+  ctx.fillStyle = axisColor;
+  ctx.lineWidth = 1.2;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
-  const midX = width / 2;
-  const midY = height / 2;
   ctx.beginPath();
   ctx.moveTo(midX, 10);
   ctx.lineTo(midX, height - 10);
   ctx.moveTo(10, midY);
   ctx.lineTo(width - 10, midY);
   ctx.stroke();
-  const tick = 24;
-  for (let x = midX + tick; x < width - 12; x += tick) ctx.fillRect(x, midY - 3, 1, 6);
-  for (let x = midX - tick; x > 12; x -= tick) ctx.fillRect(x, midY - 3, 1, 6);
-  for (let y = midY + tick; y < height - 12; y += tick) ctx.fillRect(midX - 3, y, 6, 1);
-  for (let y = midY - tick; y > 12; y -= tick) ctx.fillRect(midX - 3, y, 6, 1);
+  for (let x = midX + tick; x < width - 12; x += tick) ctx.fillRect(x - 0.5, midY - 3, 1, 6);
+  for (let x = midX - tick; x > 12; x -= tick) ctx.fillRect(x - 0.5, midY - 3, 1, 6);
+  for (let y = midY + tick; y < height - 12; y += tick) ctx.fillRect(midX - 3, y - 0.5, 6, 1);
+  for (let y = midY - tick; y > 12; y -= tick) ctx.fillRect(midX - 3, y - 0.5, 6, 1);
+  ctx.font = "10px ui-monospace, monospace";
+  ctx.fillText("x", width - 18, midY - 6);
+  ctx.fillText("y", midX + 6, 18);
   ctx.restore();
 }
 
@@ -201,11 +231,11 @@ function paintCanvas(
 
 function drawButtonClass(pressed: boolean): string {
   return [
-    "inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-[var(--radius)] border px-2.5 text-xs font-medium transition-colors",
-    "outline-none focus-visible:shadow-[var(--focus-ring)]",
+    "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-[var(--radius)] border px-2.5 text-xs font-medium transition-colors sm:min-h-9 sm:min-w-9",
+    "outline-none focus-visible:shadow-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-45",
     pressed
       ? "border-[color-mix(in_srgb,var(--accent)_45%,var(--hairline))] bg-[var(--accent-soft)] text-[var(--accent-text)]"
-      : "border-[var(--hairline)] bg-[var(--surface)] text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--ink)]",
+      : "border-[var(--hairline)] bg-[var(--surface)] text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--ink)] disabled:hover:border-[var(--hairline)] disabled:hover:text-[var(--muted)]",
   ].join(" ");
 }
 
@@ -346,35 +376,38 @@ function AtelierScratchpadCanvas({
             {label}
           </button>
         ))}
-        <button type="button" onClick={() => commit({ type: "undo" })} className={drawButtonClass(false)}>
+        <button
+          type="button"
+          disabled={model.undo.length === 0}
+          onClick={() => commit({ type: "undo" })}
+          className={drawButtonClass(false)}
+        >
           Undo
         </button>
-        <button type="button" onClick={() => commit({ type: "redo" })} className={drawButtonClass(false)}>
+        <button
+          type="button"
+          disabled={model.redo.length === 0}
+          onClick={() => commit({ type: "redo" })}
+          className={drawButtonClass(false)}
+        >
           Redo
         </button>
-        <button type="button" onClick={() => commit({ type: "clear" })} className={drawButtonClass(false)}>
+        <button
+          type="button"
+          disabled={model.strokes.length === 0 && !model.draft}
+          onClick={() => commit({ type: "clear" })}
+          className={drawButtonClass(false)}
+        >
           Clear
         </button>
       </div>
 
       <div
         ref={frameRef}
-        className="os-workbench-grid relative h-72 w-full max-w-full overflow-hidden rounded-[var(--radius-lg)] border border-[var(--hairline)]"
+        data-testid="scratchpad-paper-surface"
+        data-paper={paper}
+        className="relative h-64 w-full max-w-full overflow-hidden rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] sm:h-72"
       >
-        <svg
-          className="pointer-events-none absolute inset-0 h-full w-full"
-          viewBox="0 0 100 100"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-        >
-          <path
-            d="M50 6 V94 M6 50 H94"
-            fill="none"
-            stroke="var(--hairline)"
-            strokeWidth="0.35"
-            vectorEffect="non-scaling-stroke"
-          />
-        </svg>
         <canvas
           ref={canvasRef}
           aria-label="Scratchpad drawing canvas"
@@ -436,6 +469,7 @@ export function WorkbenchLayout({
   children,
   workbench,
   onClose,
+  promptRecap,
 }: {
   open: boolean;
   spacing: "space-y-5" | "space-y-6";
@@ -443,7 +477,21 @@ export function WorkbenchLayout({
   children: ReactNode;
   workbench: ReactNode;
   onClose?: () => void;
+  /** Compact problem reminder pinned inside the mobile bottom-sheet header. */
+  promptRecap?: ReactNode;
 }) {
+  useEffect(() => {
+    if (!open || !onClose) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, onClose]);
+
   return (
     <div className="flex min-h-dvh w-full min-w-0 max-w-full flex-col overflow-x-hidden bg-[var(--bg)]">
       <header className="sticky top-0 z-30 border-b border-[var(--hairline)] bg-[var(--surface)]/95 backdrop-blur-sm">
@@ -460,21 +508,50 @@ export function WorkbenchLayout({
       >
         <div className={`min-w-0 max-w-full px-3 py-3.5 sm:px-6 sm:py-8 ${spacing}`}>{children}</div>
         {open ? (
-          <aside className="min-w-0 max-w-full border-t border-[var(--hairline)] bg-[var(--surface-2)]/60 p-3 sm:p-4 lg:border-l lg:border-t-0">
+          <>
             {onClose ? (
-              <div className="mb-2 flex items-center justify-between px-1 lg:hidden">
-                <p className="text-xs font-medium text-[var(--muted)]">Scratchpad</p>
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="inline-flex min-h-11 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--ink)] hover:border-[var(--accent)] sm:min-h-10"
-                >
-                  Close
-                </button>
-              </div>
+              <div
+                aria-hidden="true"
+                data-testid="mobile-workbench-backdrop"
+                onClick={onClose}
+                className="fixed inset-0 z-40 bg-[var(--ink)]/25 backdrop-blur-[1px] lg:hidden"
+              />
             ) : null}
-            <div className="min-w-0 max-w-full overflow-x-hidden">{workbench}</div>
-          </aside>
+            <aside
+              data-testid="workbench-drawer"
+              className="fixed inset-x-0 bottom-0 z-50 flex max-h-[82dvh] min-w-0 max-w-full flex-col rounded-t-2xl border-t border-[var(--hairline)] bg-[var(--bg)] shadow-[0_-12px_36px_-14px_rgba(27,21,24,0.22)] lg:static lg:inset-auto lg:z-auto lg:block lg:max-h-none lg:rounded-none lg:border-l lg:border-t-0 lg:bg-[var(--surface-2)]/60 lg:p-4 lg:shadow-none"
+            >
+              <div className="shrink-0 border-b border-[var(--hairline)] bg-[var(--surface)] px-3.5 pt-2 pb-2.5 lg:hidden">
+                <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-[var(--hairline)]" aria-hidden="true" />
+                <div className="flex min-w-0 items-center justify-between gap-2.5">
+                  <div className="min-w-0 flex-1">
+                    {promptRecap ? (
+                      <div
+                        data-testid="mobile-workbench-prompt-recap"
+                        className="line-clamp-2 overflow-x-auto text-sm font-medium leading-snug text-[var(--ink)]"
+                      >
+                        {promptRecap}
+                      </div>
+                    ) : (
+                      <p className="text-xs font-medium text-[var(--muted)]">Workbench</p>
+                    )}
+                  </div>
+                  {onClose ? (
+                    <button
+                      type="button"
+                      onClick={onClose}
+                      className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3.5 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
+                    >
+                      Close
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+              <div className="min-h-0 min-w-0 max-w-full flex-1 overflow-y-auto overflow-x-hidden p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:p-4 lg:sticky lg:top-16 lg:overflow-visible lg:p-0">
+                {workbench}
+              </div>
+            </aside>
+          </>
         ) : null}
       </div>
     </div>
@@ -644,7 +721,7 @@ export function MathWorkbench({
         className="mt-3.5 min-w-0 max-w-full overflow-x-hidden"
       >
         {reference ? (
-          <div className="max-h-[min(70vh,40rem)] min-w-0 max-w-full overflow-y-auto overflow-x-hidden">
+          <div className="min-w-0 max-w-full overflow-x-hidden lg:max-h-[min(70vh,40rem)] lg:overflow-y-auto">
             <ReferencePad node={reference} />
           </div>
         ) : null}
@@ -654,8 +731,10 @@ export function MathWorkbench({
         className="mt-3.5 min-w-0 max-w-full overflow-x-hidden"
       >
         {labAvailable && resolvedLabNodeId ? (
-          <div className="max-h-[min(72vh,44rem)] min-w-0 max-w-full overflow-y-auto overflow-x-hidden">
-            <ConceptLab key={resolvedLabNodeId} nodeId={resolvedLabNodeId} />
+          <div className="min-w-0 max-w-full overflow-x-hidden lg:max-h-[min(74vh,46rem)] lg:overflow-y-auto">
+            <ConceptLabSidePanelProvider value={true}>
+              <ConceptLab key={resolvedLabNodeId} nodeId={resolvedLabNodeId} />
+            </ConceptLabSidePanelProvider>
           </div>
         ) : null}
       </div>

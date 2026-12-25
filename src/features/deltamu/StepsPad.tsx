@@ -10,10 +10,10 @@ interface StepRow {
 }
 
 const controlClass =
-  "inline-flex min-h-11 shrink-0 items-center border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] text-[var(--ink)] outline-none hover:border-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] disabled:cursor-not-allowed disabled:border-[var(--hairline)] disabled:bg-[var(--sunken)] disabled:text-[var(--muted)] disabled:hover:border-[var(--hairline)]";
+  "inline-flex min-h-11 shrink-0 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--ink)] outline-none transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] focus-visible:shadow-[var(--focus-ring)] disabled:cursor-not-allowed disabled:bg-[var(--disabled-bg)] disabled:text-[var(--disabled-fg)] disabled:hover:border-[var(--hairline)] disabled:hover:text-[var(--disabled-fg)] sm:min-h-9";
 
 const accentControlClass =
-  "inline-flex min-h-11 shrink-0 items-center border border-[var(--cyan)] bg-[var(--surface)] px-3 font-mono text-[11px] text-[var(--ink)] outline-none hover:bg-[var(--sunken)] focus-visible:shadow-[var(--focus-ring)] disabled:cursor-not-allowed disabled:border-[var(--hairline)] disabled:bg-[var(--sunken)] disabled:text-[var(--muted)] disabled:hover:bg-[var(--sunken)]";
+  "inline-flex min-h-11 shrink-0 items-center justify-center rounded-[var(--radius)] bg-[var(--accent)] px-3.5 text-xs font-semibold text-[var(--accent-fg)] outline-none transition-colors hover:bg-[var(--accent-hover)] focus-visible:shadow-[var(--focus-ring)] disabled:cursor-not-allowed disabled:bg-[var(--disabled-bg)] disabled:text-[var(--disabled-fg)] sm:min-h-9";
 
 export function StepsPad({
   active,
@@ -111,7 +111,10 @@ export function StepsPad({
   const hasContent = rows.some((row) => row.text.trim());
 
   return (
-    <div className="os-frame min-w-0 max-w-full space-y-3 p-3">
+    <div className="min-w-0 max-w-full space-y-3 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface-2)]/55 p-3.5">
+      <p className="text-xs leading-relaxed text-[var(--muted)]">
+        Write one algebra line per step — Malex checks whether each line stays equivalent to the line above.
+      </p>
       <ol className="min-w-0 max-w-full space-y-3">
         {rows.map((row, index) => {
           const prior = previousNonEmpty(rows, index);
@@ -123,17 +126,17 @@ export function StepsPad({
               <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
                 <label
                   htmlFor={inputId}
-                  className="tabular font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]"
+                  className="tabular font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--muted)]"
                 >
                   Step {index + 1}
                 </label>
                 {verdict.status === "equivalent" ? (
-                  <span className="font-mono text-[10px] font-medium text-[var(--ok)]">
+                  <span className="rounded-full border border-[color-mix(in_srgb,var(--ok)_35%,var(--hairline))] bg-[color-mix(in_srgb,var(--ok)_8%,var(--surface))] px-2 py-0.5 font-mono text-[10px] font-medium text-[var(--ok)]">
                     Equivalent
                   </span>
                 ) : null}
                 {verdict.status === "mismatch" ? (
-                  <span className="font-mono text-[10px] font-medium text-[var(--warn)]">
+                  <span className="rounded-full border border-[color-mix(in_srgb,var(--ochre)_40%,var(--hairline))] bg-[color-mix(in_srgb,var(--ochre)_10%,var(--surface))] px-2 py-0.5 font-mono text-[10px] font-medium text-[var(--ochre)]">
                     Check this step
                   </span>
                 ) : null}
@@ -141,7 +144,7 @@ export function StepsPad({
                   type="button"
                   aria-label={`Delete step ${index + 1}`}
                   onClick={() => deleteRow(row.id)}
-                  className={`${controlClass} ml-auto`}
+                  className="ml-auto inline-flex min-h-11 shrink-0 items-center rounded-[var(--radius)] px-2 text-xs text-[var(--muted)] outline-none transition-colors hover:bg-[var(--surface)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] sm:min-h-8"
                 >
                   Delete
                 </button>
@@ -154,6 +157,7 @@ export function StepsPad({
                 }}
                 aria-label={`Step ${index + 1}`}
                 value={row.text}
+                placeholder={index === 0 ? "e.g. 2x + 6 = 14" : "Next equivalent step..."}
                 autoComplete="off"
                 autoCapitalize="off"
                 autoCorrect="off"
@@ -166,14 +170,14 @@ export function StepsPad({
                   event.stopPropagation();
                   appendRow();
                 }}
-                className="tabular mt-1 min-h-11 w-full min-w-0 max-w-full border border-[var(--hairline)] bg-[var(--sunken)] px-3 py-2.5 font-mono text-sm text-[var(--ink)] outline-none focus-visible:shadow-[var(--focus-ring)]"
+                className="atelier-field tabular mt-1 min-h-11 w-full min-w-0 max-w-full rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 py-2 font-mono text-sm text-[var(--ink)] outline-none transition-colors placeholder:text-[var(--muted)]/75 focus:border-[var(--accent)]"
               />
               <AnswerPreview value={row.text} />
             </li>
           );
         })}
       </ol>
-      <div className="flex min-w-0 max-w-full flex-wrap gap-1.5">
+      <div className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5 pt-0.5">
         <button type="button" onClick={() => appendRow()} className={controlClass}>
           + Step
         </button>

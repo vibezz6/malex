@@ -12,13 +12,13 @@ import {
 import type { GeneratedProblem } from "./types";
 
 const controlClass =
-  "inline-flex min-h-11 shrink-0 items-center border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] text-[var(--ink)] outline-none hover:border-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] disabled:cursor-not-allowed disabled:border-[var(--hairline)] disabled:bg-[var(--sunken)] disabled:text-[var(--muted)] disabled:hover:border-[var(--hairline)]";
+  "inline-flex min-h-11 shrink-0 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--ink)] outline-none transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] focus-visible:shadow-[var(--focus-ring)] disabled:cursor-not-allowed disabled:bg-[var(--disabled-bg)] disabled:text-[var(--disabled-fg)] sm:min-h-9";
 
 const accentControlClass =
-  "inline-flex min-h-11 shrink-0 items-center border border-[var(--ink)] bg-[var(--surface)] px-3 font-mono text-[11px] text-[var(--ink)] outline-none hover:bg-[var(--sunken)] focus-visible:shadow-[var(--focus-ring)] disabled:cursor-not-allowed disabled:border-[var(--hairline)] disabled:bg-[var(--sunken)] disabled:text-[var(--muted)] disabled:hover:bg-[var(--sunken)]";
+  "inline-flex min-h-11 shrink-0 items-center justify-center rounded-[var(--radius)] bg-[var(--accent)] px-3.5 text-xs font-semibold text-[var(--accent-fg)] outline-none transition-colors hover:bg-[var(--accent-hover)] focus-visible:shadow-[var(--focus-ring)] disabled:cursor-not-allowed disabled:bg-[var(--disabled-bg)] disabled:text-[var(--disabled-fg)] sm:min-h-9";
 
 const fieldClass =
-  "tabular mt-1 min-h-11 w-full min-w-0 max-w-full border border-[var(--hairline)] bg-[var(--sunken)] px-3 py-2.5 font-mono text-sm text-[var(--ink)] outline-none focus-visible:shadow-[var(--focus-ring)]";
+  "atelier-field tabular mt-1 min-h-11 w-full min-w-0 max-w-full rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 py-2 font-mono text-sm text-[var(--ink)] outline-none transition-colors placeholder:text-[var(--muted)]/75 focus:border-[var(--accent)]";
 
 const MAX_TAPE = 12;
 const PLOT_W = 320;
@@ -74,14 +74,14 @@ function formatTick(value: number): string {
 
 function toggleClass(pressed: boolean): string {
   return pressed
-    ? "tabular inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center border border-[var(--ink)] bg-[var(--surface)] px-3 font-mono text-[11px] text-[var(--ink)] outline-none focus-visible:shadow-[var(--focus-ring)]"
-    : "tabular inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] text-[var(--muted)] outline-none hover:border-[var(--ink)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]";
+    ? "tabular inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[calc(var(--radius)-2px)] border border-[color-mix(in_srgb,var(--accent)_35%,var(--hairline))] bg-[var(--accent-soft)] px-2.5 text-xs font-medium text-[var(--accent-text)] outline-none transition-colors focus-visible:shadow-[var(--focus-ring)] sm:min-h-8 sm:min-w-9"
+    : "tabular inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[calc(var(--radius)-2px)] border border-transparent px-2.5 text-xs font-medium text-[var(--muted)] outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] sm:min-h-8 sm:min-w-9";
 }
 
 function tabClass(selected: boolean): string {
   return selected
-    ? "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center border-b-2 border-[var(--cyan)] px-3 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink)] outline-none focus-visible:shadow-[var(--focus-ring)]"
-    : "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center border-b-2 border-transparent px-3 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]";
+    ? "inline-flex min-h-11 flex-1 items-center justify-center rounded-[calc(var(--radius)-2px)] bg-[var(--surface)] px-3 text-xs font-semibold text-[var(--ink)] shadow-2xs outline-none transition-colors focus-visible:shadow-[var(--focus-ring)] sm:min-h-8"
+    : "inline-flex min-h-11 flex-1 items-center justify-center rounded-[calc(var(--radius)-2px)] px-3 text-xs font-medium text-[var(--muted)] outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] sm:min-h-8";
 }
 
 export function ToolsPad({
@@ -94,8 +94,8 @@ export function ToolsPad({
   const [pane, setPane] = useState<"calc" | "graph">("calc");
 
   return (
-    <div className="os-frame min-w-0 max-w-full p-3">
-      <div role="tablist" aria-label="Tool panes" className="flex max-w-full flex-wrap gap-x-3 border-b border-[var(--hairline)]">
+    <div className="min-w-0 max-w-full rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface-2)]/55 p-3.5">
+      <div role="tablist" aria-label="Tool panes" className="flex max-w-full items-center gap-1 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-0.5">
         <button
           type="button"
           role="tab"
@@ -171,6 +171,7 @@ function CalcPane({ onUseAnswer }: { onUseAnswer?: (value: string) => void }) {
           <input
             aria-label="Expression"
             value={expr}
+            placeholder="e.g. (14 - 6) / 2"
             autoComplete="off"
             autoCapitalize="off"
             autoCorrect="off"
@@ -184,42 +185,46 @@ function CalcPane({ onUseAnswer }: { onUseAnswer?: (value: string) => void }) {
           />
         </label>
       </div>
-      <div className="flex min-w-0 max-w-full flex-wrap gap-1.5">
+      <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
         <button type="button" onClick={evaluate} className={accentControlClass}>
           Evaluate
         </button>
-        <button
-          type="button"
-          aria-pressed={frac}
-          onClick={() => setFrac(true)}
-          className={toggleClass(frac)}
-        >
-          Frac
-        </button>
-        <button
-          type="button"
-          aria-pressed={!frac}
-          onClick={() => setFrac(false)}
-          className={toggleClass(!frac)}
-        >
-          Dec
-        </button>
-        <button
-          type="button"
-          aria-pressed={angleUnit === "deg"}
-          onClick={() => setAngleUnit("deg")}
-          className={toggleClass(angleUnit === "deg")}
-        >
-          Deg
-        </button>
-        <button
-          type="button"
-          aria-pressed={angleUnit === "rad"}
-          onClick={() => setAngleUnit("rad")}
-          className={toggleClass(angleUnit === "rad")}
-        >
-          Rad
-        </button>
+        <div className="inline-flex items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] p-0.5">
+          <button
+            type="button"
+            aria-pressed={frac}
+            onClick={() => setFrac(true)}
+            className={toggleClass(frac)}
+          >
+            Frac
+          </button>
+          <button
+            type="button"
+            aria-pressed={!frac}
+            onClick={() => setFrac(false)}
+            className={toggleClass(!frac)}
+          >
+            Dec
+          </button>
+        </div>
+        <div className="inline-flex items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] p-0.5">
+          <button
+            type="button"
+            aria-pressed={angleUnit === "deg"}
+            onClick={() => setAngleUnit("deg")}
+            className={toggleClass(angleUnit === "deg")}
+          >
+            Deg
+          </button>
+          <button
+            type="button"
+            aria-pressed={angleUnit === "rad"}
+            onClick={() => setAngleUnit("rad")}
+            className={toggleClass(angleUnit === "rad")}
+          >
+            Rad
+          </button>
+        </div>
       </div>
       {error ? (
         <p role="alert" className="min-w-0 max-w-full text-xs font-medium text-[var(--warn)]">
@@ -298,7 +303,7 @@ function GraphPane({ graphPreset }: { graphPreset?: GeneratedProblem["graphPrese
           Reset
         </button>
       </div>
-      <div className="min-w-0 max-w-full overflow-hidden border border-[var(--hairline)] bg-[var(--sunken)]">
+      <div className="min-w-0 max-w-full overflow-hidden rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)]">
         <svg
           role="img"
           aria-label="Function graph"
@@ -374,6 +379,7 @@ function FunctionField({
         <input
           aria-label={label}
           value={value}
+          placeholder={label === "f(x)" ? "e.g. 2x + 1" : "e.g. -x + 4"}
           autoComplete="off"
           autoCapitalize="off"
           autoCorrect="off"

@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowRight, CheckCircle2, Lightbulb, RotateCcw } from "lucide-react";
+import { ArrowRight, CheckCircle2, ChevronDown, Lightbulb, RotateCcw } from "lucide-react";
 import { MathText } from "@/features/stem/desk/StemMath";
 import { useOptionalDeltaMuContext } from "./DeltaMuContext";
 import {
@@ -19,6 +19,7 @@ import { readLocalDeltaMuState, writeLocalDeltaMuState } from "./storage";
 export type { LabMission };
 
 const ConceptLabCompactContext = createContext(false);
+const ConceptLabSidePanelContext = createContext(false);
 
 export function ConceptLabCompactProvider({
   value = true,
@@ -31,6 +32,21 @@ export function ConceptLabCompactProvider({
     <ConceptLabCompactContext.Provider value={value}>
       {children}
     </ConceptLabCompactContext.Provider>
+  );
+}
+
+/** Side-panel workbench context: stacks visual & controls cleanly and collapses Guided Checks by default. */
+export function ConceptLabSidePanelProvider({
+  value = true,
+  children,
+}: {
+  value?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <ConceptLabSidePanelContext.Provider value={value}>
+      {children}
+    </ConceptLabSidePanelContext.Provider>
   );
 }
 
@@ -86,10 +102,12 @@ export function ConceptLabShell<P = unknown>({
   onMissionComplete,
 }: ConceptLabShellProps<P>) {
   const compact = useContext(ConceptLabCompactContext);
+  const sidePanel = useContext(ConceptLabSidePanelContext);
   const deltaMuCtx = useOptionalDeltaMuContext();
   const hasMissions = Boolean(!compact && missions && missions.length > 0 && params !== undefined);
   const [activeMissionIdx, setActiveMissionIdx] = useState(0);
   const [showMissionHint, setShowMissionHint] = useState(false);
+  const [checksOpen, setChecksOpen] = useState(!sidePanel);
   const [completedIds, setCompletedIds] = useState<string[]>([]);
   const lastWinKeyRef = useRef<string | null>(null);
 
@@ -179,18 +197,24 @@ export function ConceptLabShell<P = unknown>({
   const nextMissionIdx =
     missions && activeMissionIdx + 1 < missions.length ? activeMissionIdx + 1 : null;
 
+  const completedCount = missions ? missions.filter((m) => completedIds.includes(m.id)).length : 0;
+
   return (
     <div
       role="region"
       aria-label={`Interactive lab: ${title}`}
-      className="mt-4 min-w-0 max-w-full rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-4 shadow-[var(--sheet-shadow)] sm:p-5"
+      className={
+        sidePanel
+          ? "@container min-w-0 max-w-full rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-3.5 sm:p-4"
+          : "@container mt-4 min-w-0 max-w-full rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-4 shadow-[var(--sheet-shadow)] sm:p-5"
+      }
     >
       <div className="min-w-0 space-y-1">
         <div className="flex min-w-0 items-center justify-between gap-2">
           <div className="min-w-0">
-            <p className="min-w-0 font-mono text-[10px] uppercase leading-snug tracking-[0.14em] text-[var(--muted)]">
-              <span>{compact ? "Visual Explorer · " : "Interactive Visual · "}</span>
-              <span className="atelier-serif text-sm font-normal normal-case tracking-tight text-[var(--ink)]">
+            <p className="flex min-w-0 flex-wrap items-baseline gap-x-1 font-mono text-[10px] uppercase leading-snug tracking-[0.14em] text-[var(--muted)]">
+              <span className="shrink-0">{compact ? "Visual Explorer · " : "Interactive Visual · "}</span>
+              <span className="atelier-serif text-sm font-normal normal-case tracking-tight text-[var(--ink)] sm:whitespace-nowrap">
                 {title}
               </span>
             </p>
@@ -210,7 +234,25 @@ export function ConceptLabShell<P = unknown>({
         </div>
       </div>
 
-      {activeMission && missions ? (
+      {activeMission && missions && sidePanel && !checksOpen ? (
+        <button
+          type="button"
+          aria-expanded={false}
+          data-testid="lab-guided-checks-toggle"
+          onClick={() => setChecksOpen(true)}
+          className="mt-3 flex min-h-11 w-full items-center justify-between gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 py-2 text-left text-xs transition-colors hover:border-[var(--accent)] sm:min-h-9"
+        >
+          <span className="font-medium text-[var(--ink)]">
+            Guided checks
+            <span className="ml-2 font-mono text-[11px] font-normal text-[var(--muted)]">
+              {completedCount}/{missions.length} done
+            </span>
+          </span>
+          <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[var(--muted)]" aria-hidden />
+        </button>
+      ) : null}
+
+      {activeMission && missions && (!sidePanel || checksOpen) ? (
         <div
           role="region"
           aria-label="Guided visual checks"
@@ -221,6 +263,20 @@ export function ConceptLabShell<P = unknown>({
               : "border-[var(--hairline)] bg-[var(--surface-2)]",
           ].join(" ")}
         >
+          {sidePanel ? (
+            <div className="mb-2 flex items-center justify-end">
+              <button
+                type="button"
+                aria-expanded={true}
+                data-testid="lab-guided-checks-toggle"
+                onClick={() => setChecksOpen(false)}
+                className="inline-flex min-h-8 items-center gap-1 rounded-[var(--radius)] px-2 text-[11px] font-medium text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
+              >
+                <span>Hide checks</span>
+                <ChevronDown className="h-3.5 w-3.5 rotate-180" aria-hidden />
+              </button>
+            </div>
+          ) : null}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
@@ -330,7 +386,7 @@ export function ConceptLabShell<P = unknown>({
         </div>
       ) : null}
 
-      <div className="mt-4 grid min-w-0 gap-4 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] md:items-start">
+      <div className="mt-3.5 grid min-w-0 gap-3.5 @[580px]:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] @[580px]:items-start">
         <div className="min-w-0 max-w-full overflow-hidden rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-3">
           {visual}
         </div>
