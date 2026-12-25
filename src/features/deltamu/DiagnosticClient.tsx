@@ -23,10 +23,18 @@ import {
 } from "./diagnostic";
 import { generateProblem } from "./generators";
 import { DOMAIN_LABELS, getNode } from "./graph";
-import { AnswerPreview } from "./AnswerPreview";
 import { formatAnswerGuidance } from "./answerFormat";
-import { applyInputFieldEdit, deleteBeforeCursor, insertIntoField } from "./fieldEdit";
+import { LessonDiagram } from "./LessonDiagram";
 import { formatChoiceToMath } from "./MathFormat";
+import { MathInputBox } from "./MathInputBox";
+import {
+  createEmptyMathDoc,
+  deleteBackward,
+  insertKeypadToken,
+  parseExpressionToMathDoc,
+  serializeMathDoc,
+  type MathDoc,
+} from "./mathInputModel";
 import { MathKeypad } from "./MathKeypad";
 import { keypadModeForProblem } from "./session/SessionChrome";
 import { MathWorkbench, ScratchpadToggle, WorkbenchLayout } from "./MathWorkbench";
@@ -43,10 +51,6 @@ import {
 import { playCorrectChime, playMasteryArpeggio, playMissSoft } from "./soundEngine";
 import { useDeltaMuState } from "./useDeltaMuState";
 import { useWorkbenchPrefs } from "./workbenchPrefs";
-
-function hasMathSyntax(input: string): boolean {
-  return /[\\^/_*+()=<>√π]|sqrt|pi/i.test(input);
-}
 
 function diagnosticKeyTarget(target: EventTarget | null): SessionKeyTarget | null {
   if (!(target instanceof HTMLElement)) return null;
@@ -69,6 +73,7 @@ export function DiagnosticClient() {
     open: scratchpadOpen,
     paper: scratchpadPaper,
     tab: workbenchTab,
+    setOpen: setScratchpadOpen,
     setPaper: setScratchpadPaper,
     setTab: setWorkbenchTab,
     toggleOpen: toggleScratchpad,
@@ -79,7 +84,19 @@ export function DiagnosticClient() {
   const [seedNonce, setSeedNonce] = useState(1);
   const [answerMode, setAnswerMode] = useState<"type" | "choice">("type");
   const [functionsPinned, setFunctionsPinned] = useState<boolean | null>(null);
-  const [typed, setTyped] = useState("");
+  const [mathDoc, setMathDoc] = useState<MathDoc>(() => createEmptyMathDoc());
+  const typed = useMemo(() => serializeMathDoc(mathDoc), [mathDoc]);
+  const setTyped = useCallback((next: string) => {
+    setMathDoc(next ? parseExpressionToMathDoc(next) : createEmptyMathDoc());
+  }, []);
+  const [useThumbPad, setUseThumbPad] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    if (window.matchMedia("(pointer: coarse)").matches) {
+      setUseThumbPad(true);
+    }
+  }, []);
   const [result, setResult] = useState<DiagnosticResult | null>(null);
   const [warmupBanked, setWarmupBanked] = useState(false);
   const [calibrationPulse, setCalibrationPulse] = useState<CalibrationPulse | null>(null);
@@ -117,7 +134,7 @@ export function DiagnosticClient() {
       }
       stepAnswerRef.current = value;
     },
-    [answerMode],
+    [answerMode, setTyped],
   );
 
   // Carry Move 01 (+5 XP) from the landing warm-up hook idempotently on entry
@@ -164,7 +181,7 @@ export function DiagnosticClient() {
     if (answerMode === "type") {
       requestAnimationFrame(() => inputRef.current?.focus());
     }
-  }, [answerMode, currentNodeId, engine.records.length]);
+  }, [answerMode, currentNodeId, engine.records.length, setTyped]);
 
   const handleStep = useCallback(
     (opts: { skipped?: boolean; overrideValue?: string }) => {
@@ -243,13 +260,13 @@ export function DiagnosticClient() {
   }, [answerMode, handleStep, problem, result]);
 
   const insertToken = (token: string, cursorOffset?: number) => {
-    applyInputFieldEdit(inputRef.current, typed, setTyped, (value, start, end) =>
-      insertIntoField(value, start, end, token, cursorOffset),
-    );
+    setMathDoc((prev) => insertKeypadToken(prev, token, cursorOffset));
+    requestAnimationFrame(() => inputRef.current?.focus());
   };
 
   const backspaceToken = () => {
-    applyInputFieldEdit(inputRef.current, typed, setTyped, deleteBeforeCursor);
+    setMathDoc((prev) => deleteBackward(prev));
+    requestAnimationFrame(() => inputRef.current?.focus());
   };
 
   const restartDiagnostic = () => {
@@ -473,12 +490,13 @@ export function DiagnosticClient() {
   const stepNum = engine.records.length + 1;
   const pct = Math.round(((stepNum - 1) / DIAGNOSTIC_MAX_QUESTIONS) * 100);
   const canSubmit = typed.trim().length > 0;
-  const showPreview = hasMathSyntax(typed);
 
   return (
     <WorkbenchLayout
       open={scratchpadOpen}
       spacing="space-y-6"
+      onClose={() => setScratchpadOpen(false)}
+      promptRecap={problem ? <MathText text={problem.prompt} /> : undefined}
       workbench={
         <MathWorkbench
           paper={scratchpadPaper}
@@ -590,9 +608,15 @@ export function DiagnosticClient() {
               </div>
             </div>
 
-            <div className="mt-7 text-xl font-normal leading-relaxed text-[var(--ink)] sm:text-2xl">
+            <div className="mt-6 text-center text-xl font-medium leading-snug tracking-tight text-[var(--ink)] sm:mt-7 sm:text-2xl">
               <MathText text={problem.prompt} />
             </div>
+
+            {problem.diagram ? (
+              <div className="mt-5" data-testid="diagnostic-problem-diagram">
+                <LessonDiagram diagram={problem.diagram} />
+              </div>
+            ) : null}
 
             {answerMode === "type" ? (
               <form
@@ -600,28 +624,25 @@ export function DiagnosticClient() {
                   e.preventDefault();
                   if (typed.trim()) handleStep({});
                 }}
-                className="mt-7 min-w-0 space-y-3.5"
+                className="mx-auto mt-6 w-full min-w-0 max-w-md space-y-3.5"
               >
-                <div className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] transition-colors focus-within:border-[var(--accent)] focus-within:bg-[var(--surface)]">
-                  <input
-                    ref={inputRef}
-                    type="text"
+                <div className="space-y-2">
+                  <MathInputBox
+                    doc={mathDoc}
+                    onDocChange={setMathDoc}
+                    inputRef={inputRef}
+                    inputMode={useThumbPad ? "none" : "text"}
                     autoFocus
-                    value={typed}
-                    onChange={(e) => setTyped(e.target.value)}
                     placeholder="Type your answer"
-                    aria-label="Your answer"
-                    aria-describedby={formatCue ? "answer-format-cue" : undefined}
-                    className="atelier-field min-h-12 w-full border-0 bg-transparent px-4 py-3 font-mono text-base text-[var(--ink)] outline-none placeholder:text-[var(--muted)]"
+                    ariaLabel="Your answer"
+                    ariaDescribedBy={formatCue ? "answer-format-cue" : undefined}
                   />
+                  {formatCue ? (
+                    <p id="answer-format-cue" className="text-center text-xs text-[var(--muted)]">
+                      {formatCue}
+                    </p>
+                  ) : null}
                 </div>
-                {formatCue ? (
-                  <p id="answer-format-cue" className="font-mono text-[11px] text-[var(--muted)]">
-                    {formatCue}
-                  </p>
-                ) : null}
-
-                {showPreview ? <AnswerPreview value={typed} /> : null}
 
                 <MathKeypad
                   onInsert={insertToken}
@@ -630,17 +651,29 @@ export function DiagnosticClient() {
                   mode={keypadModeForProblem(currentNode?.tier, problem)}
                   pinned={functionsPinned}
                   onPinnedChange={setFunctionsPinned}
+                  showDigits={useThumbPad}
                 />
 
-                <div className="flex flex-col gap-2.5 border-t border-[var(--hairline)] pt-5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
-                  <button
-                    type="button"
-                    onClick={() => handleStep({ skipped: true })}
-                    className="order-2 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)]/50 hover:text-[var(--ink)] sm:order-1 sm:w-auto sm:justify-start"
-                  >
-                    <HelpCircle className="h-3.5 w-3.5" aria-hidden />
-                    <span>I haven&rsquo;t learned this yet</span>
-                  </button>
+                <div className="flex flex-col gap-2.5 border-t border-[var(--hairline)] pt-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
+                  <div className="order-2 flex flex-wrap items-center justify-center gap-2 sm:order-1 sm:justify-start">
+                    <button
+                      type="button"
+                      onClick={() => handleStep({ skipped: true })}
+                      className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)]/50 hover:text-[var(--ink)] sm:w-auto sm:justify-start"
+                    >
+                      <HelpCircle className="h-3.5 w-3.5" aria-hidden />
+                      <span>I haven&rsquo;t learned this yet</span>
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="diagnostic-inputmode-toggle"
+                      aria-pressed={useThumbPad}
+                      onClick={() => setUseThumbPad((prev) => !prev)}
+                      className={`inline-flex min-h-11 items-center gap-1 px-2 font-mono text-[11px] text-[var(--muted)] transition-colors hover:text-[var(--ink)] sm:min-h-10 ${useThumbPad ? "" : "sm:hidden"}`}
+                    >
+                      <span>{useThumbPad ? "Thumb Pad" : "OS Keys"}</span>
+                    </button>
+                  </div>
                   <button
                     type="submit"
                     disabled={!canSubmit}
