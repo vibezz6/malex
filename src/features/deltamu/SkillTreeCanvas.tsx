@@ -515,7 +515,7 @@ export function SkillTreeCanvas({
           <svg
             viewBox={`0 0 ${W} ${chartH}`}
             preserveAspectRatio="none"
-            className="pointer-events-none absolute inset-0 z-10 h-full w-full"
+            className="pointer-events-none absolute inset-0 z-[var(--z-canvas-edges)] h-full w-full"
             aria-hidden
           >
             <defs>
@@ -636,7 +636,7 @@ export function SkillTreeCanvas({
               <div
                 key={tier}
                 id={`skill-tier-${tier}`}
-                className="pointer-events-none absolute right-4 left-4 z-30 flex min-h-8 min-w-0 items-center justify-between gap-2 pt-1"
+                className="pointer-events-none absolute right-4 left-4 z-[var(--z-canvas-hud)] flex min-h-8 min-w-0 items-center justify-between gap-2 pt-1"
                 style={{ top: `${(nodeY / chartH) * 100}%` }}
               >
                 <div className="flex min-w-0 items-center gap-2">
@@ -816,7 +816,7 @@ export function SkillTreeCanvas({
                 onFocus={() => setFocusId(node.id)}
                 onBlur={() => setFocusId((current) => (current === node.id ? null : current))}
                 className={[
-                  "absolute z-20 flex -translate-x-1/2 -translate-y-1/2 cursor-pointer flex-col justify-center gap-0.5 overflow-hidden rounded-[var(--radius)] border px-3 py-2 text-left outline-none transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]",
+                  "absolute z-[var(--z-canvas-nodes)] flex -translate-x-1/2 -translate-y-1/2 cursor-pointer flex-col justify-center gap-0.5 overflow-hidden rounded-[var(--radius)] border px-3 py-2 text-left outline-none transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]",
                   cardTone,
                 ].join(" ")}
                 style={{

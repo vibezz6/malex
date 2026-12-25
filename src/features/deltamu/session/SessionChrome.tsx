@@ -259,7 +259,7 @@ export function StudioHud({
             {menuOpen ? (
               <div
                 role="menu"
-                className="malex-dialog-enter absolute right-0 top-full z-40 mt-1.5 w-44 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-1.5 shadow-[var(--sheet-hero-shadow)]"
+                className="malex-menu-enter absolute right-0 top-full z-[var(--z-popover)] mt-1.5 w-44 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-1.5 shadow-[var(--sheet-hero-shadow)]"
               >
                 {mobileActions.map((action) => (
                   <button

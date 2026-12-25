@@ -1111,7 +1111,7 @@ export function KnowledgeMapClient() {
                   role="dialog"
                   aria-label="Map view options"
                   data-testid="map-view-options-panel"
-                  className="absolute left-0 top-full z-50 mt-2 w-72 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-4 shadow-[var(--sheet-shadow-lg)]"
+                  className="malex-menu-enter absolute left-0 top-full z-[var(--z-sticky)] mt-2 w-72 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-4 shadow-[var(--sheet-hero-shadow)]"
                 >
                   {renderViewOptionsContent()}
                 </div>
@@ -1240,7 +1240,7 @@ export function KnowledgeMapClient() {
       ) : null}
 
       {view === "universe" ? (
-        <div className="relative flex min-h-0 w-full min-w-0 flex-1 flex-col">
+        <div className="relative isolate flex min-h-0 w-full min-w-0 flex-1 flex-col">
           <UniverseAtlas
             nodes={atlasNodes}
             statusMap={statusMap}
@@ -1287,7 +1287,7 @@ export function KnowledgeMapClient() {
                 type="button"
                 aria-label="Show course summary"
                 onClick={() => setHudHidden(false)}
-                className="tabular relative z-40 mx-3 mt-3 inline-flex min-h-11 items-center self-start rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] uppercase tracking-[0.1em] text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:absolute lg:left-4 lg:top-4 lg:mx-0 lg:mt-0 lg:min-h-10"
+                className="tabular relative z-[var(--z-canvas-hud)] mx-3 mt-3 inline-flex min-h-11 items-center self-start rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] uppercase tracking-[0.1em] text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:absolute lg:left-4 lg:top-4 lg:mx-0 lg:mt-0 lg:min-h-10"
               >
                 <span className="lg:hidden">Course Overview</span>
                 <span className="hidden lg:inline">
@@ -1295,7 +1295,7 @@ export function KnowledgeMapClient() {
                 </span>
               </button>
             ) : (
-              <aside className="atlas-hud relative z-40 mx-3 mt-3 max-w-full rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[color-mix(in_srgb,var(--surface)_94%,transparent)] p-3.5 lg:absolute lg:left-4 lg:top-4 lg:mx-0 lg:mt-0 lg:max-h-[calc(100%-7.5rem)] lg:w-[260px] lg:overflow-y-auto">
+              <aside className="atlas-hud relative z-[var(--z-canvas-hud)] mx-3 mt-3 max-w-full rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[color-mix(in_srgb,var(--surface)_94%,transparent)] p-3.5 lg:absolute lg:left-4 lg:top-4 lg:mx-0 lg:mt-0 lg:max-h-[calc(100%-7.5rem)] lg:w-[260px] lg:overflow-y-auto">
                 <p className="flex items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--accent)]">
                   <span>Course Overview</span>
                   <button
@@ -1348,7 +1348,7 @@ export function KnowledgeMapClient() {
                 </div>
               </aside>
             )}
-            <div className="relative z-40 mx-3 mb-2 mt-2 flex items-center gap-1.5 self-start rounded-[var(--radius)] border border-[var(--hairline)] bg-[color-mix(in_srgb,var(--surface)_94%,transparent)] px-2 py-1 lg:absolute lg:bottom-4 lg:left-4 lg:mx-0 lg:mb-0 lg:mt-0">
+            <div className="relative z-[var(--z-canvas-hud)] mx-3 mb-2 mt-2 flex items-center gap-1.5 self-start rounded-[var(--radius)] border border-[var(--hairline)] bg-[color-mix(in_srgb,var(--surface)_94%,transparent)] px-2 py-1 lg:absolute lg:bottom-4 lg:left-4 lg:mx-0 lg:mb-0 lg:mt-0">
               <button
                 type="button"
                 aria-label="Zoom out"
@@ -1384,7 +1384,7 @@ export function KnowledgeMapClient() {
             </div>
             <div
               className={[
-                "relative z-40 mx-3 mb-3 mt-1 flex max-w-full flex-wrap gap-1.5 lg:absolute lg:bottom-4 lg:mx-0 lg:mb-0 lg:mt-0 lg:w-max lg:max-w-[calc(100%-2rem)]",
+                "relative z-[var(--z-canvas-hud)] mx-3 mb-3 mt-1 flex max-w-full flex-wrap gap-1.5 lg:absolute lg:bottom-4 lg:mx-0 lg:mb-0 lg:mt-0 lg:w-max lg:max-w-[calc(100%-2rem)]",
                 inspectorOpen
                   ? "lg:right-[376px] lg:left-auto lg:translate-x-0"
                   : "lg:left-1/2 lg:-translate-x-1/2",
@@ -1417,7 +1417,7 @@ export function KnowledgeMapClient() {
             {inspectorOpen ? (
               <aside
                 aria-label="Selected topic details"
-                className="z-40 hidden min-h-0 w-[360px] max-w-[calc(100%-2rem)] flex-col overflow-y-auto border-l border-[var(--hairline)] bg-[var(--surface)] p-5 lg:absolute lg:inset-y-0 lg:right-0 lg:flex"
+                className="z-[var(--z-canvas-hud)] hidden min-h-0 w-[360px] max-w-[calc(100%-2rem)] flex-col overflow-y-auto border-l border-[var(--hairline)] bg-[var(--surface)] p-5 lg:absolute lg:inset-y-0 lg:right-0 lg:flex"
               >
                 {renderTopicDrawer()}
               </aside>
@@ -1425,7 +1425,7 @@ export function KnowledgeMapClient() {
           </UniverseAtlas>
         </div>
       ) : (
-        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col lg:min-h-0 lg:flex-row lg:overflow-hidden">
+        <div className="relative isolate flex min-h-0 min-w-0 flex-1 flex-col lg:min-h-0 lg:flex-row lg:overflow-hidden">
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             <SkillTreeCanvas
               nodes={activeGraphNodes}
@@ -1461,7 +1461,7 @@ export function KnowledgeMapClient() {
           {inspectorOpen ? (
             <aside
               aria-label="Selected topic details"
-              className="z-30 hidden min-h-0 w-[360px] shrink-0 flex-col overflow-y-auto border-l border-[var(--hairline)] bg-[var(--surface)] p-5 sm:p-6 lg:flex"
+              className="z-[var(--z-canvas-hud)] hidden min-h-0 w-[360px] shrink-0 flex-col overflow-y-auto border-l border-[var(--hairline)] bg-[var(--surface)] p-5 sm:p-6 lg:flex"
             >
               {renderTopicDrawer()}
             </aside>
@@ -1475,13 +1475,13 @@ export function KnowledgeMapClient() {
           <div
             aria-hidden
             onClick={() => setInspectorOpen(false)}
-            className="fixed inset-0 z-40 bg-[color-mix(in_srgb,var(--bg)_72%,transparent)]"
+            className="fixed inset-0 z-[var(--z-backdrop)] bg-[color-mix(in_srgb,var(--bg)_72%,transparent)]"
           />
           <aside
             role="dialog"
             aria-modal="true"
             aria-label={`Details for ${selected.title}`}
-            className="fixed inset-x-0 bottom-0 z-50 max-h-[84vh] overflow-x-hidden overflow-y-auto rounded-t-2xl border-x border-t-2 border-x-[var(--hairline)] border-t-[var(--accent)] bg-[var(--surface)] px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3 shadow-[var(--sheet-shadow-lg)]"
+            className="overscroll-contain fixed inset-x-0 bottom-0 z-[var(--z-sheet)] max-h-[84vh] overflow-x-hidden overflow-y-auto rounded-t-2xl border-x border-t-2 border-x-[var(--hairline)] border-t-[var(--accent)] bg-[var(--surface)] px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3 shadow-[var(--sheet-hero-shadow)]"
           >
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[var(--hairline)]" aria-hidden />
             {renderTopicDrawer()}

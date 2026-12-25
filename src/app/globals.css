@@ -39,6 +39,7 @@ html[data-theme="light"],
   --paper-dot: rgba(190, 96, 128, 0.065);
   --sheet-shadow: 0 1px 2px rgba(60, 20, 36, 0.035), 0 8px 22px -14px rgba(60, 20, 36, 0.075);
   --sheet-hero-shadow: 0 1px 2px rgba(60, 20, 36, 0.04), 0 14px 34px -18px rgba(60, 20, 36, 0.13);
+  --sheet-shadow-lg: var(--sheet-hero-shadow);
   --disabled-bg: #f5e9ed;
   --disabled-fg: #8c7881;
   --frame-tick: color-mix(in srgb, var(--accent) 32%, transparent);
@@ -61,6 +62,20 @@ html[data-theme="light"],
 
   /* Desktop sticky header height — /map fills exactly the remaining viewport. */
   --nav-h: 54px;
+
+  /* Documented Z-Index Stacking Contract (single source of truth across routes) */
+  --z-base: 0;
+  --z-canvas-edges: 5;
+  --z-canvas-nodes: 10;
+  --z-canvas-hud: 15;
+  --z-sticky: 20;
+  --z-bottom-nav: 25;
+  --z-header: 35;
+  --z-popover: 40;
+  --z-backdrop: 45;
+  --z-sheet: 50;
+  --z-modal: 60;
+  --z-skip: 70;
 
   /* spacing rhythm mirror: 8 / 12 / 16 / 24 / 40 */
   --space-2: 0.5rem;
@@ -524,24 +539,58 @@ html[data-palette="minimal"][data-theme="dark"] {
 @keyframes malex-dialog-enter {
   0% {
     opacity: 0;
-    transform: translateY(-4px) scale(0.985);
+    transform: translateY(-4px) scale(0.988);
   }
   100% {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: none;
+  }
+}
+
+@keyframes malex-menu-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes malex-route-shimmer {
+  0% {
+    transform: translateX(-65%) scaleX(0.32);
+    opacity: 0.85;
+  }
+  50% {
+    transform: translateX(18%) scaleX(0.72);
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(108%) scaleX(0.38);
+    opacity: 0.85;
   }
 }
 
 .malex-sheet-swap {
-  animation: malex-sheet-swap 210ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: malex-sheet-swap 210ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .malex-step-spotlight {
-  animation: malex-step-spotlight 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: malex-step-spotlight 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .malex-dialog-enter {
-  animation: malex-dialog-enter 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: malex-dialog-enter 150ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.malex-menu-enter {
+  animation: malex-menu-enter 130ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.malex-route-bar {
+  animation: malex-route-shimmer 1.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
 .malex-progress-glide {
@@ -622,5 +671,11 @@ html[data-palette="minimal"][data-theme="dark"] {
 @media (prefers-reduced-motion: reduce) {
   .malex-math-caret {
     animation: none;
+  }
+  .malex-route-bar {
+    animation: none;
+    transform: none;
+    width: 100%;
+    opacity: 0.7;
   }
 }
