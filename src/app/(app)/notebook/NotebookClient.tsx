@@ -271,7 +271,7 @@ export function NotebookClient() {
 
       <div className="grid min-h-0 items-start gap-5 lg:grid-cols-[minmax(250px,0.32fr)_minmax(0,0.68fr)]">
         {/* Left Topic Index */}
-        <aside className="flex min-h-0 min-w-0 flex-col rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-4 shadow-[var(--sheet-shadow)] lg:sticky lg:top-20 lg:max-h-[calc(100dvh-7rem)]">
+        <aside className="atelier-shelf flex min-h-0 min-w-0 flex-col p-4 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-7rem)]">
           <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--hairline)] pb-3">
             <button
               type="button"
@@ -367,7 +367,7 @@ export function NotebookClient() {
 
         {/* Right Concept Guide & My Notes Card (flows naturally without bottom clipping) */}
         <section
-          className="flex min-h-0 min-w-0 flex-col rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-5 shadow-[var(--sheet-shadow)] sm:p-6"
+          className="atelier-hero-sheet flex min-h-0 min-w-0 flex-col p-5 sm:p-7"
           aria-label="Concept guide and notes"
         >
           <div
@@ -515,7 +515,7 @@ function ConceptGuideCard({
       </div>
 
       {/* Formula Well */}
-      <div className="overflow-x-auto rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface-2)] px-5 py-5 text-center">
+      <div className="overflow-x-auto rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--shelf)] px-5 py-5 text-center">
         {node.formula ? (
           <FormulaClauses
             formula={node.formula}

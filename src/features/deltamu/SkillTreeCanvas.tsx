@@ -645,7 +645,7 @@ export function SkillTreeCanvas({
                     aria-expanded={!isCollapsed}
                     aria-label={`${isCollapsed ? "Expand" : "Collapse"} ${label}`}
                     onClick={() => toggleTier(tier)}
-                    className="pointer-events-auto inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-[var(--radius)] px-1.5 outline-none hover:bg-[var(--surface-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                    className="atelier-press pointer-events-auto inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-[var(--radius)] px-2 outline-none transition-colors hover:bg-[var(--surface-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                   >
                     {allMastered && isCollapsed ? (
                       <CheckCircle2 className="h-3.5 w-3.5 text-[var(--ok)]" aria-hidden />
@@ -890,8 +890,9 @@ export function SkillTreeCanvas({
               Upcoming units
             </p>
             <div
+              data-testid="map-upcoming-grid"
               className={
-                drawerOpen
+                drawerOpen || sealedGates.length === 2 || sealedGates.length === 4
                   ? "grid grid-cols-1 gap-2 sm:grid-cols-2"
                   : "grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3"
               }
@@ -900,7 +901,7 @@ export function SkillTreeCanvas({
                 <div
                   key={gate.tier}
                   aria-label={gate.label}
-                  className="flex min-h-11 min-w-0 items-center justify-between gap-2.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3.5 py-2"
+                  className="flex min-h-11 min-w-0 items-center justify-between gap-2.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--shelf)] px-3.5 py-2.5"
                 >
                   <p className="hidden min-w-0 truncate font-mono text-[10px] uppercase tracking-[0.06em] text-[var(--muted)] sm:block">
                     {gate.label}
@@ -932,7 +933,7 @@ export function SkillTreeCanvas({
           <span>Mastered</span>
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden />
+          <Sparkles className="h-3.5 w-3.5 text-[var(--accent-text)]" aria-hidden />
           <span>Ready</span>
         </span>
         <span className="inline-flex items-center gap-1.5">
