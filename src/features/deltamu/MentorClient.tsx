@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useDialogFocus } from "@/lib/a11y/useDialogFocus";
 import { MathText } from "@/features/stem/desk/StemMath";
 import { saveNote } from "@/features/prep/study";
 import {
@@ -242,6 +243,16 @@ export function MentorClient() {
   const threadRef = useRef<HTMLDivElement | null>(null);
   const latestTurnRef = useRef<HTMLElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const railRef = useRef<HTMLElement | null>(null);
+
+  useDialogFocus({
+    open: railOpen,
+    containerRef: railRef,
+    onClose: () => setRailOpen(false),
+    lockScroll: false,
+    trapFocus: true,
+    restoreFocus: true,
+  });
 
   useEffect(() => {
     setMessages(readThread());
@@ -564,8 +575,12 @@ export function MentorClient() {
         {/* Collapsible Reference & Topic Picker Drawer */}
         {railOpen ? (
           <aside
+            ref={railRef}
             id="mentor-formula-drawer"
-            className="max-h-[48vh] space-y-5 overflow-y-auto rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-4 shadow-[var(--sheet-shadow)] sm:p-5"
+            role="dialog"
+            aria-modal="false"
+            tabIndex={-1}
+            className="overscroll-contain max-h-[48vh] space-y-5 overflow-y-auto rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-4 shadow-[var(--sheet-shadow)] outline-none sm:p-5"
             aria-label="Formulas and topic picker"
           >
             <div className="flex items-center justify-between gap-3 border-b border-[var(--hairline)] pb-2.5">
@@ -676,7 +691,7 @@ export function MentorClient() {
                 onChange={(event) => setTopicQueryText(event.target.value)}
                 placeholder="Search topics…"
                 aria-label="Search topics"
-                className="min-h-11 w-full min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 text-sm text-[var(--ink)] outline-none placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:bg-[var(--surface)] sm:min-h-10"
+                className="atelier-field min-h-11 w-full min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 text-sm text-[var(--ink)] outline-none placeholder:text-[var(--muted)] focus:border-[var(--focus-color)] focus:bg-[var(--surface)] sm:min-h-10"
               />
               {topicGroups.unlocked.length + topicGroups.locked.length === 0 ? (
                 <p className="px-2 py-2 text-sm text-[var(--muted)]">No matching topics.</p>
@@ -994,7 +1009,7 @@ export function MentorClient() {
 
           <form
             aria-label="Ask Math Tutor"
-            className="atelier-hero-sheet flex min-w-0 items-end gap-2 p-2 transition-colors focus-within:border-[var(--accent)]"
+            className="atelier-hero-sheet atelier-focus-host flex min-w-0 items-end gap-2 p-2 transition-colors"
             onSubmit={(event) => {
               event.preventDefault();
               void transmit(question);
@@ -1017,6 +1032,7 @@ export function MentorClient() {
                 }
               }}
               placeholder="Ask or paste a problem…"
+              data-focus-host="true"
               className="atelier-field max-h-[120px] min-h-11 w-full min-w-0 flex-1 resize-none overflow-y-auto bg-transparent px-2.5 py-2.5 text-sm leading-6 text-[var(--ink)] outline-none placeholder:text-[var(--muted)] sm:min-h-10 sm:py-2"
             />
             <button

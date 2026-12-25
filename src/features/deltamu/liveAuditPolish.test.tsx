@@ -112,7 +112,8 @@ describe("Sprint 9D — Live Production Audit & Polish", () => {
 
     const pageSrc = fs.readFileSync(path.join(process.cwd(), "src/app/page.tsx"), "utf8");
     expect(pageSrc).toContain("Skip to content");
-    expect(pageSrc.indexOf("</header>")).toBeLessThan(pageSrc.indexOf('<main id="main">'));
+    expect(pageSrc.indexOf("</header>")).toBeLessThan(pageSrc.indexOf('<main id="main"'));
+    expect(pageSrc).toContain('tabIndex={-1}');
   });
 
   it("renders serious Progress page at /character without RPG radar or locked Tier IV recommendations", async () => {

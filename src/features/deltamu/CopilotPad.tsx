@@ -467,7 +467,7 @@ export function CopilotPad({
           disabled={streaming}
           placeholder="Ask why a step works..."
           aria-label="Ask Tutor a question"
-          className="min-h-11 min-w-0 flex-1 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 text-xs text-[var(--ink)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:bg-[var(--surface)] focus:outline-none sm:min-h-10"
+          className="atelier-field min-h-11 min-w-0 flex-1 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 text-xs text-[var(--ink)] placeholder:text-[var(--muted)] focus:border-[var(--focus-color)] focus:bg-[var(--surface)] focus:outline-none sm:min-h-10"
         />
         <button
           type="submit"

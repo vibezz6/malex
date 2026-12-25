@@ -455,7 +455,7 @@ export function FireHorizon({
               onMouseLeave={() => setHovered(null)}
               onFocus={() => setHovered(point.id)}
               onBlur={() => setHovered(null)}
-              className="absolute h-6 w-6 -translate-x-1/2 -translate-y-1/2 rounded-full outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+              className="absolute h-6 w-6 -translate-x-1/2 -translate-y-1/2 rounded-full outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus-color)]"
               style={{ left: x, top: y }}
             />
           );

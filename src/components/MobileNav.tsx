@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useDialogFocus } from "@/lib/a11y/useDialogFocus";
 import type { OsNavLink } from "@/components/osNav";
 
 interface MobileNavProps {
@@ -36,29 +37,30 @@ export function MobileNav({
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setOpen(false);
   }, [pathname]);
 
+  useDialogFocus({
+    open,
+    containerRef: menuRef,
+    onClose: () => setOpen(false),
+    lockScroll: false,
+    trapFocus: true,
+    restoreFocus: true,
+  });
+
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        setOpen(false);
-        triggerRef.current?.focus();
-      }
-    };
     const onPointerDown = (e: PointerEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setOpen(false);
       }
     };
-    window.addEventListener("keydown", onKey);
     document.addEventListener("pointerdown", onPointerDown);
     return () => {
-      window.removeEventListener("keydown", onKey);
       document.removeEventListener("pointerdown", onPointerDown);
     };
   }, [open]);
@@ -83,10 +85,13 @@ export function MobileNav({
 
       {open ? (
         <div
+          ref={menuRef}
           id="mobile-nav-menu"
           role="dialog"
+          aria-modal="true"
           aria-label="Navigation menu"
-          className="malex-menu-enter overscroll-contain absolute right-0 top-full z-[var(--z-popover)] mt-2 max-h-[calc(100dvh-5.5rem)] w-64 overflow-y-auto rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-2 shadow-[var(--sheet-hero-shadow)]"
+          tabIndex={-1}
+          className="malex-menu-enter overscroll-contain absolute right-0 top-full z-[var(--z-popover)] mt-2 max-h-[calc(100dvh-5.5rem)] w-64 overflow-y-auto rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-2 shadow-[var(--sheet-hero-shadow)] outline-none"
         >
           <nav aria-label="All destinations" className="space-y-1">
             {(

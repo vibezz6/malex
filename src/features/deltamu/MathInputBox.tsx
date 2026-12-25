@@ -320,7 +320,7 @@ export function MathInputBox({
       className={[
         "relative flex min-h-14 w-full cursor-text items-center justify-center overflow-x-auto rounded-[var(--radius)] border px-4 py-2.5 transition-colors",
         focused
-          ? "border-[var(--accent)] bg-[var(--surface)] ring-2 ring-[color-mix(in_srgb,var(--accent)_22%,transparent)]"
+          ? "border-[var(--focus-color)] bg-[var(--surface)] shadow-[var(--focus-ring)]"
           : "border-[var(--hairline)] bg-[var(--surface-2)]/70 hover:border-[color-mix(in_srgb,var(--accent)_45%,var(--hairline))]",
       ].join(" ")}
     >
@@ -438,6 +438,7 @@ export function MathInputBox({
             onDocChange(nextDoc);
           }
         }}
+        data-focus-host="true"
         className="atelier-field absolute inset-0 z-0 h-full w-full cursor-text rounded-[var(--radius)] bg-transparent text-center font-mono text-transparent placeholder:text-transparent caret-transparent outline-none selection:bg-transparent"
       />
 

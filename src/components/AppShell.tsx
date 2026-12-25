@@ -35,7 +35,7 @@ import { cn } from "@/lib/cn";
 export { APP_NAV_LINKS };
 
 const SKIP =
-  "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[var(--z-skip)] focus:rounded-[var(--radius)] focus:bg-[var(--surface)] focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-[var(--ink)] focus:shadow-[var(--sheet-hero-shadow)]";
+  "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[var(--z-skip)] focus:rounded-[var(--radius)] focus:bg-[var(--surface)] focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-[var(--ink)] focus:shadow-[var(--focus-ring)]";
 
 function routeAnnouncementLabel(pathname: string): string {
   if (pathname === "/today" || pathname.startsWith("/dashboard")) return "Today";
@@ -212,13 +212,17 @@ function AppShellInner({
   if (isStudyPath(pathname)) {
     return (
       <div className="min-h-full bg-[var(--bg)]">
-        <a href="#main" className={SKIP}>
+        <a
+          href="#main"
+          onClick={() => document.getElementById("main")?.focus()}
+          className={SKIP}
+        >
           Skip to content
         </a>
         <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
           {routeAnnouncement}
         </div>
-        <main id="main">{children}</main>
+        <main id="main" tabIndex={-1}>{children}</main>
       </div>
     );
   }
@@ -294,7 +298,11 @@ function AppShellInner({
 
   return (
     <div className="atelier-canvas flex min-h-full min-w-0 flex-col">
-      <a href="#main" className={SKIP}>
+      <a
+        href="#main"
+        onClick={() => document.getElementById("main")?.focus()}
+        className={SKIP}
+      >
         Skip to content
       </a>
       <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
@@ -346,7 +354,7 @@ function AppShellInner({
                 onClick={() => setMoreOpen((v) => !v)}
                 onKeyDown={handleMoreTriggerKeyDown}
                 className={cn(
-                  "relative inline-flex h-full shrink-0 items-center gap-1 rounded-[var(--radius)] px-3 text-sm outline-none transition-colors focus-visible:shadow-[var(--focus-ring)]",
+                  "relative inline-flex h-full shrink-0 items-center gap-1 rounded-[var(--radius)] px-3 text-sm transition-colors focus-visible:outline-offset-[-3px]",
                   secondaryActive || moreOpen
                     ? "font-medium text-[var(--ink)]"
                     : "text-[var(--muted)] hover:bg-[var(--surface-2)]/75 hover:text-[var(--ink)]",
@@ -541,7 +549,7 @@ function AppShellInner({
         </div>
       </header>
 
-      <main id="main" className={mainClassName(pathname)}>
+      <main id="main" tabIndex={-1} className={mainClassName(pathname)}>
         {children}
       </main>
 
@@ -606,7 +614,7 @@ function TopLink({
       aria-current={active ? "page" : undefined}
       onClick={(event) => onNavigate(link.href, event)}
       className={cn(
-        "relative inline-flex h-full shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius)] px-3 text-sm outline-none transition-colors focus-visible:shadow-[var(--focus-ring)]",
+        "relative inline-flex h-full shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius)] px-3 text-sm transition-colors focus-visible:outline-offset-[-3px]",
         active
           ? "font-medium text-[var(--ink)]"
           : "text-[var(--muted)] hover:bg-[var(--surface-2)]/75 hover:text-[var(--ink)]",

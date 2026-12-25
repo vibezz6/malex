@@ -46,7 +46,8 @@ html[data-theme="light"],
 
   --radius: 0.5rem;
   --radius-lg: 0.75rem;
-  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
+  --focus-color: var(--accent-border);
+  --focus-ring: 0 0 0 2px var(--surface), 0 0 0 4px var(--focus-color);
 
   /* Stem SVG figures & charts follow the active Atelier tokens. */
   --text-heading: var(--ink);
@@ -93,6 +94,7 @@ html[data-palette="petal"]:not(.dark):not([data-theme="dark"]) {
   --sunken: #f9e3ec;
   --shelf: #fbf1f6;
   --accent-border: #c95884;
+  --focus-color: #b3416b;
   --accent-bg: color-mix(in srgb, #c95884 11%, var(--surface));
   --accent-bg-strong: color-mix(in srgb, #c95884 22%, var(--surface));
   --hairline: #f0dae4;
@@ -122,6 +124,7 @@ html[data-palette="peony"]:not(.dark):not([data-theme="dark"]) {
   --accent-fg: #ffffff;
   --accent-soft: #fdebee;
   --accent-text: #bd445b;
+  --focus-color: #bd445b;
   --cyan: #c96a84;
   --violet: #a85c7e;
   --paper-dot: rgba(208, 98, 118, 0.065);
@@ -143,6 +146,7 @@ html[data-palette="minimal"]:not(.dark):not([data-theme="dark"]) {
   --accent-fg: #ffffff;
   --accent-soft: #f0f0f2;
   --accent-text: #18181b;
+  --focus-color: #18181b;
   --cyan: #52525b;
   --violet: #71717a;
   --ok: #2e7d52;
@@ -172,6 +176,7 @@ html[data-theme="dark"],
   --accent-fg: #1b0b12;
   --accent-soft: #24161e;
   --accent-text: #f395b7;
+  --focus-color: #f395b7;
   --cyan: #f4a3c0;
   --violet: #d199cc;
   --ok: #4ade80;
@@ -215,6 +220,7 @@ html[data-palette="minimal"][data-theme="dark"] {
   --accent-fg: #111113;
   --accent-soft: #222226;
   --accent-text: #f4f4f5;
+  --focus-color: #f4f4f5;
   --cyan: #a1a1aa;
   --violet: #71717a;
   --ok: #4ade80;
@@ -263,6 +269,22 @@ html[data-palette="minimal"][data-theme="dark"] {
     font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+  }
+
+  /* Single WCAG 2.2 AA focus-visible system (layered so utility focus styles never double-ring) */
+  :where(a, button, input, textarea, select, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
+    outline: 2px solid var(--focus-color);
+    outline-offset: 2px;
+    border-radius: var(--radius);
+  }
+
+  /* Prevent sticky header from occluding keyboard-focused controls or skip targets */
+  :where(a, button, input, textarea, select, summary, [tabindex], main[id="main"]) {
+    scroll-margin-top: calc(var(--nav-h) + 1rem);
+  }
+
+  main[id="main"]:focus {
+    outline: none;
   }
 }
 
@@ -619,10 +641,11 @@ html[data-palette="minimal"][data-theme="dark"] {
   }
 }
 
-:where(a, button, input, textarea, select, summary, [tabindex]):focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-  border-radius: var(--radius);
+@media (forced-colors: active) {
+  :where(a, button, input, textarea, select, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
+    outline: 2px solid CanvasText !important;
+    outline-offset: 2px !important;
+  }
 }
 
 :where(.prep-flat) {
@@ -653,10 +676,21 @@ html[data-palette="minimal"][data-theme="dark"] {
   outline-offset: 0;
 }
 
-.atelier-field:focus,
-.atelier-field:focus-visible {
+.atelier-field:focus-visible:not([data-focus-host="true"]) {
   outline: none;
-  outline-offset: 0;
+  border-color: var(--focus-color);
+  box-shadow: var(--focus-ring);
+}
+
+.atelier-field[data-focus-host="true"]:focus,
+.atelier-field[data-focus-host="true"]:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.atelier-focus-host:focus-within {
+  border-color: var(--focus-color);
+  box-shadow: var(--focus-ring);
 }
 
 @keyframes malex-caret-blink {

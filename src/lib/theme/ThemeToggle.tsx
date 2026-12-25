@@ -72,7 +72,7 @@ export function ThemeToggle({ variant = "segmented" }: { variant?: "segmented" |
             aria-checked={active}
             onClick={() => choose(option)}
             className={cn(
-              "inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[var(--radius)] border px-3 py-2 text-[13px] font-medium outline-none transition-colors sm:min-h-10",
+              "inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[var(--radius)] border px-3 py-2 text-[13px] font-medium outline-none transition-colors focus-visible:shadow-[var(--focus-ring)] sm:min-h-10",
               "focus-visible:shadow-[var(--focus-ring)]",
               active
                 ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]"
