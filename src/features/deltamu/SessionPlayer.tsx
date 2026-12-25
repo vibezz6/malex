@@ -130,6 +130,7 @@ import {
   StudioHud,
   type StudioMobileAction,
 } from "./session/SessionChrome";
+import { GuidedStepCheck } from "./session/GuidedStepCheck";
 import { SessionInterludeStage, SessionLearnStage } from "./session/SessionLearnStage";
 import { SessionCompletionView, SlipsCompletionView } from "./session/SessionCompletionCascade";
 
@@ -1502,7 +1503,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
       }
     >
       {/* Centered Zero-Fog Problem Card */}
-      <section className="malex-card-enter mx-auto w-full min-w-0 max-w-[660px] rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-4 shadow-[var(--sheet-shadow)] sm:p-8">
+      <section className="atelier-hero-sheet malex-card-enter mx-auto w-full min-w-0 max-w-[660px] border-t-2 border-t-[color-mix(in_srgb,var(--accent)_45%,var(--hairline))] p-4 sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <h1 className="min-w-0 text-sm font-medium text-[var(--muted)]">
@@ -1649,7 +1650,10 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
           </div>
         ) : null}
 
-        <div className="mt-5 mb-5 min-w-0 max-w-full overflow-x-auto text-center text-2xl font-medium leading-snug tracking-tight text-[var(--ink)] sm:mt-9 sm:mb-8 sm:text-3xl">
+        <div
+          key={`prompt-${problem.id}-${questionIndex}`}
+          className="malex-sheet-swap mt-5 mb-5 min-w-0 max-w-full overflow-x-auto text-center text-2xl font-medium leading-snug tracking-tight text-[var(--ink)] sm:mt-9 sm:mb-8 sm:text-3xl"
+        >
           <MathText text={problem.prompt} />
         </div>
 
@@ -1667,36 +1671,65 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
         ) : null}
 
         {guideCursor > 0 && !feedback && !isQuiz ? (
-          <div className="mx-auto mb-5 min-w-0 max-w-md rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-4">
-            <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">
-              Guided step {guideCursor} of {problem.steps.length}
-            </p>
+          <div className="malex-step-spotlight mx-auto mb-5 min-w-0 max-w-md rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--shelf)] p-4">
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
+                Guided step {guideCursor} of {problem.steps.length}
+              </p>
+              {guideCursor < problem.steps.length ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setGuideCursor((n) => Math.min(problem.steps.length, n + 1))
+                  }
+                  className="inline-flex min-h-9 items-center gap-1 text-xs font-semibold text-[var(--accent-text)] hover:underline"
+                >
+                  <span>Reveal next step</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+                </button>
+              ) : null}
+            </div>
             <ol
               aria-label="Guided steps"
-              className="mt-2 min-w-0 max-w-full list-decimal space-y-1.5 pl-5 text-sm text-[var(--ink)]"
+              className="mt-2.5 min-w-0 max-w-full space-y-1.5 text-sm text-[var(--ink)]"
             >
-              {problem.steps.slice(0, guideCursor).map((step, i) => (
-                <li key={i} className="min-w-0 max-w-full overflow-x-auto">
-                  <MathText text={step} />
-                </li>
-              ))}
+              {problem.steps.slice(0, guideCursor).map((step, i) => {
+                const isLatest = i === guideCursor - 1;
+                return (
+                  <li
+                    key={i}
+                    className={
+                      isLatest
+                        ? "malex-step-spotlight flex min-w-0 max-w-full items-start gap-2.5 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--accent)_28%,var(--hairline))] bg-[var(--surface)] px-3 py-2 text-[var(--ink)]"
+                        : "flex min-w-0 max-w-full items-start gap-2.5 px-3 py-1 text-[var(--muted)]"
+                    }
+                  >
+                    <span
+                      className={
+                        isLatest
+                          ? "mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] font-mono text-[10px] font-semibold text-[var(--accent-text)]"
+                          : "mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--hairline)] bg-[var(--surface)] font-mono text-[10px] text-[var(--muted)]"
+                      }
+                    >
+                      {i + 1}
+                    </span>
+                    <span className="min-w-0 flex-1 overflow-x-auto">
+                      <MathText text={step} />
+                    </span>
+                  </li>
+                );
+              })}
             </ol>
-            {guideCursor < problem.steps.length ? (
-              <button
-                type="button"
-                onClick={() =>
-                  setGuideCursor((n) => Math.min(problem.steps.length, n + 1))
-                }
-                className="mt-2.5 inline-flex min-h-10 items-center gap-1.5 text-xs font-semibold text-[var(--accent-text)] hover:underline"
-              >
-                <span>Reveal next step</span>
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-              </button>
-            ) : (
-              <p className="mt-2.5 text-xs leading-relaxed text-[var(--muted)]">
+            <GuidedStepCheck
+              key={`guided-check-${problem.id}-${questionIndex}`}
+              prompt={problem.prompt}
+              onUseAnswer={applyStepAnswer}
+            />
+            {guideCursor >= problem.steps.length ? (
+              <p className="mt-3 text-xs leading-relaxed text-[var(--muted)]">
                 Guided solves stay below mastery (99% cap). Solving a fresh variation on your own reaches 100%.
               </p>
-            )}
+            ) : null}
           </div>
         ) : null}
 
@@ -1941,6 +1974,13 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
                   <Sparkles className="h-3.5 w-3.5" aria-hidden />
                   <span>Locked in on retry (+4 XP)</span>
                 </p>
+              ) : feedback.correct && !feedback.assisted && flowCombo.streak >= 3 ? (
+                <p
+                  data-testid="session-fluency-rhythm"
+                  className="mt-2.5 font-mono text-[11px] tracking-[0.06em] text-[var(--ok)]"
+                >
+                  Steady rhythm · {flowCombo.streak} clean in a row
+                </p>
               ) : null}
 
 
@@ -1961,13 +2001,45 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
                 </p>
               ) : null}
 
-              {!feedback.correct && feedback.userAnswer.trim() ? (
-                <p className="mt-2 text-xs text-[var(--muted)]">
-                  Your answer:{" "}
-                  <span className="font-mono text-[var(--ink)]">
-                    <MathText text={formatChoiceToMath(feedback.userAnswer)} />
-                  </span>
-                </p>
+              {!feedback.correct ? (
+                <div
+                  data-testid="session-wrong-comparison"
+                  className="mt-3.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] p-3.5"
+                >
+                  <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--ochre)]">
+                    Where it slipped
+                  </p>
+                  {feedback.userAnswer.trim() ? (
+                    <div className="mt-2 grid grid-cols-2 divide-x divide-[var(--hairline)] rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--shelf)] py-2 text-xs">
+                      <div className="min-w-0 px-3">
+                        <span className="block font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--muted)]">
+                          Your answer
+                        </span>
+                        <span className="mt-0.5 block overflow-x-auto font-mono font-medium text-[var(--ink)]">
+                          <MathText text={formatChoiceToMath(feedback.userAnswer)} />
+                        </span>
+                      </div>
+                      <div className="min-w-0 px-3">
+                        <span className="block font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--muted)]">
+                          Target answer
+                        </span>
+                        <span className="mt-0.5 block overflow-x-auto font-mono font-semibold text-[var(--ok)]">
+                          <MathText text={formatChoiceToMath(problem.answer)} />
+                        </span>
+                      </div>
+                    </div>
+                  ) : null}
+                  {feedback.timedOut ? (
+                    <p className="mt-2.5 text-sm leading-relaxed text-[var(--ink)]">
+                      Time ran out before an answer was submitted. Walk through the clean method below, then continue.
+                    </p>
+                  ) : (
+                    <p className="mt-2.5 text-sm leading-relaxed text-[var(--ink)]">
+                      <span className="font-semibold">What likely happened. </span>
+                      <MathText text={diagnoseMistakeOrFallback(problem, feedback.userAnswer)} />
+                    </p>
+                  )}
+                </div>
               ) : null}
 
               {!feedback.correct && problem.diagram ? (
@@ -1977,33 +2049,48 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
               ) : null}
 
               {!feedback.correct ? (
-                feedback.timedOut ? (
-                  <p className="mt-3 text-sm leading-relaxed text-[var(--ink)]">
-                    Time ran out before an answer was submitted. Walk through the steps below, then continue to the next problem.
+                <div className="mt-4 flex items-baseline justify-between gap-2">
+                  <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
+                    Clean method
                   </p>
-                ) : (
-                  <p className="mt-3 text-sm leading-relaxed text-[var(--ink)]">
-                    <span className="font-semibold">What likely happened. </span>
-                    <MathText text={diagnoseMistakeOrFallback(problem, feedback.userAnswer)} />
+                  <p className="tabular font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
+                    Step {Math.min(stepCursor, problem.steps.length)} of {problem.steps.length}
                   </p>
-                )
+                </div>
               ) : null}
 
-              {!feedback.correct ? (
-                <p className="mt-3.5 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">
-                  Step {Math.min(stepCursor, problem.steps.length)} of {problem.steps.length}
-                </p>
-              ) : null}
-
-              <ol className="mt-2.5 space-y-1.5 border-l-2 border-[color-mix(in_srgb,var(--accent)_35%,var(--hairline))] pl-3.5 text-sm text-[var(--ink)]">
+              <ol className="mt-2.5 space-y-2 text-sm text-[var(--ink)]">
                 {(feedback.correct
                   ? problem.steps
                   : problem.steps.slice(0, stepCursor)
-                ).map((step, i) => (
-                  <li key={i}>
-                    <MathText text={step} />
-                  </li>
-                ))}
+                ).map((step, i) => {
+                  const isNewest = !feedback.correct && i === stepCursor - 1;
+                  return (
+                    <li
+                      key={i}
+                      className={
+                        isNewest
+                          ? "malex-step-spotlight flex items-start gap-2.5 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--accent)_28%,var(--hairline))] bg-[var(--surface)] px-3 py-2 text-[var(--ink)] shadow-[var(--sheet-shadow)]"
+                          : "flex items-start gap-2.5 px-2 py-1 text-[var(--ink)]"
+                      }
+                    >
+                      <span
+                        className={
+                          isNewest
+                            ? "mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] font-mono text-[10px] font-semibold text-[var(--accent-text)]"
+                            : feedback.correct
+                              ? "mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--ok)_14%,var(--surface))] font-mono text-[10px] font-semibold text-[var(--ok)]"
+                              : "mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--hairline)] bg-[var(--surface)] font-mono text-[10px] text-[var(--muted)]"
+                        }
+                      >
+                        {i + 1}
+                      </span>
+                      <span className="min-w-0 flex-1 overflow-x-auto">
+                        <MathText text={step} />
+                      </span>
+                    </li>
+                  );
+                })}
               </ol>
 
               {!feedback.correct && stepCursor < problem.steps.length ? (

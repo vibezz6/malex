@@ -420,19 +420,37 @@ export function SessionCompletionView({
         ) : null}
 
         {!isQuiz && !isReview && unlocked.length > 0 ? (
-          <div className="mt-5">
-            <p className="text-xs font-medium text-[var(--muted)]">
-              Unlocked Next
-            </p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {unlocked.map((d) => (
+          <div
+            data-testid="completion-unlocked-next"
+            className="mt-6 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--shelf)] p-4"
+          >
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
+                Unlocked Next on Course Map
+              </p>
+              <span className="tabular font-mono text-[10px] text-[var(--muted)]">
+                {unlocked.length} {unlocked.length === 1 ? "topic" : "topics"}
+              </span>
+            </div>
+            <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
+              {unlocked.slice(0, 4).map((d) => (
                 <Link
                   key={d.id}
                   href={`/session/${d.id}`}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--surface-2)] px-3 py-1.5 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-text)]"
+                  className="atelier-press group flex min-h-11 items-center justify-between gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3.5 py-2 text-xs transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]/40"
                 >
-                  <CheckCircle2 className="h-3 w-3 text-[var(--accent)]" aria-hidden />
-                  <span>{d.shortTitle}</span>
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium text-[var(--ink)] group-hover:text-[var(--accent-text)]">
+                      {d.shortTitle}
+                    </span>
+                    <span className="block font-mono text-[10px] text-[var(--muted)]">
+                      Unit {d.tier}
+                    </span>
+                  </span>
+                  <ArrowRight
+                    className="h-3.5 w-3.5 shrink-0 text-[var(--muted)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--accent-text)]"
+                    aria-hidden
+                  />
                 </Link>
               ))}
             </div>

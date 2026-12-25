@@ -82,7 +82,7 @@ export function SessionLearnStage({
         />
       }
     >
-      <section className="mx-auto w-full min-w-0 max-w-[660px] rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-5 shadow-[var(--sheet-shadow)] sm:p-7">
+      <section className="atelier-hero-sheet malex-sheet-swap mx-auto w-full min-w-0 max-w-[660px] border-t-2 border-t-[color-mix(in_srgb,var(--accent)_52%,var(--hairline))] p-5 sm:p-8">
         {/* Compact Plain Header */}
         <div className="min-w-0">
           <p className="text-xs font-medium text-[var(--muted)]">
@@ -99,7 +99,7 @@ export function SessionLearnStage({
             <MathText text={node.idea} />
           </p>
           {node.formula ? (
-            <div className="min-w-0 max-w-full overflow-x-auto rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)]/50 px-4 py-2.5 text-center text-base text-[var(--ink)]">
+            <div className="min-w-0 max-w-full overflow-x-auto rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--shelf)] px-4 py-3.5 text-center text-base text-[var(--ink)]">
               <FormulaClauses formula={node.formula} display className="flex min-w-0 flex-wrap items-baseline justify-center gap-x-5 gap-y-2 text-base text-[var(--ink)]" />
             </div>
           ) : null}
@@ -123,7 +123,7 @@ export function SessionLearnStage({
           <button
             type="button"
             onClick={onStartPractice}
-            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-6 py-2.5 text-sm font-semibold text-[var(--accent-fg)] shadow-[var(--sheet-shadow)] transition-colors hover:bg-[var(--accent-hover)] sm:w-auto"
+            className="atelier-press inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-6 py-2.5 text-sm font-semibold text-[var(--accent-fg)] shadow-[var(--sheet-shadow)] transition-colors hover:bg-[var(--accent-hover)] sm:w-auto"
           >
             <span>Start Practice</span>
             <ArrowRight className="h-4 w-4" aria-hidden />
@@ -260,7 +260,7 @@ export function SessionInterludeStage({
         />
       }
     >
-      <section className="mx-auto w-full min-w-0 max-w-[660px] rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-6 shadow-[var(--sheet-shadow)] sm:p-8">
+      <section className="atelier-hero-sheet malex-sheet-swap mx-auto w-full min-w-0 max-w-[660px] border-t-2 border-t-[color-mix(in_srgb,var(--accent)_52%,var(--hairline))] p-6 sm:p-8">
         {interludeStage === 2 ? (
           <>
             <p className="text-xs font-medium text-[var(--muted)]">Step 2 of 3 · Next Idea</p>
