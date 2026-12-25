@@ -129,7 +129,6 @@ export function CharacterClient() {
   const hasUpperUnits = masterySpine.tiers.some((row) => row.tier >= 7 && row.mastered > 0);
   const showCalcPreviews =
     transferSummary.completedBridges > 0 ||
-    transferSummary.masteredBridges > 0 ||
     hasUpperUnits;
 
   const hasAnyExtraProgress =
@@ -156,11 +155,11 @@ export function CharacterClient() {
         : "bg-[var(--progress-fill)]";
 
   const extraPracticeContent = (
-    <div className="grid min-w-0 items-start gap-4 sm:grid-cols-2">
+    <div className="grid min-w-0 items-stretch gap-4 sm:grid-cols-2">
       <section
         aria-label="Extra practice"
         data-testid="character-transfer-bridges"
-        className="flex min-w-0 flex-col justify-between gap-3 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-4 shadow-[var(--sheet-shadow)] sm:p-5"
+        className="atelier-ledger flex min-w-0 flex-col justify-between gap-3.5 p-5"
       >
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="os-kicker text-[var(--muted)]">Extra Practice</h2>
@@ -280,7 +279,7 @@ export function CharacterClient() {
       <section
         aria-label="Foundation health"
         data-testid="character-prereq-health"
-        className="flex min-w-0 flex-col justify-between gap-2.5 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-4 shadow-[var(--sheet-shadow)] sm:p-5"
+        className="atelier-shelf flex min-w-0 flex-col justify-between gap-4 p-5"
       >
         <div className="flex items-baseline justify-between gap-2">
           <h2 className="os-kicker text-[var(--muted)]">Foundation Health</h2>
@@ -352,71 +351,78 @@ export function CharacterClient() {
 
   return (
     <div className="mx-auto w-full min-w-0 max-w-4xl space-y-5 pb-20 sm:pb-10">
-      {/* Block 1: Overview */}
-      <header className="rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-5 shadow-[var(--sheet-shadow)] sm:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="os-kicker text-[var(--muted)]">Units 1–9</p>
-              <span className="text-[var(--hairline)]" aria-hidden>
-                ·
-              </span>
-              <p className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[var(--ok)]" aria-hidden />
-                {telemetry === "cloud" ? "Cloud synced" : "Local device"}
-              </p>
-            </div>
-            <h1 className="atelier-serif mt-1 text-2xl font-normal tracking-tight text-[var(--ink)] sm:text-3xl">
-              Progress
-            </h1>
-            <p className="mt-1 text-xs text-[var(--muted)]">
-              Current unit: <span className="font-medium text-[var(--ink)]">{plainCurrentUnit}</span>
+      {/* Editorial Masthead directly on stationery canvas */}
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--hairline)] pb-5">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="os-kicker text-[var(--muted)]">Units 1–9</p>
+            <span className="text-[var(--hairline)]" aria-hidden>
+              ·
+            </span>
+            <p className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[var(--ok)]" aria-hidden />
+              {telemetry === "cloud" ? "Cloud synced" : "Local device"}
             </p>
           </div>
-
-          <Link
-            href="/diagnostic"
-            className="inline-flex min-h-11 shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3.5 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] sm:min-h-9"
-          >
-            Placement Check
-          </Link>
+          <h1 className="atelier-serif mt-1 text-3xl font-normal tracking-tight text-[var(--ink)] sm:text-[2.25rem]">
+            Progress
+          </h1>
+          <p className="mt-1 text-sm text-[var(--muted)]">
+            Current unit: <span className="font-medium text-[var(--ink)]">{plainCurrentUnit}</span>
+          </p>
         </div>
 
-        <dl
-          className={`mt-5 grid grid-cols-2 gap-3 ${showEta ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}
+        <Link
+          href="/diagnostic"
+          className="atelier-press inline-flex min-h-11 shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3.5 text-xs font-medium text-[var(--ink)] shadow-[var(--sheet-shadow)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] sm:min-h-9"
         >
-          <div className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3.5 py-2.5">
+          Placement Check
+        </Link>
+      </header>
+
+      {/* Block 1: Unified Mastery Folio Sheet (replaces 4-box analytics grid) */}
+      <section
+        aria-label="Mastery overview"
+        data-testid="character-folio-ledger"
+        className="atelier-hero-sheet overflow-hidden border-t-2 border-t-[color-mix(in_srgb,var(--accent)_58%,var(--hairline))] p-5 sm:p-7"
+      >
+        <dl
+          className={`grid grid-cols-2 gap-y-4 sm:gap-y-0 sm:divide-x sm:divide-[var(--hairline)] ${showEta ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}
+        >
+          <div className="pr-3 sm:pl-0 sm:pr-5">
             <dt className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
               Topics Mastered
             </dt>
-            <dd className="atelier-serif tabular mt-1 text-xl font-normal text-[var(--ink)]">
+            <dd className="atelier-serif tabular mt-1 text-2xl font-normal text-[var(--ink)] sm:text-[1.65rem]">
               {eta.masteredTopics} / {eta.totalTopics}
             </dd>
-            <p className="tabular font-mono text-[10px] text-[var(--muted)]">{eta.pct}% complete</p>
+            <p className="tabular mt-0.5 font-mono text-[10px] text-[var(--muted)]">
+              {eta.pct}% complete
+            </p>
           </div>
 
-          <div className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3.5 py-2.5">
+          <div className="border-l border-[var(--hairline)] pl-4 sm:px-5">
             <dt className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
               Daily Pace
             </dt>
-            <dd className="atelier-serif tabular mt-1 text-xl font-normal text-[var(--ink)]">
+            <dd className="atelier-serif tabular mt-1 text-2xl font-normal text-[var(--ink)] sm:text-[1.65rem]">
               {eta.paceXpPerDay} XP/day
             </dd>
-            <p className="tabular font-mono text-[10px] text-[var(--muted)]">
-              {eta.usingGoalPace ? `Daily goal` : "14-day average"}
+            <p className="tabular mt-0.5 font-mono text-[10px] text-[var(--muted)]">
+              {eta.usingGoalPace ? "Daily goal" : "14-day average"}
             </p>
           </div>
 
           <div
-            className={`rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3.5 py-2.5 ${showEta ? "" : "col-span-2 sm:col-span-1"}`}
+            className={`pt-3 border-t border-[var(--hairline)] sm:border-t-0 sm:pt-0 sm:px-5 ${showEta ? "pr-3" : "col-span-2 sm:col-span-1 sm:pr-0"}`}
           >
             <dt className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
               Active Streak
             </dt>
-            <dd className="atelier-serif tabular mt-1 text-xl font-normal text-[var(--ink)]">
+            <dd className="atelier-serif tabular mt-1 text-2xl font-normal text-[var(--ink)] sm:text-[1.65rem]">
               {profile.streakDays} {profile.streakDays === 1 ? "day" : "days"}
             </dd>
-            <p className="tabular font-mono text-[10px] text-[var(--muted)]">
+            <p className="tabular mt-0.5 font-mono text-[10px] text-[var(--muted)]">
               {profile.dueReviewCount > 0
                 ? `${profile.dueReviewCount} ${profile.dueReviewCount === 1 ? "review" : "reviews"} due`
                 : profile.streakDays > 0
@@ -428,15 +434,15 @@ export function CharacterClient() {
           {showEta ? (
             <div
               data-testid="progress-calculus-eta"
-              className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3.5 py-2.5"
+              className="border-l border-t border-[var(--hairline)] pl-4 pt-3 sm:border-t-0 sm:pl-5 sm:pt-0"
             >
               <dt className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
                 Est. Completion
               </dt>
-              <dd className="atelier-serif mt-1 text-xl font-normal text-[var(--ink)]">
+              <dd className="atelier-serif mt-1 text-2xl font-normal text-[var(--ink)] sm:text-[1.65rem]">
                 {eta.estimatedCompletionLabel}
               </dd>
-              <p className="tabular font-mono text-[10px] text-[var(--muted)]">
+              <p className="tabular mt-0.5 font-mono text-[10px] text-[var(--muted)]">
                 {eta.remainingTopics === 0
                   ? "Course complete"
                   : `${eta.remainingTopics} topics left`}
@@ -446,7 +452,7 @@ export function CharacterClient() {
         </dl>
 
         <div
-          className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-[var(--sunken)]"
+          className="mt-5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--sunken)]"
           role="progressbar"
           aria-valuemin={0}
           aria-valuemax={100}
@@ -454,7 +460,7 @@ export function CharacterClient() {
           aria-label="Course mastery progress"
         >
           <div
-            className="h-full rounded-full bg-[var(--progress-fill)] transition-all duration-300"
+            className="malex-progress-glide h-full rounded-full bg-[var(--progress-fill)]"
             style={{ width: `${eta.pct}%` }}
           />
         </div>
@@ -463,7 +469,7 @@ export function CharacterClient() {
         <div
           aria-label="14-day study activity"
           data-testid="character-orbit-pulse-14d"
-          className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--hairline)] pt-4"
+          className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--hairline)] pt-4"
         >
           <div className="flex flex-wrap items-baseline gap-2.5">
             <h2 className="os-kicker text-[var(--muted)]">14-Day Study Activity</h2>
@@ -476,37 +482,45 @@ export function CharacterClient() {
               </span>
             ) : null}
           </div>
-          <ol
-            className="flex items-center gap-1.5"
-            aria-label="Daily study intensity over the past 14 days"
-          >
-            {profile.orbitPulse14d.map((day, idx) => {
-              const toneClass =
-                day.intensity === 3
-                  ? "bg-[var(--accent)]"
-                  : day.intensity === 2
-                    ? "bg-[color-mix(in_srgb,var(--accent)_62%,var(--surface-2))]"
-                    : day.intensity === 1
-                      ? "bg-[color-mix(in_srgb,var(--accent)_32%,var(--surface-2))]"
-                      : "bg-[var(--sunken)]";
-              return (
-                <li
-                  key={day.dateKey || `day-${idx}`}
-                  title={`${day.dateKey} · ${day.xp} XP · ${day.events} ${day.events === 1 ? "problem" : "problems"}`}
-                  aria-label={`${day.dateKey}: ${day.xp} XP, ${day.events} problems`}
-                  data-intensity={day.intensity}
-                  className={`h-3.5 w-3.5 rounded-[3px] border border-[var(--hairline)] transition-colors ${toneClass}`}
-                />
-              );
-            })}
-          </ol>
+          <div className="flex items-center gap-2">
+            <span className="hidden font-mono text-[10px] text-[var(--muted)] sm:inline">
+              14d ago
+            </span>
+            <ol
+              className="flex items-center gap-1.5"
+              aria-label="Daily study intensity over the past 14 days"
+            >
+              {profile.orbitPulse14d.map((day, idx) => {
+                const toneClass =
+                  day.intensity === 3
+                    ? "border-[var(--accent)] bg-[var(--accent)]"
+                    : day.intensity === 2
+                      ? "border-[color-mix(in_srgb,var(--accent)_55%,var(--hairline))] bg-[color-mix(in_srgb,var(--accent)_62%,var(--surface-2))]"
+                      : day.intensity === 1
+                        ? "border-[color-mix(in_srgb,var(--accent)_35%,var(--hairline))] bg-[color-mix(in_srgb,var(--accent)_30%,var(--surface-2))]"
+                        : "border-[var(--hairline)] bg-[var(--sunken)]";
+                return (
+                  <li
+                    key={day.dateKey || `day-${idx}`}
+                    title={`${day.dateKey} · ${day.xp} XP · ${day.events} ${day.events === 1 ? "problem" : "problems"}`}
+                    aria-label={`${day.dateKey}: ${day.xp} XP, ${day.events} problems`}
+                    data-intensity={day.intensity}
+                    className={`h-3.5 w-3.5 rounded-[4px] border transition-colors ${toneClass}`}
+                  />
+                );
+              })}
+            </ol>
+            <span className="hidden font-mono text-[10px] text-[var(--muted)] sm:inline">
+              Today
+            </span>
+          </div>
         </div>
 
-        {/* Up Next */}
+        {/* Up Next Continuation Shelf */}
         <div
           aria-label="Up next"
           data-testid="progress-next-step"
-          className="mt-4 flex flex-col items-stretch justify-between gap-3.5 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--accent)_30%,var(--hairline))] bg-[var(--surface-2)]/70 px-4 py-3.5 sm:flex-row sm:items-center sm:gap-4"
+          className="mt-5 flex flex-col items-stretch justify-between gap-3.5 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--accent)_28%,var(--hairline))] bg-[var(--shelf)] px-4 py-3.5 sm:flex-row sm:items-center sm:gap-4"
         >
           <div className="min-w-0 flex-1">
             <p className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--accent-text)]">
@@ -519,18 +533,18 @@ export function CharacterClient() {
           </div>
           <Link
             href={nextStep.href}
-            className="inline-flex min-h-11 w-full shrink-0 items-center justify-center rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2 text-sm font-semibold text-[var(--accent-fg)] outline-none transition-colors hover:bg-[var(--accent-hover)] focus-visible:shadow-[var(--focus-ring)] sm:w-auto"
+            className="atelier-press inline-flex min-h-11 w-full shrink-0 items-center justify-center rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2 text-sm font-semibold text-[var(--accent-fg)] shadow-[var(--sheet-shadow)] outline-none transition-colors hover:bg-[var(--accent-hover)] focus-visible:shadow-[var(--focus-ring)] sm:w-auto"
           >
             {nextStep.ctaLabel}
           </Link>
         </div>
-      </header>
+      </section>
 
       {/* Block 2: Units 1–9 Roadmap */}
       <section
         aria-label="Units 1 to 9 roadmap"
         data-testid="character-mastery-spine"
-        className="rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-5 shadow-[var(--sheet-shadow)] sm:p-6"
+        className="atelier-ledger p-5 sm:p-6"
       >
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="os-kicker text-[var(--muted)]">Units 1–9 Roadmap</h2>
@@ -572,8 +586,10 @@ export function CharacterClient() {
                   onClick={() => setFocusedSpineTier(row.tier)}
                   className={`w-full min-w-0 rounded-[var(--radius)] border px-3 py-2.5 text-left outline-none transition-colors focus-visible:shadow-[var(--focus-ring)] ${
                     selected
-                      ? "border-[var(--accent)] bg-[var(--surface-2)]"
-                      : "border-[var(--hairline)] bg-[var(--bg)] hover:border-[var(--accent)]/60"
+                      ? "atelier-press border-[var(--accent)] bg-[var(--accent-soft)]/55 shadow-[var(--sheet-shadow)]"
+                      : row.state === "complete"
+                        ? "atelier-press border-[color-mix(in_srgb,var(--ok)_30%,var(--hairline))] bg-[color-mix(in_srgb,var(--ok)_4%,var(--surface))] hover:border-[var(--accent)]/60"
+                        : "atelier-press border-[var(--hairline)] bg-[var(--shelf)] hover:border-[var(--accent)]/60"
                   }`}
                 >
                   <div className="flex items-baseline justify-between gap-2">
@@ -609,8 +625,9 @@ export function CharacterClient() {
         </ul>
 
         <div
+          key={`spine-detail-${focusedSpineRow.tier}`}
           data-testid="character-spine-focus-detail"
-          className="mt-3.5 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3.5 py-3"
+          className="malex-step-spotlight mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--shelf)] px-4 py-3.5"
         >
           <div className="min-w-0 flex-1">
             <p className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--accent-text)]">
