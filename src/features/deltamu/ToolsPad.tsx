@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 
 import {
   evaluateFunctionAt,
   evaluateNumeric,
+  findFunctionIntersections,
   sampleFunction,
   toExactFraction,
   type AngleUnit,
@@ -140,8 +141,24 @@ function CalcPane({ onUseAnswer }: { onUseAnswer?: (value: string) => void }) {
     list.scrollTop = list.scrollHeight;
   }, [rows]);
 
+  const latest = rows[rows.length - 1];
+
+  const resolvedExpr = useMemo(() => {
+    const trimmed = expr.trim();
+    if (!trimmed) return "";
+    if (!latest) return trimmed;
+    const ansText = `(${formatDecimal(latest.value)})`;
+    return trimmed.replace(/\bans\b/gi, ansText);
+  }, [expr, latest]);
+
+  const liveResult = useMemo(() => {
+    if (!resolvedExpr) return null;
+    const res = evaluateNumeric(resolvedExpr, { angleUnit });
+    return res.ok ? res.value : null;
+  }, [resolvedExpr, angleUnit]);
+
   function evaluate() {
-    const result = evaluateNumeric(expr, { angleUnit });
+    const result = evaluateNumeric(resolvedExpr || expr, { angleUnit });
     if (!result.ok) {
       setError(true);
       return;
@@ -161,7 +178,7 @@ function CalcPane({ onUseAnswer }: { onUseAnswer?: (value: string) => void }) {
     evaluate();
   }
 
-  const latest = rows[rows.length - 1];
+  const activeAnswerValue = liveResult !== null ? liveResult : latest?.value ?? null;
 
   return (
     <div className="min-w-0 max-w-full space-y-3">
@@ -171,7 +188,7 @@ function CalcPane({ onUseAnswer }: { onUseAnswer?: (value: string) => void }) {
           <input
             aria-label="Expression"
             value={expr}
-            placeholder="e.g. (14 - 6) / 2"
+            placeholder={latest ? "e.g. ans / 2" : "e.g. (14 - 6) / 2"}
             autoComplete="off"
             autoCapitalize="off"
             autoCorrect="off"
@@ -184,11 +201,35 @@ function CalcPane({ onUseAnswer }: { onUseAnswer?: (value: string) => void }) {
             className={fieldClass}
           />
         </label>
+        {liveResult !== null ? (
+          <div
+            data-testid="calc-live-preview"
+            className="mt-1.5 flex items-center justify-between gap-2 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--ok)_28%,var(--hairline))] bg-[var(--surface)] px-3 py-1.5"
+          >
+            <span className="tabular font-mono text-sm font-semibold text-[var(--ink)]">
+              = {formatValue(liveResult, frac)}
+            </span>
+            <span className="font-mono text-[10px] text-[var(--muted)]">Enter saves</span>
+          </div>
+        ) : null}
       </div>
       <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
         <button type="button" onClick={evaluate} className={accentControlClass}>
           Evaluate
         </button>
+        {latest ? (
+          <button
+            type="button"
+            onClick={() => {
+              setExpr((current) => (current.trim() ? `${current} ans` : "ans"));
+              setError(false);
+            }}
+            className={controlClass}
+            title={`Insert previous result (${formatValue(latest.value, frac)})`}
+          >
+            Ans
+          </button>
+        ) : null}
         <div className="inline-flex items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] p-0.5">
           <button
             type="button"
@@ -231,26 +272,52 @@ function CalcPane({ onUseAnswer }: { onUseAnswer?: (value: string) => void }) {
           Check expression
         </p>
       ) : null}
-      <ol
-        ref={tapeRef}
-        aria-label="Calculator tape"
-        className="max-h-40 min-w-0 max-w-full space-y-1 overflow-y-auto overflow-x-hidden"
-      >
-        {rows.map((row) => (
-          <li
-            key={row.id}
-            className="tabular min-w-0 max-w-full break-all font-mono text-xs text-[var(--ink)]"
-          >
-            {row.expr} = {formatValue(row.value, frac)}
-          </li>
-        ))}
-      </ol>
+      {rows.length > 0 ? (
+        <ol
+          ref={tapeRef}
+          aria-label="Calculator tape"
+          className="max-h-40 min-w-0 max-w-full space-y-1 overflow-y-auto overflow-x-hidden rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] p-1.5"
+        >
+          {rows.map((row) => {
+            const formatted = formatValue(row.value, frac);
+            return (
+              <li
+                key={row.id}
+                className="flex min-w-0 max-w-full items-center justify-between gap-2 rounded-[calc(var(--radius)-2px)] px-2 py-1 hover:bg-[var(--surface-2)]"
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    setExpr(row.expr);
+                    setError(false);
+                  }}
+                  title="Reuse expression"
+                  className="tabular min-w-0 flex-1 truncate text-left font-mono text-xs text-[var(--muted)] hover:text-[var(--ink)]"
+                >
+                  {row.expr}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setExpr(formatted);
+                    setError(false);
+                  }}
+                  title="Reuse result"
+                  className="tabular shrink-0 rounded px-1.5 py-0.5 font-mono text-xs font-semibold text-[var(--ink)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-text)]"
+                >
+                  = {formatted}
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      ) : null}
       <button
         type="button"
-        disabled={!latest || !onUseAnswer}
+        disabled={activeAnswerValue === null || !onUseAnswer}
         onClick={() => {
-          if (!latest) return;
-          onUseAnswer?.(formatValue(latest.value, frac));
+          if (activeAnswerValue === null) return;
+          onUseAnswer?.(formatValue(activeAnswerValue, frac));
         }}
         className={accentControlClass}
       >
@@ -281,6 +348,15 @@ function GraphPane({ graphPreset }: { graphPreset?: GeneratedProblem["graphPrese
     () => (gx.trim() ? sampleFunction(gx, { ...view, samples: GRAPH_SAMPLES, angleUnit: "rad" }) : null),
     [gx, view],
   );
+  const intersections = useMemo(
+    () =>
+      fx.trim() && gx.trim()
+        ? findFunctionIntersections(fx, gx, { ...view, samples: GRAPH_SAMPLES, angleUnit: "rad" })
+        : [],
+    [fx, gx, view],
+  );
+  const presetChanged =
+    Boolean(graphPreset) && (fx !== (graphPreset?.f ?? "") || gx !== (graphPreset?.g ?? ""));
   const at = fx.trim() ? evaluateFunctionAt(fx, traced, "rad") : null;
   const yText = !fx.trim() ? "—" : at && at.ok ? formatTick(at.y) : "undefined";
   const slopeText = !fx.trim() ? "—" : at && at.ok && at.slope !== null ? formatTick(at.slope) : "—";
@@ -302,6 +378,30 @@ function GraphPane({ graphPreset }: { graphPreset?: GeneratedProblem["graphPrese
         <button type="button" onClick={() => setView(squareWindow(10))} className={controlClass}>
           Reset
         </button>
+        {presetChanged && graphPreset ? (
+          <button
+            type="button"
+            onClick={() => {
+              setFx(graphPreset.f);
+              setGx(graphPreset.g ?? "");
+            }}
+            className={controlClass}
+          >
+            Plot problem
+          </button>
+        ) : null}
+        {intersections.length > 0 ? (
+          <p
+            data-testid="graph-intersections-readout"
+            className="tabular ml-auto inline-flex min-h-9 items-center rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[var(--ink)]"
+          >
+            Intersects{" "}
+            {intersections
+              .slice(0, 3)
+              .map((pt) => `(${formatTick(pt.x)}, ${formatTick(pt.y)})`)
+              .join(" · ")}
+          </p>
+        ) : null}
       </div>
       <div className="min-w-0 max-w-full overflow-hidden rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)]">
         <svg
@@ -321,6 +421,19 @@ function GraphPane({ graphPreset }: { graphPreset?: GeneratedProblem["graphPrese
             <Grid view={view} xToSvg={xToSvg} yToSvg={yToSvg} />
             <Curve segments={fSample?.ok ? fSample.segments : []} stroke="var(--accent)" xToSvg={xToSvg} yToSvg={yToSvg} />
             <Curve segments={gSample?.ok ? gSample.segments : []} stroke="var(--ok)" xToSvg={xToSvg} yToSvg={yToSvg} />
+            {intersections.map((pt, idx) => (
+              <g key={`ix-${idx}`} data-testid="graph-intersection-dot">
+                <circle
+                  cx={xToSvg(pt.x)}
+                  cy={yToSvg(pt.y)}
+                  r="4.5"
+                  fill="var(--surface)"
+                  stroke="var(--ink)"
+                  strokeWidth="1.75"
+                />
+                <circle cx={xToSvg(pt.x)} cy={yToSvg(pt.y)} r="1.75" fill="var(--ink)" />
+              </g>
+            ))}
             {at?.ok && Number.isFinite(at.y) ? (
               <circle cx={xToSvg(traced)} cy={yToSvg(at.y)} r="3.5" fill="var(--accent)" />
             ) : null}
@@ -452,6 +565,23 @@ function Grid({
             x={tick === 0 ? px + 5 : px}
             y={Math.min(PLOT_H - 4, Math.max(12, axisY - 4))}
             textAnchor={tick === 0 ? "start" : "middle"}
+            fill="var(--muted)"
+            fontSize="9"
+          >
+            {formatTick(tick)}
+          </text>
+        );
+      })}
+      {yTicks.map((tick) => {
+        if (tick === 0) return null;
+        const py = yToSvg(tick);
+        if (py <= 12 || py >= PLOT_H - 10) return null;
+        return (
+          <text
+            key={`yl${tick}`}
+            x={Math.min(PLOT_W - 22, Math.max(6, axisX + 5))}
+            y={py + 3}
+            textAnchor="start"
             fill="var(--muted)"
             fontSize="9"
           >

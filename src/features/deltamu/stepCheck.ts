@@ -79,3 +79,77 @@ export function extractAnswerFromStep(step: string): string {
   if (isSingleVariableLetter(rhs) && leftVars.length === 0) return lhs.trim();
   return trimmed;
 }
+
+function texSpanToStepInput(raw: string): string {
+  let out = raw
+    .trim()
+    .replace(/\\left|\\right/g, "")
+    .replace(/\\(?:d|t)?frac\{([^{}]+)\}\{([^{}]+)\}/g, "($1)/($2)")
+    .replace(/\\(?:d|t)?frac\{([^{}]+)\}\{([^{}]+)\}/g, "($1)/($2)")
+    .replace(/\\sqrt\{([^{}]+)\}/g, "sqrt($1)")
+    .replace(/\\cdot|\\times/g, "*")
+    .replace(/\\div/g, "/")
+    .replace(/\\pi(?![a-zA-Z])/g, "pi")
+    .replace(/\\,|\\;|\\:|\\!/g, " ")
+    .replace(/\^\{([^{}]+)\}/g, (_, exp: string) =>
+      /^[a-zA-Z0-9]+$/.test(exp.trim()) ? `^${exp.trim()}` : `^(${exp.trim()})`,
+    )
+    .replace(/[−–]/g, "-")
+    .replace(/\\\$/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  // Clean simple numeric/single-var fractions like (3)/(4) -> 3/4
+  out = out.replace(/\(([a-zA-Z0-9]+)\)\/\(([a-zA-Z0-9]+)\)/g, "$1/$2");
+  return out;
+}
+
+/**
+ * Pull a clean parseable equation or multi-term expression out of a problem prompt
+ * so StepsPad can offer a 1-click "Start from problem" anchor.
+ */
+export function extractStartingMathFromPrompt(prompt: string | null | undefined): string | null {
+  if (!prompt || !prompt.trim()) return null;
+  const spans: string[] = [];
+  const re = /\$\$([\s\S]*?)\$\$|\$([^$]+)\$/g;
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(prompt)) !== null) {
+    const raw = (match[1] ?? match[2] ?? "").trim();
+    if (raw) spans.push(raw);
+  }
+  if (spans.length === 0) return null;
+
+  let exprCandidate: string | null = null;
+  for (const span of spans) {
+    if (
+      /\\(?:int|sum|lim|sin|cos|tan|log|ln|begin|matrix|vec|theta|alpha|beta|infty|pm|leq|geq|neq)/.test(
+        span,
+      )
+    ) {
+      continue;
+    }
+    const candidate = texSpanToStepInput(span);
+    if (!candidate || candidate.length > 72) continue;
+    if (looksLikeProse(candidate) || looksLikeInequalityOrPair(candidate)) continue;
+    if (/[\\{}]/.test(candidate)) continue;
+
+    const eq = trySplitMathEquation(candidate);
+    if (eq) {
+      if (classifyMathResiduals(eq, eq) === "equivalent") {
+        const [lhs, rhs] = eq;
+        const simpleAssign =
+          (isSingleVariableLetter(lhs) && /^-?\d+(?:\.\d+)?$/.test(rhs.trim())) ||
+          (isSingleVariableLetter(rhs) && /^-?\d+(?:\.\d+)?$/.test(lhs.trim()));
+        if (!simpleAssign) return candidate;
+      }
+      continue;
+    }
+
+    if (!exprCandidate && /[+\-*/^(]/.test(candidate)) {
+      if (classifyMathExpressions(candidate, candidate) === "equivalent") {
+        exprCandidate = candidate;
+      }
+    }
+  }
+
+  return exprCandidate;
+}

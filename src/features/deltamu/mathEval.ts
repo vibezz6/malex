@@ -179,6 +179,104 @@ export function evaluateFunctionAt(
   return { ok: true, y, slope };
 }
 
+/**
+ * Numerically locate intersections where f(x) = g(x) within the active plot window
+ * using sign-change bracketing and bisection (0ms pure TS, capped at 6 points).
+ */
+export function findFunctionIntersections(
+  fx: string,
+  gx: string,
+  options: SampleOptions,
+): PlotPoint[] {
+  const { xMin, xMax, yMin, yMax, samples, angleUnit } = options;
+  if (!(xMax > xMin) || !(yMax > yMin)) return [];
+  let fAst: Expr;
+  let gAst: Expr;
+  try {
+    fAst = parseExpression(fx, "function");
+    gAst = parseExpression(gx, "function");
+  } catch {
+    return [];
+  }
+
+  const steps = Math.min(400, Math.max(160, Math.floor(samples)));
+  const ySpan = Math.max(1, yMax - yMin);
+  const jumpGuard = ySpan * 4;
+  const found: PlotPoint[] = [];
+
+  const pushPoint = (x: number, y: number) => {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+    if (y < yMin - ySpan * 0.02 || y > yMax + ySpan * 0.02) return;
+    const snapX = Math.abs(x) < 1e-7 ? 0 : x;
+    const snapY = Math.abs(y) < 1e-7 ? 0 : y;
+    if (found.some((pt) => Math.abs(pt.x - snapX) < 1e-2 && Math.abs(pt.y - snapY) < 1e-2)) {
+      return;
+    }
+    found.push({ x: snapX, y: snapY });
+  };
+
+  let prevX = xMin;
+  let prevF = interpret(fAst, prevX, angleUnit);
+  let prevG = interpret(gAst, prevX, angleUnit);
+  let prevD = Number.isFinite(prevF) && Number.isFinite(prevG) ? prevF - prevG : Number.NaN;
+
+  if (Number.isFinite(prevD) && Math.abs(prevD) < 1e-7) {
+    pushPoint(prevX, prevF);
+  }
+
+  for (let i = 1; i <= steps && found.length < 6; i += 1) {
+    const x = i === steps ? xMax : xMin + ((xMax - xMin) * i) / steps;
+    const fVal = interpret(fAst, x, angleUnit);
+    const gVal = interpret(gAst, x, angleUnit);
+    const d = Number.isFinite(fVal) && Number.isFinite(gVal) ? fVal - gVal : Number.NaN;
+
+    if (Number.isFinite(d) && Math.abs(d) < 1e-7) {
+      pushPoint(x, fVal);
+    } else if (
+      Number.isFinite(prevD) &&
+      Number.isFinite(d) &&
+      prevD * d < 0 &&
+      Math.abs(fVal - prevF) < jumpGuard &&
+      Math.abs(gVal - prevG) < jumpGuard
+    ) {
+      let lo = prevX;
+      let hi = x;
+      let dLo = prevD;
+      for (let iter = 0; iter < 30; iter += 1) {
+        const mid = (lo + hi) / 2;
+        const fm = interpret(fAst, mid, angleUnit);
+        const gm = interpret(gAst, mid, angleUnit);
+        const dm = fm - gm;
+        if (!Number.isFinite(dm)) break;
+        if (Math.abs(dm) < 1e-9) {
+          lo = mid;
+          hi = mid;
+          break;
+        }
+        if (dLo * dm <= 0) {
+          hi = mid;
+        } else {
+          lo = mid;
+          dLo = dm;
+        }
+      }
+      const rx = (lo + hi) / 2;
+      const rf = interpret(fAst, rx, angleUnit);
+      const rg = interpret(gAst, rx, angleUnit);
+      if (Number.isFinite(rf) && Number.isFinite(rg) && Math.abs(rf - rg) < 1e-3) {
+        pushPoint(rx, (rf + rg) / 2);
+      }
+    }
+
+    prevX = x;
+    prevF = fVal;
+    prevG = gVal;
+    prevD = d;
+  }
+
+  return found;
+}
+
 function failure(err: unknown): EvalFailure {
   if (err instanceof Error && err.message) return { ok: false, error: err.message };
   return { ok: false, error: "Check expression" };

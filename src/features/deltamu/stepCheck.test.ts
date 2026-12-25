@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { checkMathAnswer } from "./answerCheck";
-import { checkStep, extractAnswerFromStep } from "./stepCheck";
+import { checkStep, extractAnswerFromStep, extractStartingMathFromPrompt } from "./stepCheck";
 
 describe("checkStep", () => {
   it("stays quiet for a blank line, the first line, prose, partials, inequalities, and pairs", () => {
@@ -155,5 +155,19 @@ describe("stepCheck source", () => {
     expect(source).toContain('from "./answerCheck"');
     expect(source).not.toMatch(/function parse/);
     expect(source).not.toMatch(/function tokenize/);
+  });
+});
+
+describe("extractStartingMathFromPrompt", () => {
+  it("extracts equations and multi-term expressions from math prompts", () => {
+    expect(extractStartingMathFromPrompt("Solve for $x$: $3x + 11 = 26$.")).toBe("3x + 11 = 26");
+    expect(extractStartingMathFromPrompt("Expand $3(2x + 5)$.")).toBe("3(2x + 5)");
+    expect(extractStartingMathFromPrompt("Solve $\\frac{x}{4} + 2 = 5$.")).toBe("x/4 + 2 = 5");
+  });
+
+  it("stays quiet for bare numbers, inequalities, or non-step prompts", () => {
+    expect(extractStartingMathFromPrompt("What is the value of the digit $3$ in $639,182$?")).toBeNull();
+    expect(extractStartingMathFromPrompt("Solve $2x > 8$.")).toBeNull();
+    expect(extractStartingMathFromPrompt("")).toBeNull();
   });
 });

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   evaluateFunctionAt,
   evaluateNumeric,
+  findFunctionIntersections,
   sampleFunction,
   toExactFraction,
   type AngleUnit,
@@ -235,5 +236,26 @@ describe("mathEval and ToolsPad source", () => {
     expect(padSource).toContain('"f(x)"');
     expect(padSource).toContain('"g(x)"');
     expect(padSource).toContain('aria-label="Trace x"');
+  });
+});
+
+describe("findFunctionIntersections", () => {
+  it("finds linear and quadratic intersections cleanly inside the plot window", () => {
+    const win = { xMin: -10, xMax: 10, yMin: -10, yMax: 10, samples: 240, angleUnit: "rad" as const };
+    const linear = findFunctionIntersections("x", "-x + 6", win);
+    expect(linear).toHaveLength(1);
+    expect(linear[0]!.x).toBeCloseTo(3, 5);
+    expect(linear[0]!.y).toBeCloseTo(3, 5);
+
+    const quad = findFunctionIntersections("x^2", "4", win);
+    expect(quad).toHaveLength(2);
+    expect(quad[0]!.x).toBeCloseTo(-2, 5);
+    expect(quad[1]!.x).toBeCloseTo(2, 5);
+  });
+
+  it("returns empty for parallel lines or invalid expressions", () => {
+    const win = { xMin: -10, xMax: 10, yMin: -10, yMax: 10, samples: 200, angleUnit: "rad" as const };
+    expect(findFunctionIntersections("x + 1", "x + 5", win)).toEqual([]);
+    expect(findFunctionIntersections("x +", "2", win)).toEqual([]);
   });
 });
