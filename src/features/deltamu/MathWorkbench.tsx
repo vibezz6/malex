@@ -23,7 +23,7 @@ import { ReferencePad } from "./ReferencePad";
 import { StepsPad } from "./StepsPad";
 import { extractStartingMathFromPrompt } from "./stepCheck";
 import { ToolsPad } from "./ToolsPad";
-import type { CopilotHintTier } from "./copilotEngine";
+import type { CopilotHintTier } from "./copilotClient";
 import {
   createScratchpadState,
   resolveScratchPalette,

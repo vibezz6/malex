@@ -1,6 +1,6 @@
 import { getClinicBySlug } from "./clinicRegistry";
 import type { ClinicDraft, ClinicGenerator, ClinicRng, GeneratedClinicProblem } from "./clinicTypes";
-import { createRng } from "./generators";
+import { createRng } from "./generatorTools";
 
 function tex(math: string): string {
   return "$" + math.trim() + "$";

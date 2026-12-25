@@ -27,7 +27,7 @@ import {
   TIER_LABELS,
 } from "./graph";
 import { hasConceptLab } from "./conceptLabRegistry";
-import { getTransitiveEncompassing } from "./curriculumEnrichment";
+import { getTransitiveEncompassing } from "./encompassing";
 import { getNodeLabMissionProgress } from "./labMissionRegistry";
 import { retrievability } from "./mastery";
 import {

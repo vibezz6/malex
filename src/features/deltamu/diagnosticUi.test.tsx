@@ -26,11 +26,12 @@ const MOCK_GRAPH_DIAG_PROBLEM: GeneratedProblem = {
   },
 };
 
-vi.mock("./generators", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./generators")>();
+vi.mock("./problemLoader", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./problemLoader")>();
   return {
     ...actual,
-    generateProblem: vi.fn(() => MOCK_GRAPH_DIAG_PROBLEM),
+    tryGenerateLoadedProblem: vi.fn(() => MOCK_GRAPH_DIAG_PROBLEM),
+    loadProblemAsync: vi.fn(async () => MOCK_GRAPH_DIAG_PROBLEM),
   };
 });
 

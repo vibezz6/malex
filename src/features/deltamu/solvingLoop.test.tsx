@@ -32,24 +32,25 @@ const MOCK_TWIN_PROBLEM: GeneratedProblem = {
   choices: ["1/3", "1/6", "2/3", "1/2"],
 };
 
-vi.mock("./generators", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./generators")>();
+vi.mock("./problemLoader", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./problemLoader")>();
   return {
     ...actual,
-    generateProblem: vi.fn((nodeId: string, ...args: unknown[]) => {
+    tryGenerateLoadedProblem: vi.fn((nodeId: string, ...args: Parameters<typeof actual.tryGenerateLoadedProblem> extends [string, ...infer R] ? R : never) => {
       if (nodeId === "fraction-add-sub") return MOCK_FRAC_PROBLEM;
-      return actual.generateProblem(nodeId, ...(args as [number]));
+      return actual.tryGenerateLoadedProblem(nodeId, ...args);
     }),
-  };
-});
-
-vi.mock("./mentor", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./mentor")>();
-  return {
-    ...actual,
-    generateFreshTwin: vi.fn((problem: GeneratedProblem) => {
+    loadProblemAsync: vi.fn(async (nodeId: string, ...args: Parameters<typeof actual.loadProblemAsync> extends [string, ...infer R] ? R : never) => {
+      if (nodeId === "fraction-add-sub") return MOCK_FRAC_PROBLEM;
+      return actual.loadProblemAsync(nodeId, ...args);
+    }),
+    tryGenerateLoadedFreshTwin: vi.fn((problem: GeneratedProblem, seed: number) => {
       if (problem.nodeId === "fraction-add-sub") return MOCK_TWIN_PROBLEM;
-      return actual.generateFreshTwin(problem, 99);
+      return actual.tryGenerateLoadedFreshTwin(problem, seed);
+    }),
+    loadFreshTwinAsync: vi.fn(async (problem: GeneratedProblem, seed: number) => {
+      if (problem.nodeId === "fraction-add-sub") return MOCK_TWIN_PROBLEM;
+      return actual.loadFreshTwinAsync(problem, seed);
     }),
   };
 });

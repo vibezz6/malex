@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, CheckCircle2, LifeBuoy, Sparkles } from "lucide-react";
 import { MathText } from "@/features/stem/desk/StemMath";
 import { checkMathAnswer } from "./answerCheck";
-import { generateProblem } from "./generators";
+import { loadProblemAsync, tryGenerateLoadedProblem } from "./problemLoader";
+import type { GeneratedProblem } from "./types";
 import { LessonDiagram } from "./LessonDiagram";
 import { formatChoiceToMath } from "./MathFormat";
 import { MathInputBox } from "./MathInputBox";
@@ -43,15 +44,31 @@ export function PrereqRescueCard({
   const [completed, setCompleted] = useState(false);
   const startedAtRef = useRef<number>(Date.now());
 
-  const problem = useMemo(() => {
-    const difficulty = step === 0 ? 1 : 2;
-    const seed = (seedSalt * 3571 + step * 7919 + 17) >>> 0;
-    return generateProblem(target.targetNode.id, seed, difficulty);
-  }, [seedSalt, step, target.targetNode.id]);
+  const rescueDifficulty = step === 0 ? 1 : 2;
+  const rescueSeed = (seedSalt * 3571 + step * 7919 + 17) >>> 0;
+  const rescueKey = `${target.targetNode.id}:${rescueSeed}:${rescueDifficulty}`;
+  const syncProblem = useMemo(
+    () => tryGenerateLoadedProblem(target.targetNode.id, rescueSeed, rescueDifficulty),
+    [rescueDifficulty, rescueSeed, target.targetNode.id],
+  );
+  const [asyncProblem, setAsyncProblem] = useState<{ key: string; problem: GeneratedProblem } | null>(null);
+
+  useEffect(() => {
+    if (syncProblem) return;
+    let cancelled = false;
+    void loadProblemAsync(target.targetNode.id, rescueSeed, rescueDifficulty).then((loaded) => {
+      if (!cancelled) setAsyncProblem({ key: rescueKey, problem: loaded });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [rescueDifficulty, rescueKey, rescueSeed, syncProblem, target.targetNode.id]);
+
+  const problem = syncProblem ?? (asyncProblem?.key === rescueKey ? asyncProblem.problem : null);
 
   const evaluate = useCallback(
     (rawValue: string) => {
-      if (completed) return;
+      if (completed || !problem) return;
       const trimmed = rawValue.trim();
       if (!trimmed) return;
 
@@ -91,6 +108,18 @@ export function PrereqRescueCard({
     [completed, onComplete, problem, step, target.targetNode.id],
   );
 
+  if (!problem && !completed) {
+    return (
+      <section
+        role="status"
+        aria-live="polite"
+        className="mt-4 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-5"
+      >
+        <p className="font-mono text-[11px] text-[var(--muted)]">Preparing foundation review…</p>
+      </section>
+    );
+  }
+
   if (completed) {
     return (
       <section
@@ -128,6 +157,8 @@ export function PrereqRescueCard({
       </section>
     );
   }
+
+  if (!problem) return null;
 
   return (
     <section
