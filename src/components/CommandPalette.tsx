@@ -532,13 +532,13 @@ export function CommandPalette({
         type="button"
         aria-label="Close command palette"
         onClick={close}
-        className="absolute inset-0 cursor-default bg-[color-mix(in_srgb,var(--bg)_72%,transparent)] backdrop-blur-[2px]"
+        className="absolute inset-0 cursor-default bg-[color-mix(in_srgb,var(--bg)_74%,transparent)] backdrop-blur-[3px]"
       />
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Command palette"
-        className="relative w-full min-w-0 max-w-xl overflow-hidden rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] shadow-[var(--sheet-shadow)]"
+        className="malex-dialog-enter relative w-full min-w-0 max-w-xl overflow-hidden rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] shadow-[var(--sheet-hero-shadow)]"
       >
         <div className="flex items-center gap-2.5 border-b border-[var(--hairline)] px-3.5 focus-within:border-[var(--accent)]">
           <Search className="h-4 w-4 shrink-0 text-[var(--muted)]" aria-hidden />
