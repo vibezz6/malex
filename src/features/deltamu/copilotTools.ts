@@ -1,6 +1,6 @@
 import { createGateway, tool, type streamText } from "ai";
 import { z } from "zod";
-import { hasConceptLab } from "./conceptLabMath";
+import { hasConceptLab } from "./conceptLabRegistry";
 import { sanitizeStreamingMath, type CopilotToolDirective } from "./copilotEngine";
 import { getNode, getPrerequisites } from "./graph";
 

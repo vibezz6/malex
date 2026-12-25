@@ -1,5 +1,6 @@
 "use client";
 
+import type { ConceptLabKind } from "./conceptLabRegistry";
 import { useId, useMemo, useState } from "react";
 import { MathText } from "@/features/stem/desk/StemMath";
 import {
@@ -920,4 +921,27 @@ export function SystemsLinesLab({ nodeId }: { nodeId?: string }) {
       }
     />
   );
+}
+
+export function FoundationsConceptLabGroup({
+  kind,
+  nodeId,
+}: {
+  kind: ConceptLabKind;
+  nodeId: string;
+}) {
+  switch (kind) {
+    case "fraction-bars":
+      return <FractionBarsLab nodeId={nodeId} />;
+    case "number-line":
+      return <NumberLineLab nodeId={nodeId} />;
+    case "ratio-tape":
+      return <RatioTapeLab nodeId={nodeId} />;
+    case "balance-scale":
+      return <BalanceScaleLab nodeId={nodeId} />;
+    case "systems-lines":
+      return <SystemsLinesLab nodeId={nodeId} />;
+    default:
+      return null;
+  }
 }

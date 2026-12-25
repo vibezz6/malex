@@ -1,5 +1,6 @@
 "use client";
 
+import type { ConceptLabKind } from "./conceptLabRegistry";
 import { useId, useMemo, useState } from "react";
 import { MathText } from "@/features/stem/desk/StemMath";
 import { formatLabNum } from "./conceptLabMath";
@@ -1489,4 +1490,31 @@ export function GradientFieldLab({ nodeId }: { nodeId?: string }) {
       }
     />
   );
+}
+
+export function Wave5ConceptLabGroup({
+  kind,
+  nodeId,
+}: {
+  kind: ConceptLabKind;
+  nodeId: string;
+}) {
+  switch (kind) {
+    case "exponent-power":
+      return <ExponentPowerLab nodeId={nodeId} />;
+    case "area-tile-factor":
+      return <AreaTileFactorLab nodeId={nodeId} />;
+    case "probability-tree":
+      return <ProbabilityTreeLab nodeId={nodeId} />;
+    case "conics":
+      return <ConicsLab nodeId={nodeId} />;
+    case "taylor-approx":
+      return <TaylorApproxLab nodeId={nodeId} />;
+    case "matrix-transform":
+      return <MatrixTransformLab nodeId={nodeId} />;
+    case "gradient-field":
+      return <GradientFieldLab nodeId={nodeId} />;
+    default:
+      return null;
+  }
 }

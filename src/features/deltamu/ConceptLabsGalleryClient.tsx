@@ -4,13 +4,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { DOMAIN_LABELS, getNode } from "./graph";
-import { getConceptLabKind, type ConceptLabKind } from "./conceptLabMath";
+import { getConceptLabKind, type ConceptLabKind } from "./conceptLabRegistry";
 import {
   getCompletedLabMissionIdSet,
   getLabMissionProgress,
   getTotalLabMissionProgress,
 } from "./labMissionRegistry";
-import { ConceptLab } from "./ConceptLab";
+import { ConceptLab, preloadConceptLab } from "./ConceptLab";
 import { getNodeVisibility, getTierUnlockSummary } from "./unlocks";
 import { useDeltaMuState } from "./useDeltaMuState";
 import type { MathTier } from "./types";
@@ -418,6 +418,7 @@ export function ConceptLabsGalleryClient() {
                   </div>
                 </div>
                 <div
+                  onPointerEnter={() => preloadConceptLab(lab.nodeId)}
                   onClick={() => openLabById(lab.nodeId)}
                   className="mx-4 mt-2.5 cursor-pointer overflow-hidden rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--hairline)_85%,transparent)] bg-[var(--shelf)] transition-colors group-hover:border-[color-mix(in_srgb,var(--accent)_30%,var(--hairline))]"
                 >
@@ -430,6 +431,8 @@ export function ConceptLabsGalleryClient() {
                   <button
                     type="button"
                     aria-label={`Open ${lab.title} visual`}
+                    onPointerEnter={() => preloadConceptLab(lab.nodeId)}
+                    onFocus={() => preloadConceptLab(lab.nodeId)}
                     onClick={() => openLabById(lab.nodeId)}
                     className="atelier-press inline-flex min-h-11 shrink-0 items-center text-xs font-medium text-[var(--accent-text)] outline-none hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus-color)]"
                   >

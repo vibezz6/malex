@@ -1,12 +1,13 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, ChevronDown, PenTool } from "lucide-react";
 import { MathText } from "@/features/stem/desk/StemMath";
 import { FormulaClauses } from "../FormulaClauses";
-import { ConceptLab } from "../ConceptLab";
+import { ConceptLab, preloadConceptLab } from "../ConceptLab";
 import { ConceptLabCompactProvider } from "../ConceptLabShell";
-import { hasConceptLab } from "../conceptLabMath";
+import { hasConceptLab } from "../conceptLabRegistry";
 import { getKnowledgePoints } from "../curriculumEnrichment";
 import { DOMAIN_LABELS } from "../graph";
 import { LessonDiagram } from "../LessonDiagram";
@@ -43,6 +44,7 @@ export function SessionLearnStage({
   onApplyStepAnswer,
   onStartPractice,
 }: SharedStageProps & { onStartPractice: () => void }) {
+  const [visualExpanded, setVisualExpanded] = useState(false);
   const kps = getKnowledgePoints(node.id);
   const kp1 = kps?.[0];
   const learnMobileActions: StudioMobileAction[] = [
@@ -160,9 +162,16 @@ export function SessionLearnStage({
           {hasConceptLab(node.id) ? (
             <details
               data-testid="learn-visual-lab-disclosure"
+              onToggle={(event) => {
+                if (event.currentTarget.open) setVisualExpanded(true);
+              }}
               className="group rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)]/40"
             >
-              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2 text-xs font-medium text-[var(--muted)] outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] [&::-webkit-details-marker]:hidden">
+              <summary
+                onPointerEnter={() => preloadConceptLab(node.id)}
+                onFocus={() => preloadConceptLab(node.id)}
+                className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2 text-xs font-medium text-[var(--muted)] outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] [&::-webkit-details-marker]:hidden"
+              >
                 <span>Explore visually</span>
                 <span className="inline-flex items-center gap-1.5 font-normal text-[var(--muted)]">
                   <span>Interactive visual</span>
@@ -173,9 +182,11 @@ export function SessionLearnStage({
                 </span>
               </summary>
               <div className="border-t border-[var(--hairline)] px-3 pb-3 pt-1">
-                <ConceptLabCompactProvider value={true}>
-                  <ConceptLab key={node.id} nodeId={node.id} />
-                </ConceptLabCompactProvider>
+                {visualExpanded ? (
+                  <ConceptLabCompactProvider value={true}>
+                    <ConceptLab key={node.id} nodeId={node.id} />
+                  </ConceptLabCompactProvider>
+                ) : null}
               </div>
             </details>
           ) : node.diagram ? (

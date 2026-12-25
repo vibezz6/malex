@@ -1,4 +1,4 @@
-import { getConceptLabKind, type ConceptLabKind } from "./conceptLabMath";
+import { getConceptLabKind, type ConceptLabKind } from "./conceptLabRegistry";
 import {
   labMissionBadgeKey,
   labMissionEventId,
