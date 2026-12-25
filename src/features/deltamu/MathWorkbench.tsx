@@ -495,7 +495,7 @@ export function WorkbenchLayout({
 
   return (
     <div className="flex min-h-dvh w-full min-w-0 max-w-full flex-col overflow-x-hidden bg-[var(--bg)]">
-      <header className="sticky top-0 z-30 border-b border-[var(--hairline)] bg-[var(--surface)]/95 backdrop-blur-sm">
+      <header className="sticky top-0 z-[var(--z-sticky)] border-b border-[var(--hairline)] bg-[var(--surface)]/95 backdrop-blur-sm">
         <div className="flex min-h-12 min-w-0 max-w-full items-center gap-2 px-3 sm:px-5">
           {header}
         </div>
@@ -515,12 +515,12 @@ export function WorkbenchLayout({
                 aria-hidden="true"
                 data-testid="mobile-workbench-backdrop"
                 onClick={onClose}
-                className="fixed inset-0 z-40 bg-[var(--ink)]/25 backdrop-blur-[1px] lg:hidden"
+                className="fixed inset-0 z-[var(--z-backdrop)] bg-[var(--ink)]/25 backdrop-blur-[1px] lg:hidden"
               />
             ) : null}
             <aside
               data-testid="workbench-drawer"
-              className="fixed inset-x-0 bottom-0 z-50 flex max-h-[82dvh] min-w-0 max-w-full flex-col rounded-t-2xl border-t border-[var(--hairline)] bg-[var(--bg)] shadow-[0_-12px_36px_-14px_rgba(27,21,24,0.22)] lg:static lg:inset-auto lg:z-auto lg:block lg:max-h-none lg:rounded-none lg:border-l lg:border-t-0 lg:bg-[var(--surface-2)]/60 lg:p-4 lg:shadow-none"
+              className="overscroll-contain fixed inset-x-0 bottom-0 z-[var(--z-sheet)] flex max-h-[82dvh] min-w-0 max-w-full flex-col rounded-t-2xl border-t border-[var(--hairline)] bg-[var(--bg)] shadow-[0_-12px_36px_-14px_rgba(27,21,24,0.22)] lg:static lg:inset-auto lg:z-auto lg:block lg:max-h-none lg:rounded-none lg:border-l lg:border-t-0 lg:bg-[var(--surface-2)]/60 lg:p-4 lg:shadow-none"
             >
               <div className="shrink-0 border-b border-[var(--hairline)] bg-[var(--surface)] px-3.5 pt-2 pb-2.5 lg:hidden">
                 <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-[var(--hairline)]" aria-hidden="true" />

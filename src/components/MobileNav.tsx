@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -15,6 +15,7 @@ interface MobileNavProps {
   supabaseConfigured: boolean;
   signOutAction: () => Promise<void>;
   onSignOut: () => void;
+  onNavigate?: (href: string, event: ReactMouseEvent<HTMLAnchorElement>) => void;
 }
 
 /**
@@ -30,9 +31,11 @@ export function MobileNav({
   supabaseConfigured,
   signOutAction,
   onSignOut,
+  onNavigate,
 }: MobileNavProps) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     setOpen(false);
@@ -41,7 +44,11 @@ export function MobileNav({
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
     };
     const onPointerDown = (e: PointerEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
@@ -59,12 +66,13 @@ export function MobileNav({
   return (
     <div ref={containerRef} className="relative md:hidden">
       <button
+        ref={triggerRef}
         type="button"
         aria-label={open ? "Close menu" : "Open menu"}
         aria-expanded={open}
         aria-controls="mobile-nav-menu"
         onClick={() => setOpen((value) => !value)}
-        className="inline-flex h-11 w-11 items-center justify-center rounded-[var(--radius)] border border-transparent text-[var(--muted)] outline-none hover:border-[var(--hairline)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
+        className="inline-flex h-11 w-11 items-center justify-center rounded-[var(--radius)] border border-transparent text-[var(--muted)] outline-none hover:border-[var(--hairline)] hover:text-[var(--ink)] active:bg-[var(--surface-2)] focus-visible:shadow-[var(--focus-ring)]"
       >
         {open ? (
           <X className="h-[18px] w-[18px]" aria-hidden />
@@ -76,7 +84,9 @@ export function MobileNav({
       {open ? (
         <div
           id="mobile-nav-menu"
-          className="absolute right-0 top-full z-50 mt-2 w-64 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-2 shadow-[var(--sheet-shadow)]"
+          role="dialog"
+          aria-label="Navigation menu"
+          className="malex-menu-enter overscroll-contain absolute right-0 top-full z-[var(--z-popover)] mt-2 max-h-[calc(100dvh-5.5rem)] w-64 overflow-y-auto rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-2 shadow-[var(--sheet-hero-shadow)]"
         >
           <nav aria-label="All destinations" className="space-y-1">
             {(
@@ -104,9 +114,12 @@ export function MobileNav({
                         key={link.code}
                         href={link.href}
                         aria-current={active ? "page" : undefined}
-                        onClick={() => setOpen(false)}
+                        onClick={(event) => {
+                          onNavigate?.(link.href, event);
+                          setOpen(false);
+                        }}
                         className={cn(
-                          "flex min-h-11 items-center justify-between gap-3 rounded-[var(--radius)] px-3 text-sm outline-none focus-visible:shadow-[var(--focus-ring)]",
+                          "flex min-h-11 items-center justify-between gap-3 rounded-[var(--radius)] px-3 text-sm outline-none transition-colors active:bg-[var(--surface-2)] focus-visible:shadow-[var(--focus-ring)]",
                           active
                             ? "bg-[var(--surface-2)] font-medium text-[var(--ink)]"
                             : "text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]",
@@ -114,7 +127,13 @@ export function MobileNav({
                       >
                         <span className="min-w-0 flex-1 truncate">{link.label}</span>
                         {showDue ? (
-                          <span className="h-2 w-2 rounded-full bg-[var(--accent)]" aria-label={`${dueReviewCount} due`} />
+                          <>
+                            <span
+                              className="h-2 w-2 shrink-0 rounded-full bg-[var(--accent)]"
+                              aria-hidden="true"
+                            />
+                            <span className="sr-only">{dueReviewCount} due</span>
+                          </>
                         ) : null}
                       </Link>
                     );
@@ -128,7 +147,7 @@ export function MobileNav({
               <form action={signOutAction} onSubmit={onSignOut}>
                 <button
                   type="submit"
-                  className="flex min-h-11 w-full items-center px-3 text-left text-sm text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
+                  className="flex min-h-11 w-full items-center rounded-[var(--radius)] px-3 text-left text-sm text-[var(--muted)] outline-none hover:bg-[var(--surface-2)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
                 >
                   Sign out
                 </button>
@@ -136,7 +155,8 @@ export function MobileNav({
             ) : supabaseConfigured ? (
               <Link
                 href="/login"
-                className="flex min-h-11 items-center px-3 text-sm text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
+                onClick={() => setOpen(false)}
+                className="flex min-h-11 items-center rounded-[var(--radius)] px-3 text-sm text-[var(--muted)] outline-none hover:bg-[var(--surface-2)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
               >
                 Sign in
               </Link>

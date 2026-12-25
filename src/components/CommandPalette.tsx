@@ -527,7 +527,7 @@ export function CommandPalette({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center px-3 pt-[7vh]">
+    <div className="fixed inset-0 z-[var(--z-modal)] flex items-start justify-center px-3 pt-[7vh]">
       <button
         type="button"
         aria-label="Close command palette"
