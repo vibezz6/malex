@@ -1377,6 +1377,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
         />
       }
       onClose={() => setScratchpadOpen(false)}
+      promptRecap={problem.prompt ? <MathText text={problem.prompt} /> : undefined}
       header={
         <StudioHud
           progressPct={progressValue}

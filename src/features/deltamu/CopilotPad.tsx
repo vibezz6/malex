@@ -431,19 +431,30 @@ export function CopilotPad({
         </p>
       ) : null}
 
-      {/* Inline contextual tools: Concept Lab + Prerequisite */}
+      {/* Inline contextual tools: Concept Lab (in-place tab switch when available) + Prerequisite */}
       {inlineActions.length > 0 ? (
         <div className="flex flex-wrap items-center gap-1.5">
-          {inlineActions.map((act) => (
-            <Link
-              key={act.href}
-              href={act.href}
-              className="inline-flex min-h-11 items-center gap-1 rounded-full border border-[var(--hairline)] bg-[var(--surface-2)] px-3 text-[11px] font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)] sm:min-h-8 sm:px-2.5"
-            >
-              <span>{act.label}</span>
-              <ArrowUpRight className="h-3 w-3 shrink-0" aria-hidden />
-            </Link>
-          ))}
+          {inlineActions.map((act) =>
+            act.kind === "concept-lab" && onOpenLabTab ? (
+              <button
+                key={act.href}
+                type="button"
+                onClick={onOpenLabTab}
+                className="inline-flex min-h-11 items-center gap-1 rounded-full border border-[var(--hairline)] bg-[var(--surface-2)] px-3 text-[11px] font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)] sm:min-h-8 sm:px-2.5"
+              >
+                <span>{act.label}</span>
+              </button>
+            ) : (
+              <Link
+                key={act.href}
+                href={act.href}
+                className="inline-flex min-h-11 items-center gap-1 rounded-full border border-[var(--hairline)] bg-[var(--surface-2)] px-3 text-[11px] font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)] sm:min-h-8 sm:px-2.5"
+              >
+                <span>{act.label}</span>
+                <ArrowUpRight className="h-3 w-3 shrink-0" aria-hidden />
+              </Link>
+            ),
+          )}
         </div>
       ) : null}
 
