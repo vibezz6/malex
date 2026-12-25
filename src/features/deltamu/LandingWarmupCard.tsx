@@ -24,6 +24,18 @@ function diagnoseWarmupMiss(raw: string): string {
   return "Start by adding $7$ to both sides to get $3x = 21$. Then divide by $3$.";
 }
 
+function formatSafePreview(raw: string): string | null {
+  const cleaned = raw.trim().replace(/^x\s*=\s*/i, "");
+  if (!cleaned || cleaned.length > 16) return null;
+  if (!/^-?\d+(?:\.\d+|\/\d+)?$/.test(cleaned)) return null;
+  if (cleaned.includes("/")) {
+    const [num, den] = cleaned.split("/");
+    if (!den) return null;
+    return `$x = \\frac{${num}}{${den}}$`;
+  }
+  return `$x = ${cleaned}$`;
+}
+
 export function LandingWarmupCard() {
   const [typed, setTyped] = useState("");
   const [solved, setSolved] = useState(false);
@@ -65,17 +77,19 @@ export function LandingWarmupCard() {
     setNudge(null);
   };
 
+  const livePreview = !solved ? formatSafePreview(typed) : null;
+
   return (
     <aside
       aria-label="Try one problem"
-      className="min-w-0 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-5 shadow-[var(--sheet-shadow)] sm:p-6"
+      className="atelier-hero-sheet min-w-0 overflow-hidden border-t-2 border-t-[color-mix(in_srgb,var(--accent)_58%,var(--hairline))] p-5 sm:p-7"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-sm font-medium text-[var(--ink)]">
+        <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--muted)]">
           Try one problem
         </span>
         {solved ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[color-mix(in_srgb,var(--ok)_14%,var(--surface))] px-2.5 py-0.5 text-xs font-medium text-[var(--ok)]">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[color-mix(in_srgb,var(--ok)_30%,var(--hairline))] bg-[color-mix(in_srgb,var(--ok)_10%,var(--surface))] px-2.5 py-0.5 text-xs font-medium text-[var(--ok)]">
             <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden />
             <span>Solved</span>
           </span>
@@ -84,13 +98,18 @@ export function LandingWarmupCard() {
         )}
       </div>
 
-      <div className="mt-4 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-4 py-5 text-center">
+      <div className="mt-4 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--shelf)] px-4 py-6 text-center">
         <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--muted)]">
           Solve for x
         </p>
-        <div className="mt-2 max-w-full overflow-x-auto text-2xl text-[var(--ink)] sm:text-[1.75rem]">
+        <div className="mt-2.5 max-w-full overflow-x-auto text-2xl text-[var(--ink)] sm:text-[1.9rem]">
           <MathText text={"$3x - 7 = 14$"} />
         </div>
+        {livePreview ? (
+          <div className="mt-2.5 inline-flex items-center rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-3 py-0.5 text-sm text-[var(--accent-text)]">
+            <MathText text={livePreview} />
+          </div>
+        ) : null}
       </div>
 
       {!solved ? (
@@ -110,8 +129,8 @@ export function LandingWarmupCard() {
                   aria-label={`Try x equals ${choice}`}
                   className={
                     isWrong
-                      ? "inline-flex min-h-11 items-center justify-center rounded-[var(--radius)] border border-[var(--ochre)]/60 bg-[color-mix(in_srgb,var(--ochre)_10%,var(--surface))] font-mono text-sm font-medium text-[var(--ink)] transition-colors"
-                      : "inline-flex min-h-11 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] font-mono text-sm font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]/50"
+                      ? "atelier-press inline-flex min-h-11 items-center justify-center rounded-[var(--radius)] border border-[var(--ochre)]/60 bg-[color-mix(in_srgb,var(--ochre)_10%,var(--surface))] font-mono text-sm font-medium text-[var(--muted)] line-through decoration-[var(--ochre)]/70 transition-colors"
+                      : "atelier-press inline-flex min-h-11 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] font-mono text-sm font-medium text-[var(--ink)] shadow-[var(--sheet-shadow)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]/50 hover:text-[var(--accent-text)]"
                   }
                 >
                   {choice}
@@ -136,7 +155,7 @@ export function LandingWarmupCard() {
             <button
               type="submit"
               disabled={!typed.trim()}
-              className="inline-flex min-h-11 sm:min-h-10 shrink-0 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-4 sm:px-3.5 text-xs font-semibold text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] disabled:cursor-not-allowed disabled:opacity-50"
+              className="atelier-press inline-flex min-h-11 sm:min-h-10 shrink-0 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-4 sm:px-3.5 text-xs font-semibold text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] disabled:cursor-not-allowed disabled:opacity-50"
             >
               Check
             </button>
@@ -145,7 +164,7 @@ export function LandingWarmupCard() {
           {nudge ? (
             <div
               role="status"
-              className="rounded-[var(--radius)] border border-[var(--ochre)]/35 bg-[color-mix(in_srgb,var(--ochre)_8%,var(--surface))] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--ink)]"
+              className="malex-step-spotlight rounded-[var(--radius)] border border-[var(--ochre)]/35 bg-[color-mix(in_srgb,var(--ochre)_8%,var(--surface))] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--ink)]"
             >
               <MathText text={nudge} />
             </div>
@@ -156,12 +175,12 @@ export function LandingWarmupCard() {
           )}
         </div>
       ) : (
-        <div className="mt-4 space-y-3">
+        <div className="malex-sheet-swap mt-4 space-y-3">
           <ol className="space-y-2 text-sm">
             <li className="flex items-center justify-between gap-3 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3.5 py-2.5">
-              <span className="flex min-w-0 items-baseline gap-2.5">
-                <span className="font-mono text-[11px] font-medium text-[var(--accent-text)]">
-                  1.
+              <span className="flex min-w-0 items-center gap-2.5">
+                <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] font-mono text-[10px] font-semibold text-[var(--accent-text)]">
+                  1
                 </span>
                 <span className="truncate text-[var(--muted)]">Add 7 to both sides</span>
               </span>
@@ -171,8 +190,10 @@ export function LandingWarmupCard() {
             </li>
 
             <li className="flex items-center justify-between gap-3 rounded-[var(--radius)] border border-[var(--ok)]/35 bg-[color-mix(in_srgb,var(--ok)_6%,var(--surface))] px-3.5 py-2.5">
-              <span className="flex min-w-0 items-baseline gap-2.5">
-                <span className="font-mono text-[11px] font-medium text-[var(--ok)]">2.</span>
+              <span className="flex min-w-0 items-center gap-2.5">
+                <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--ok)_16%,var(--surface))] font-mono text-[10px] font-semibold text-[var(--ok)]">
+                  2
+                </span>
                 <span className="truncate text-[var(--ink)]">Divide both sides by 3</span>
               </span>
               <span className="shrink-0 font-medium text-[var(--ok)]">
@@ -184,14 +205,14 @@ export function LandingWarmupCard() {
           <div className="flex flex-wrap items-center gap-2 pt-1">
             <Link
               href="/diagnostic?warmup=1"
-              className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-[var(--accent-fg)] shadow-[var(--sheet-shadow)] transition-colors hover:bg-[var(--accent-hover)] sm:text-sm"
+              className="atelier-press inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-[var(--accent-fg)] shadow-[var(--sheet-shadow)] transition-colors hover:bg-[var(--accent-hover)] sm:text-sm"
             >
               <span>Continue to Placement</span>
               <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
             </Link>
             <Link
               href="/session/place-value"
-              className="inline-flex min-h-11 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3.5 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+              className="atelier-press inline-flex min-h-11 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3.5 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
             >
               Start Unit 1
             </Link>
@@ -200,7 +221,7 @@ export function LandingWarmupCard() {
               onClick={reset}
               aria-label="Reset warm-up"
               title="Try again"
-              className="inline-flex min-h-11 items-center justify-center gap-1 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 text-xs text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)]"
+              className="atelier-press inline-flex min-h-11 items-center justify-center gap-1 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 text-xs text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)]"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden />
             </button>

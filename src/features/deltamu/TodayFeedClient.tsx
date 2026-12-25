@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { MathText } from "@/features/stem/desk/StemMath";
 import { computeClinicSummary } from "./clinicRegistry";
+import { FormulaClauses } from "./FormulaClauses";
 import { getFrontierNodes, getNode } from "./graph";
 import { computeMultistepSummary, pickScheduledMultistepTask } from "./multistepRegistry";
 import { getNextReadySentinel, SENTINEL_BOSS_SEGMENTS } from "./sentinels";
@@ -48,6 +49,8 @@ interface StudyDeckCard {
   meta: string;
   href: string;
   ctaLabel: string;
+  formula?: string;
+  progressPct?: number;
   featured?: boolean;
   testId?: string;
 }
@@ -100,6 +103,7 @@ export function TodayFeedClient() {
       meta: `~${Math.max(3, openSlips.length * 3)} min`,
       href: "/session/slips",
       ctaLabel: "Practice Mistakes →",
+      formula: firstSlipNode?.formula,
       featured: true,
       testId: "today-task-repair",
     });
@@ -123,6 +127,8 @@ export function TodayFeedClient() {
       meta: "~6 min",
       href: `/session/${primaryLesson.id}`,
       ctaLabel: progress > 0 ? "Continue Lesson →" : "Start Lesson →",
+      formula: primaryLesson.formula,
+      progressPct: progress > 0 ? progress : undefined,
       featured: deck.length === 0,
       testId: "today-task-lesson",
     });
@@ -147,6 +153,7 @@ export function TodayFeedClient() {
       meta: `~${compressedReview.estMinutes} min`,
       href: singleDue ? `/session/${singleDue.node.id}?mode=review` : "/session/review",
       ctaLabel: "Start Review →",
+      formula: singleDue?.node.formula,
       featured: deck.length === 0,
       testId: "today-task-review",
     });
@@ -265,16 +272,16 @@ export function TodayFeedClient() {
       : [];
 
   return (
-    <div className="mx-auto w-full max-w-3xl min-w-0 space-y-5 pb-20 sm:pb-10">
-      {/* Compact Header: Unit Progress + Daily Pace */}
+    <div className="mx-auto w-full max-w-3xl min-w-0 space-y-6 pb-20 sm:space-y-7 sm:pb-12">
+      {/* Unboxed Editorial Masthead directly on stationery canvas */}
       <section
         aria-label="Course progress and pace"
         data-testid="today-header"
-        className="min-w-0 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-5 shadow-[var(--sheet-shadow)] sm:px-6 sm:py-5"
+        className="min-w-0 border-b border-[var(--hairline)] pb-5"
       >
-        <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0">
-            <h1 className="atelier-serif text-2xl font-normal tracking-tight text-[var(--ink)] sm:text-3xl">
+            <h1 className="atelier-serif text-3xl font-normal tracking-tight text-[var(--ink)] sm:text-[2.25rem]">
               Today
             </h1>
             <p className="mt-1 text-sm text-[var(--muted)]">
@@ -294,7 +301,7 @@ export function TodayFeedClient() {
           {showCompletionEta ? (
             <div
               data-testid="today-calculus-eta"
-              className="min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3.5 py-2 text-left sm:text-right"
+              className="atelier-shelf min-w-0 px-3.5 py-2 text-left sm:text-right"
             >
               <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
                 Est. completion
@@ -313,7 +320,7 @@ export function TodayFeedClient() {
           ) : null}
         </div>
 
-        <div className="mt-4 flex min-w-0 flex-wrap items-center gap-3 border-t border-[var(--hairline)] pt-3.5">
+        <div className="mt-4 flex min-w-0 flex-wrap items-center gap-3">
           <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-medium text-[var(--muted)]">
             <span>Daily pace</span>
             {summary.todayXp >= summary.dailyGoalXp ? (
@@ -335,7 +342,7 @@ export function TodayFeedClient() {
             aria-label="Daily pace progress"
           >
             <div
-              className={`h-full rounded-full transition-all duration-300 ${
+              className={`malex-progress-glide h-full rounded-full ${
                 summary.todayXp >= summary.dailyGoalXp
                   ? "bg-[var(--ok)]"
                   : "bg-[var(--progress-fill)]"
@@ -351,7 +358,7 @@ export function TodayFeedClient() {
             }}
             title="Click to adjust daily goal"
             aria-label={`Daily goal ${summary.todayXp} of ${summary.dailyGoalXp} XP. Click to change target.`}
-            className="tabular inline-flex min-h-11 shrink-0 items-center rounded-md border border-[var(--hairline)] bg-[var(--surface-2)] px-3 py-1 font-mono text-xs text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)] sm:min-h-8 sm:px-2.5"
+            className="atelier-press tabular inline-flex min-h-11 shrink-0 items-center rounded-md border border-[var(--hairline)] bg-[var(--surface)] px-3 py-1 font-mono text-xs text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)] sm:min-h-8 sm:px-2.5"
           >
             <span className="font-semibold text-[var(--ink)]">{summary.todayXp}</span>
             <span className="mx-1">/</span>
@@ -360,36 +367,72 @@ export function TodayFeedClient() {
         </div>
       </section>
 
-      {/* Hero Next Step */}
+      {/* ONE Unmistakable Elevated Hero Focus Sheet */}
       {heroCard ? (
         <section aria-label="Next step" className="min-w-0">
           <article
             data-testid={heroCard.testId}
-            className="min-w-0 rounded-[var(--radius-lg)] border border-[color-mix(in_srgb,var(--accent)_42%,var(--hairline))] bg-[var(--surface)] p-6 shadow-[var(--sheet-shadow)] sm:p-7"
+            className={`atelier-hero-sheet min-w-0 overflow-hidden border-t-2 p-6 sm:p-8 ${
+              heroCard.tone === "ochre"
+                ? "border-t-[color-mix(in_srgb,var(--ochre)_65%,var(--hairline))]"
+                : "border-t-[color-mix(in_srgb,var(--accent)_65%,var(--hairline))]"
+            }`}
           >
-            <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--muted)]">
-              <span
-                className={`h-2 w-2 shrink-0 rounded-full ${
-                  heroCard.tone === "ochre" ? "bg-[var(--ochre)]" : "bg-[var(--accent)]"
-                }`}
-                aria-hidden="true"
-              />
-              <span className="font-medium text-[var(--accent-text)]">{heroCard.category}</span>
-              <span aria-hidden="true">·</span>
-              <span className="tabular font-mono text-[11px]">{heroCard.meta}</span>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted)]">
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className={`h-2 w-2 shrink-0 rounded-full ${
+                    heroCard.tone === "ochre" ? "bg-[var(--ochre)]" : "bg-[var(--accent)]"
+                  }`}
+                  aria-hidden="true"
+                />
+                <span className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--accent-text)]">
+                  {heroCard.category}
+                </span>
+              </div>
+              <span className="tabular font-mono text-[11px] text-[var(--muted)]">
+                {heroCard.meta}
+              </span>
             </div>
 
-            <h2 className="atelier-serif mt-2.5 text-2xl font-normal leading-snug tracking-tight text-[var(--ink)] sm:text-[1.85rem]">
+            <h2 className="atelier-serif mt-3 text-2xl font-normal leading-snug tracking-tight text-[var(--ink)] sm:text-[2rem]">
               {heroCard.title}
             </h2>
             <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-[var(--muted)]">
               <MathText text={heroCard.subtitle} />
             </p>
 
-            <div className="mt-5">
+            {heroCard.formula ? (
+              <div
+                data-testid="today-hero-formula"
+                className="mt-5 min-w-0 max-w-full overflow-x-auto rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--hairline)_80%,transparent)] bg-[var(--shelf)] px-4 py-3 text-center text-sm text-[var(--ink)] sm:text-[15px]"
+              >
+                <FormulaClauses
+                  formula={heroCard.formula}
+                  display
+                  className="flex min-w-0 flex-wrap items-baseline justify-center gap-x-5 gap-y-1.5 text-base text-[var(--ink)]"
+                />
+              </div>
+            ) : null}
+
+            {heroCard.progressPct && heroCard.progressPct > 0 ? (
+              <div className="mt-4 flex items-center gap-2.5">
+                <div className="h-1 flex-1 overflow-hidden rounded-full bg-[var(--sunken)]">
+                  <div
+                    className="malex-progress-glide h-full rounded-full bg-[var(--progress-fill)]"
+                    style={{ width: `${heroCard.progressPct}%` }}
+                  />
+                </div>
+                <span className="tabular shrink-0 font-mono text-[10px] text-[var(--muted)]">
+                  {heroCard.progressPct}% complete
+                </span>
+              </div>
+            ) : null}
+
+            <div className="mt-6">
               <Link
                 href={heroCard.href}
-                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-6 py-2.5 text-sm font-semibold text-[var(--accent-fg)] shadow-[var(--sheet-shadow)] transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:w-auto"
+                className="atelier-press inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-6 py-2.5 text-sm font-semibold text-[var(--accent-fg)] shadow-[var(--sheet-shadow)] transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:w-auto"
               >
                 <span>{heroCard.ctaLabel.replace(/\s*→$/, "")}</span>
                 <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
@@ -399,66 +442,82 @@ export function TodayFeedClient() {
         </section>
       ) : null}
 
-      {/* Secondary Queue Items (only when genuinely relevant) */}
+      {/* Quiet Hairline-Divided Stationery Ledger for Secondary Tasks */}
       {secondaryCards.length > 0 ? (
-        <section aria-label="Up next" className="min-w-0 space-y-3">
-          {secondaryCards.map((card) => {
-            const dotToneClass =
-              card.tone === "ochre"
-                ? "bg-[var(--ochre)]"
-                : card.tone === "ok"
-                  ? "bg-[var(--ok)]"
-                  : card.tone === "accent"
-                    ? "bg-[var(--accent)]"
-                    : "bg-[var(--muted)]";
+        <section aria-label="Up next" className="min-w-0">
+          <div className="mb-2.5 flex items-baseline justify-between px-0.5">
+            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--muted)]">
+              Also on your desk
+            </p>
+            <span className="tabular font-mono text-[10px] text-[var(--muted)]">
+              {secondaryCards.length} {secondaryCards.length === 1 ? "item" : "items"}
+            </span>
+          </div>
+          <div
+            data-testid="today-secondary-ledger"
+            className="atelier-ledger divide-y divide-[var(--hairline)] overflow-hidden"
+          >
+            {secondaryCards.map((card) => {
+              const dotToneClass =
+                card.tone === "ochre"
+                  ? "bg-[var(--ochre)]"
+                  : card.tone === "ok"
+                    ? "bg-[var(--ok)]"
+                    : card.tone === "accent"
+                      ? "bg-[var(--accent)]"
+                      : "bg-[var(--muted)]";
 
-            return (
-              <article
-                key={card.id}
-                data-testid={card.testId}
-                className="min-w-0 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-5 shadow-[var(--sheet-shadow)] transition-colors hover:border-[color-mix(in_srgb,var(--accent)_35%,var(--hairline))] sm:px-6 sm:py-5"
-              >
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--muted)]">
-                      <span className={`h-2 w-2 shrink-0 rounded-full ${dotToneClass}`} aria-hidden="true" />
-                      <span className="font-medium">{card.category}</span>
-                      {card.meta ? (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span className="tabular font-mono text-[11px]">{card.meta}</span>
-                        </>
-                      ) : null}
+              return (
+                <article
+                  key={card.id}
+                  data-testid={card.testId}
+                  className="min-w-0 px-5 py-4 transition-colors hover:bg-[var(--surface-2)]/45 sm:px-6 sm:py-4.5"
+                >
+                  <div className="flex flex-col gap-3.5 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--muted)]">
+                        <span
+                          className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotToneClass}`}
+                          aria-hidden="true"
+                        />
+                        <span className="font-medium">{card.category}</span>
+                        {card.meta ? (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="tabular font-mono text-[11px]">{card.meta}</span>
+                          </>
+                        ) : null}
+                      </div>
+                      <h2 className="atelier-serif mt-1 text-lg font-normal leading-snug tracking-tight text-[var(--ink)] sm:text-[1.2rem]">
+                        {card.title}
+                      </h2>
+                      <p className="mt-0.5 text-sm leading-relaxed text-[var(--muted)]">
+                        <MathText text={card.subtitle} />
+                      </p>
                     </div>
-                    <h2 className="atelier-serif mt-1 text-xl font-normal leading-snug tracking-tight text-[var(--ink)]">
-                      {card.title}
-                    </h2>
-                    <p className="mt-1 text-sm leading-relaxed text-[var(--muted)]">
-                      <MathText text={card.subtitle} />
-                    </p>
-                  </div>
 
-                  <Link
-                    href={card.href}
-                    className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-4 py-2 text-sm font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
-                  >
-                    {card.ctaLabel}
-                  </Link>
-                </div>
-              </article>
-            );
-          })}
+                    <Link
+                      href={card.href}
+                      className="atelier-press inline-flex min-h-11 shrink-0 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-4 py-2 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--surface)] hover:text-[var(--accent-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:min-h-10 sm:text-sm"
+                    >
+                      {card.ctaLabel}
+                    </Link>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
         </section>
       ) : null}
 
-      {/* Progressive Disclosure: Extra Practice links appear naturally once topics unlock */}
+      {/* Quiet Supporting Shelf: Extra Practice links appear naturally once topics unlock */}
       {extraPracticeLinks.length > 0 ? (
         <nav
           aria-label="Extra practice"
           data-testid="today-extra-practice"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)]/80 px-4 py-2.5"
+          className="atelier-shelf flex flex-wrap items-center justify-between gap-2 px-4 py-2.5"
         >
-          <span className="text-xs font-medium text-[var(--muted)]">
+          <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
             Extra practice
           </span>
           <div className="flex flex-wrap items-center gap-1.5">
@@ -466,7 +525,7 @@ export function TodayFeedClient() {
               <Link
                 key={item.href}
                 href={item.href}
-                className="inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] sm:min-h-9"
+                className="atelier-press inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] sm:min-h-9"
               >
                 {item.label}
               </Link>
@@ -475,7 +534,7 @@ export function TodayFeedClient() {
         </nav>
       ) : null}
 
-      <footer className="flex flex-wrap items-center justify-between gap-3 px-1 pt-1 text-xs text-[var(--muted)]">
+      <footer className="flex flex-wrap items-center justify-between gap-3 px-0.5 pt-1 text-xs text-[var(--muted)]">
         <span className="tabular">
           {eta.masteredTopics} of {eta.totalTopics} topics mastered
           {stats.streakDays > 0 ? ` · ${stats.streakDays}d active` : ""}
