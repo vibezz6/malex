@@ -1,16 +1,15 @@
 import type { FractionBarSpec } from "@/features/stem/sampleLessons";
 
 /**
- * FractionBar — a calm inline SVG bar split into equal parts, with `filled`
- * shaded in the accent. The picture for "a/b means a of b equal pieces".
- * Themed via the Ink & Paper tokens; no client JS.
+ * FractionBar — a calm inline SVG bar split into equal parts, with `filled` shaded.
  */
 export function FractionBar({ spec }: { spec: FractionBarSpec }) {
   const parts = Math.max(1, spec.parts);
   const filled = Math.max(0, Math.min(spec.filled, parts));
   const W = 280;
-  const H = 36;
-  const cellW = W / parts;
+  const H = 38;
+  const gap = parts > 10 ? 1.5 : 2.5;
+  const cellW = (W - gap * (parts - 1) - 2) / parts;
   return (
     <svg
       viewBox={`0 0 ${W} ${H}`}
@@ -22,14 +21,14 @@ export function FractionBar({ spec }: { spec: FractionBarSpec }) {
       {Array.from({ length: parts }).map((_, i) => (
         <rect
           key={i}
-          x={i * cellW + 0.75}
-          y={6}
-          width={cellW - 1.5}
+          x={1 + i * (cellW + gap)}
+          y={7}
+          width={Math.max(2, cellW)}
           height={24}
-          rx={2}
+          rx={3}
           fill={i < filled ? "var(--accent-bg-strong)" : "var(--bg-sunken)"}
           stroke={i < filled ? "var(--accent-border)" : "var(--rule)"}
-          strokeWidth={1}
+          strokeWidth={1.1}
         />
       ))}
     </svg>

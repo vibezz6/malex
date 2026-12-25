@@ -189,7 +189,7 @@ function AppShellInner({
               {moreOpen ? (
                 <div
                   role="menu"
-                  className="absolute left-1/2 top-full z-50 mt-2 w-64 -translate-x-1/2 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-2 shadow-[var(--sheet-shadow)]"
+                  className="malex-dialog-enter absolute left-1/2 top-full z-50 mt-2 w-64 -translate-x-1/2 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-2 shadow-[var(--sheet-hero-shadow)]"
                 >
                   <p className="px-2.5 pb-1 pt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
                     Extra Practice
@@ -269,9 +269,10 @@ function AppShellInner({
               onClick={() => setCommandOpen(true)}
               aria-label="Search ⌘K"
               title="Search (⌘K)"
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius)] border border-transparent text-[var(--muted)] outline-none hover:border-[var(--hairline)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
+              className="atelier-press inline-flex h-9 shrink-0 items-center gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)]/70 px-2.5 text-xs text-[var(--muted)] outline-none transition-colors hover:border-[var(--accent)] hover:bg-[var(--surface)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
             >
-              <Search className="h-[17px] w-[17px]" aria-hidden />
+              <Search className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              <kbd className="font-mono text-[10px] tracking-wider text-[var(--muted)]">⌘K</kbd>
             </button>
 
             <QuickThemeButton />

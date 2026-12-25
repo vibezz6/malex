@@ -6,6 +6,7 @@ import { FractionBar } from "@/features/stem/FractionBar";
 import { PercentGrid } from "@/features/stem/PercentGrid";
 import { AreaRect } from "@/features/stem/AreaRect";
 import { AngleVisual } from "@/features/stem/AngleVisual";
+import { CircleVisual } from "@/features/stem/CircleVisual";
 import { CoordinateVisual } from "@/features/stem/CoordinateVisual";
 import {
   PrismVisual,
@@ -714,6 +715,56 @@ describe("foundational figures", () => {
     }
     expect(cssSource).toContain("@custom-variant dark");
     expect(cssSource).toMatch(/@layer base\s*\{[\s\S]*?\*\s*\{[\s\S]*?border-color:\s*var\(--hairline\);/);
+  });
+
+  it("CoordinateVisual renders crisp x/y axis labels and numeric ticks on windowed planes", () => {
+    const { container } = render(
+      <CoordinateVisual
+        spec={{
+          kind: "coordinate",
+          points: [{ x: 3, y: 3 }],
+          segments: [
+            { x1: 0, y1: 0, x2: 6, y2: 6 },
+            { x1: 0, y1: 6, x2: 6, y2: 0, tone: "ink" },
+          ],
+          window: { minX: -1, maxX: 7, minY: -1, maxY: 7 },
+          label: "intersection",
+        }}
+      />,
+    );
+    const texts = [...container.querySelectorAll("text")].map((el) => el.textContent);
+    expect(texts).toContain("x");
+    expect(texts).toContain("y");
+    expect(texts).toContain("2");
+    expect(texts).toContain("4");
+    expect(container.querySelectorAll("circle").length).toBe(1);
+  });
+
+  it("CircleVisual uses WCAG-safe --accent-text for radius labels across all palettes", () => {
+    const { container } = render(
+      <CircleVisual spec={{ kind: "circle", radius: 5, label: "r = 5" }} />,
+    );
+    const radiusText = [...container.querySelectorAll("text")].find((el) => el.textContent === "r=5");
+    expect(radiusText?.getAttribute("fill")).toBe("var(--accent-text)");
+  });
+
+  it("defines 3-tier Atelier elevation tokens and reduced-motion-safe primitives in globals.css", () => {
+    const cssSource = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+    for (const token of [
+      "--shelf:",
+      "--sheet-hero-shadow:",
+      ".atelier-hero-sheet",
+      ".atelier-shelf",
+      ".atelier-ledger",
+      ".malex-sheet-swap",
+      ".malex-step-spotlight",
+      ".malex-dialog-enter",
+      ".malex-progress-glide",
+      ".atelier-press",
+    ]) {
+      expect(cssSource).toContain(token);
+    }
+    expect(cssSource).toContain("prefers-reduced-motion: reduce");
   });
 
   it("preserves natural SVG max-width caps inside LessonDiagram", () => {

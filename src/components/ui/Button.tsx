@@ -25,9 +25,9 @@ const sizeClass: Record<Size, string> = {
 
 const variantClass: Record<Variant, string> = {
   primary:
-    "border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] hover:border-[var(--accent-hover)]",
+    "border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)] shadow-[var(--sheet-shadow)] hover:bg-[var(--accent-hover)] hover:border-[var(--accent-hover)]",
   secondary:
-    "border border-[var(--hairline)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--accent)] hover:text-[var(--accent)]",
+    "border border-[var(--hairline)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--accent)] hover:text-[var(--accent-text)]",
   ghost:
     "border border-transparent text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[color-mix(in_srgb,var(--ink)_6%,transparent)]",
 };
@@ -48,7 +48,7 @@ export function Button({
       aria-busy={loading || undefined}
       disabled={disabled || loading}
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-[var(--radius)] font-medium transition-colors",
+        "atelier-press inline-flex items-center justify-center gap-2 rounded-[var(--radius)] font-medium transition-colors",
         "outline-none focus-visible:shadow-[var(--focus-ring)] disabled:cursor-not-allowed disabled:border-[var(--hairline)] disabled:bg-[var(--disabled-bg)] disabled:text-[var(--disabled-fg)] disabled:hover:border-[var(--hairline)] disabled:hover:bg-[var(--disabled-bg)] disabled:hover:text-[var(--disabled-fg)]",
         sizeClass[size],
         variantClass[variant],
