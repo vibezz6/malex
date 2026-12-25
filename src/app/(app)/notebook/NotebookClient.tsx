@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
+import { handleTabListKeyDown } from "@/lib/a11y/tabKeyNav";
 import { formatRelativeTime } from "@/lib/relativeTime";
 import {
   deleteNote,
@@ -118,6 +119,7 @@ export function NotebookClient() {
   const [selectedId, setSelectedId] = useState("place-value");
   const [topicId, setTopicId] = useState("");
   const [focusDraft, setFocusDraft] = useState(false);
+  const [liveStatus, setLiveStatus] = useState("");
 
   useEffect(() => {
     setNotes(readNotes());
@@ -203,6 +205,7 @@ export function NotebookClient() {
     saveNote(text, null, topicId || null);
     setNotes(readNotes());
     setDraft("");
+    setLiveStatus("Saved note to My Notes.");
   }
 
   function saveConceptToNotes(nodeId: string) {
@@ -219,6 +222,7 @@ export function NotebookClient() {
     setQuery("");
     setTab("notes");
     setFocusDraft(true);
+    setLiveStatus(`Saved ${node.shortTitle} to My Notes.`);
   }
 
   function togglePin(note: StudyNote) {
@@ -370,15 +374,30 @@ export function NotebookClient() {
           className="atelier-hero-sheet flex min-h-0 min-w-0 flex-col p-5 sm:p-7"
           aria-label="Concept guide and notes"
         >
+          <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+            {liveStatus}
+          </div>
           <div
             role="tablist"
             aria-label="Notes sections"
+            onKeyDown={(event) =>
+              handleTabListKeyDown(
+                event,
+                [{ id: "guide" }, { id: "notes" }],
+                tab,
+                setTab,
+                "notebook-tab",
+              )
+            }
             className="flex shrink-0 items-center gap-6 border-b border-[var(--hairline)]"
           >
             <button
+              id="notebook-tab-guide"
               type="button"
               role="tab"
+              tabIndex={tab === "guide" ? 0 : -1}
               aria-selected={tab === "guide"}
+              aria-controls="notebook-panel-guide"
               onClick={() => setTab("guide")}
               className={
                 tab === "guide"
@@ -389,9 +408,12 @@ export function NotebookClient() {
               Concept Guide
             </button>
             <button
+              id="notebook-tab-notes"
               type="button"
               role="tab"
+              tabIndex={tab === "notes" ? 0 : -1}
               aria-selected={tab === "notes"}
+              aria-controls="notebook-panel-notes"
               onClick={() => {
                 setTab("notes");
                 setFocusDraft(true);
@@ -406,7 +428,12 @@ export function NotebookClient() {
             </button>
           </div>
 
-          <div className="min-h-0 pt-5">
+          <div
+            id={tab === "guide" ? "notebook-panel-guide" : "notebook-panel-notes"}
+            role="tabpanel"
+            aria-labelledby={tab === "guide" ? "notebook-tab-guide" : "notebook-tab-notes"}
+            className="min-h-0 pt-5"
+          >
             {tab === "guide" ? (
               selected ? (
                 guideOpen ? (

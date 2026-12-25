@@ -164,28 +164,29 @@ export function StepsPad({
                 >
                   Step {index + 1}
                 </label>
-                {verdict.status === "equivalent" ? (
-                  <span className="rounded-full border border-[color-mix(in_srgb,var(--ok)_35%,var(--hairline))] bg-[color-mix(in_srgb,var(--ok)_8%,var(--surface))] px-2 py-0.5 font-mono text-[10px] font-medium text-[var(--ok)]">
-                    Equivalent
-                  </span>
-                ) : null}
-                {verdict.status === "mismatch" ? (
-                  <span className="inline-flex flex-wrap items-center gap-1.5">
+                <span role="status" aria-live="polite" aria-atomic="true" className="inline-flex items-center">
+                  {verdict.status === "equivalent" ? (
+                    <span className="rounded-full border border-[color-mix(in_srgb,var(--ok)_35%,var(--hairline))] bg-[color-mix(in_srgb,var(--ok)_8%,var(--surface))] px-2 py-0.5 font-mono text-[10px] font-medium text-[var(--ok)]">
+                      Equivalent
+                    </span>
+                  ) : null}
+                  {verdict.status === "mismatch" ? (
                     <span className="rounded-full border border-[color-mix(in_srgb,var(--ochre)_40%,var(--hairline))] bg-[color-mix(in_srgb,var(--ochre)_10%,var(--surface))] px-2 py-0.5 font-mono text-[10px] font-medium text-[var(--ochre)]">
                       Check this step
                     </span>
-                    {onAskTutor ? (
-                      <button
-                        type="button"
-                        data-testid="steps-ask-tutor-btn"
-                        onClick={onAskTutor}
-                        className="inline-flex min-h-11 items-center rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-[11px] font-medium text-[var(--accent-text)] transition-colors hover:border-[var(--accent)] sm:min-h-7"
-                      >
-                        Ask Tutor →
-                      </button>
-                    ) : null}
-                  </span>
+                  ) : null}
+                </span>
+                {verdict.status === "mismatch" && onAskTutor ? (
+                  <button
+                    type="button"
+                    data-testid="steps-ask-tutor-btn"
+                    onClick={onAskTutor}
+                    className="inline-flex min-h-11 items-center rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-[11px] font-medium text-[var(--accent-text)] transition-colors hover:border-[var(--accent)] sm:min-h-7"
+                  >
+                    Ask Tutor →
+                  </button>
                 ) : null}
+
                 <button
                   type="button"
                   aria-label={`Delete step ${index + 1}`}

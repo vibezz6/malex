@@ -10,6 +10,7 @@ import {
   RotateCcw,
   Sparkles,
 } from "lucide-react";
+import { handleTabListKeyDown } from "@/lib/a11y/tabKeyNav";
 import { MathText } from "@/features/stem/desk/StemMath";
 import { checkMathAnswer } from "./answerCheck";
 import {
@@ -578,13 +579,30 @@ export function DiagnosticClient() {
             ) : null}
 
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className="text-xs font-medium text-[var(--muted)]">
+              <h1 className="text-xs font-medium text-[var(--muted)]">
                 Unit {currentNode.tier} · {DOMAIN_LABELS[currentNode.domain]} ·{" "}
                 {currentNode.shortTitle}
-              </span>
-              <div className="flex rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-0.5 text-xs">
+              </h1>
+              <div
+                role="tablist"
+                aria-label="Answer input mode"
+                onKeyDown={(event) =>
+                  handleTabListKeyDown(
+                    event,
+                    [{ id: "type" }, { id: "choice" }],
+                    answerMode,
+                    setAnswerMode,
+                    "diagnostic-mode-tab",
+                  )
+                }
+                className="flex rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-0.5 text-xs"
+              >
                 <button
+                  id="diagnostic-mode-tab-type"
                   type="button"
+                  role="tab"
+                  tabIndex={answerMode === "type" ? 0 : -1}
+                  aria-selected={answerMode === "type"}
                   onClick={() => setAnswerMode("type")}
                   className={
                     answerMode === "type"
@@ -595,7 +613,11 @@ export function DiagnosticClient() {
                   Type
                 </button>
                 <button
+                  id="diagnostic-mode-tab-choice"
                   type="button"
+                  role="tab"
+                  tabIndex={answerMode === "choice" ? 0 : -1}
+                  aria-selected={answerMode === "choice"}
                   onClick={() => setAnswerMode("choice")}
                   className={
                     answerMode === "choice"

@@ -19,6 +19,7 @@ import {
   VolumeX,
 } from "lucide-react";
 import { pinNote, readNotes, saveNote } from "@/features/prep/study";
+import { handleTabListKeyDown } from "@/lib/a11y/tabKeyNav";
 import { MathText } from "@/features/stem/desk/StemMath";
 import {
   awardCodexPinXp,
@@ -1537,9 +1538,26 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
           </div>
 
           {!feedback && !isQuiz ? (
-            <div className="flex shrink-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-0.5 text-xs">
+            <div
+              role="tablist"
+              aria-label="Answer input mode"
+              onKeyDown={(event) =>
+                handleTabListKeyDown(
+                  event,
+                  [{ id: "type" }, { id: "choice" }],
+                  answerMode,
+                  setAnswerMode,
+                  "session-mode-tab",
+                )
+              }
+              className="flex shrink-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-0.5 text-xs"
+            >
               <button
+                id="session-mode-tab-type"
                 type="button"
+                role="tab"
+                tabIndex={answerMode === "type" ? 0 : -1}
+                aria-selected={answerMode === "type"}
                 onClick={() => setAnswerMode("type")}
                 className={
                   answerMode === "type"
@@ -1550,7 +1568,11 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
                 Type
               </button>
               <button
+                id="session-mode-tab-choice"
                 type="button"
+                role="tab"
+                tabIndex={answerMode === "choice" ? 0 : -1}
+                aria-selected={answerMode === "choice"}
                 onClick={() => setAnswerMode("choice")}
                 className={
                   answerMode === "choice"
@@ -1691,6 +1713,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
             </div>
             <ol
               aria-label="Guided steps"
+              aria-live="polite"
               className="mt-2.5 min-w-0 max-w-full space-y-1.5 text-sm text-[var(--ink)]"
             >
               {problem.steps.slice(0, guideCursor).map((step, i) => {
@@ -1926,6 +1949,8 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
             ) : null}
 
             <div
+              role="status"
+              aria-live="polite"
               className={[
                 "rounded-[var(--radius-lg)] border p-5",
                 feedback.reclaimed ? "malex-reclaim-pop" : feedback.shieldAbsorbed ? "malex-shield-absorb" : "",
@@ -2140,6 +2165,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
                     const isSaved = savedTakeawayKey === takeawayKey;
                     const noteBody = diagnoseMistakeOrFallback(problem, feedback.userAnswer);
                     return (
+                      <>
                       <button
                         type="button"
                         data-testid="session-save-takeaway-btn"
@@ -2171,6 +2197,12 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
                           </>
                         )}
                       </button>
+                      {isSaved ? (
+                        <span role="status" aria-live="polite" className="sr-only">
+                          Saved takeaway to My Notes.
+                        </span>
+                      ) : null}
+                      </>
                     );
                   })()}
                 </div>

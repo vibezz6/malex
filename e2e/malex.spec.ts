@@ -428,7 +428,7 @@ test.describe("Malex core UI", () => {
     await expect(page.getByText(/of 42 unlocked/i)).toBeVisible({ timeout: 15_000 });
 
     // Open an initially unlocked Unit 1 visual and verify its calm Guided Checks bar
-    await page.getByRole("button", { name: /^open →$/i }).first().click();
+    await page.getByRole("button", { name: /^open .* visual$/i }).first().click();
     const checksBar = page.getByRole("region", { name: /guided visual checks/i });
     await expect(checksBar).toBeVisible({ timeout: 10_000 });
     await expect(checksBar.getByText(/Guided Checks/i)).toBeVisible();
@@ -441,7 +441,7 @@ test.describe("Malex core UI", () => {
     await page.getByRole("button", { name: /^Next$/i }).click();
     const expCard = page.locator("article[aria-label='Exponents & Roots']");
     await expect(expCard).toBeVisible({ timeout: 10_000 });
-    await expCard.getByRole("button", { name: /^open →$/i }).click();
+    await expCard.getByRole("button", { name: /^open .* visual$/i }).click();
 
     await expect(page.getByRole("region", { name: /interactive lab: exponent & power laws/i })).toBeVisible({
       timeout: 10_000,
@@ -739,7 +739,7 @@ test.describe("Malex core UI", () => {
     await expect(page.getByTestId("session-transfer-tag")).toBeVisible({ timeout: 15_000 });
 
     // Switch to Choices mode and solve until 3 correct complete the Transfer sitting
-    await page.getByRole("button", { name: /^Choices$/i }).click();
+    await page.getByRole("tab", { name: /^Choices$/i }).click();
     const depthCleared = page.getByTestId("completion-depth-cleared");
     for (let attempt = 0; attempt < 36; attempt += 1) {
       if (await depthCleared.isVisible().catch(() => false)) break;

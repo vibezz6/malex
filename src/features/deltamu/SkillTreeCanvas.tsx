@@ -418,7 +418,7 @@ export function SkillTreeCanvas({
                         <Link
                           href={`/session/quiz?tier=${tier}`}
                           aria-label={`Unit ${tier} Check`}
-                          className="inline-flex min-h-11 shrink-0 items-center px-1.5 text-[11px] font-medium text-[var(--accent)] hover:underline"
+                          className="inline-flex min-h-11 shrink-0 items-center px-1.5 text-[11px] font-medium text-[var(--accent-text)] hover:underline"
                         >
                           Unit Check
                         </Link>

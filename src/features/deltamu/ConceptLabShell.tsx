@@ -510,7 +510,7 @@ export function LabMetricRow({ items }: LabMetricRowProps) {
             className={[
               "tabular mt-0.5 whitespace-normal break-words font-mono text-xs font-semibold",
               item.tone === "accent"
-                ? "text-[var(--accent)]"
+                ? "text-[var(--accent-text)]"
                 : item.tone === "ok"
                   ? "text-[var(--ok)]"
                   : item.tone === "warn"

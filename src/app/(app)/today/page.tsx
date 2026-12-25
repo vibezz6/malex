@@ -163,7 +163,7 @@ function TrackMap({
             ? "text-[var(--ok)]"
             : started
               ? "text-[var(--muted)]"
-              : "text-[var(--accent)]";
+              : "text-[var(--accent-text)]";
           const isNext = !complete && nextEntry?.n === entry.n;
           const action = done
             ? `Review Sitting ${entry.n} orientation`

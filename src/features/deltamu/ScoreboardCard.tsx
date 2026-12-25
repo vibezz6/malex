@@ -268,7 +268,7 @@ export function ScoreboardCard({
                       <span
                         className={
                           isLeader
-                            ? "inline-flex h-6 w-6 shrink-0 items-center justify-center border border-[var(--accent)]/40 bg-[color-mix(in_srgb,var(--accent)_14%,transparent)] font-mono text-[11px] font-semibold text-[var(--accent)]"
+                            ? "inline-flex h-6 w-6 shrink-0 items-center justify-center border border-[var(--accent)]/40 bg-[color-mix(in_srgb,var(--accent)_14%,transparent)] font-mono text-[11px] font-semibold text-[var(--accent-text)]"
                             : "inline-flex h-6 w-6 shrink-0 items-center justify-center border border-[var(--hairline)] bg-[var(--surface)] font-mono text-[11px] text-[var(--muted)]"
                         }
                       >

@@ -86,7 +86,11 @@ export function WorkedExampleCard({
       </ol>
 
       {answerVisible ? (
-        <p className="malex-step-spotlight mt-3.5 flex min-w-0 max-w-full items-center gap-2 overflow-x-auto rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--ok)_32%,var(--hairline))] bg-[color-mix(in_srgb,var(--ok)_6%,var(--surface))] px-3.5 py-2.5 font-mono text-xs font-semibold text-[var(--ok)]">
+        <p
+          role={view === "step" ? "status" : undefined}
+          aria-live={view === "step" ? "polite" : undefined}
+          className="malex-step-spotlight mt-3.5 flex min-w-0 max-w-full items-center gap-2 overflow-x-auto rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--ok)_32%,var(--hairline))] bg-[color-mix(in_srgb,var(--ok)_6%,var(--surface))] px-3.5 py-2.5 font-mono text-xs font-semibold text-[var(--ok)]"
+        >
           <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden />
           Answer: <MathText text={formatChoiceToMath(example.answer)} />
         </p>

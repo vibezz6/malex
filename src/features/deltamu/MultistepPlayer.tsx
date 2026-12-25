@@ -831,6 +831,10 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
           </div>
         ) : null}
 
+        <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+          {partIndex > 0 ? `Now on Part (${activePart.label}) of 3: ${activePart.title}.` : ""}
+        </p>
+
         {/* Active Part Card */}
         <div
           key={`part-${activePart.label}-${seed}`}
@@ -966,6 +970,8 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
             <div className="space-y-4">
               <div
                 data-testid="multistep-feedback"
+                role="status"
+                aria-live="polite"
                 data-correct={feedback.correct ? "true" : "false"}
                 className={[
                   "rounded-[var(--radius-lg)] border p-5",

@@ -429,6 +429,7 @@ export function ConceptLabsGalleryClient() {
                   </h2>
                   <button
                     type="button"
+                    aria-label={`Open ${lab.title} visual`}
                     onClick={() => openLabById(lab.nodeId)}
                     className="atelier-press inline-flex min-h-11 shrink-0 items-center text-xs font-medium text-[var(--accent-text)] outline-none hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus-color)]"
                   >
