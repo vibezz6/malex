@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { Flame, MoreHorizontal } from "lucide-react";
 import { MathText } from "@/features/stem/desk/StemMath";
@@ -166,25 +166,95 @@ export function StudioHud({
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const pendingFocusRef = useRef<number | null>(null);
   const clampedPct = Math.max(0, Math.min(100, Math.round(progressPct)));
 
   useEffect(() => {
-    if (!menuOpen) return;
-    const onPointerDown = (event: MouseEvent) => {
+    if (!menuOpen) {
+      pendingFocusRef.current = null;
+      return;
+    }
+    const targetIdx = pendingFocusRef.current;
+    if (targetIdx !== null) {
+      pendingFocusRef.current = null;
+      const items = itemRefs.current.filter((el): el is HTMLButtonElement => el !== null);
+      if (items.length > 0) {
+        const idx = targetIdx < 0 ? items.length - 1 : Math.min(targetIdx, items.length - 1);
+        items[idx]?.focus();
+      }
+    }
+    const onPointerDown = (event: PointerEvent) => {
       if (!menuRef.current?.contains(event.target as Node)) {
         setMenuOpen(false);
       }
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMenuOpen(false);
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setMenuOpen(false);
+        triggerRef.current?.focus();
+      }
     };
-    window.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("pointerdown", onPointerDown);
     window.addEventListener("keydown", onKeyDown);
     return () => {
-      window.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [menuOpen]);
+
+  const focusToolsItem = (index: number) => {
+    const items = itemRefs.current.filter((el): el is HTMLButtonElement => el !== null);
+    if (items.length === 0) return;
+    items[((index % items.length) + items.length) % items.length]?.focus();
+  };
+
+  const handleToolsTriggerKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+    if (event.key === "ArrowDown" || event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      if (menuOpen) focusToolsItem(0);
+      else {
+        pendingFocusRef.current = 0;
+        setMenuOpen(true);
+      }
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      if (menuOpen) focusToolsItem(-1);
+      else {
+        pendingFocusRef.current = -1;
+        setMenuOpen(true);
+      }
+    }
+  };
+
+  const handleToolsMenuKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    const items = itemRefs.current.filter((el): el is HTMLButtonElement => el !== null);
+    if (items.length === 0) return;
+    const currentIdx = items.findIndex((el) => el === document.activeElement);
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      focusToolsItem(currentIdx < 0 ? 0 : currentIdx + 1);
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      focusToolsItem(currentIdx < 0 ? items.length - 1 : currentIdx - 1);
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      focusToolsItem(0);
+    } else if (event.key === "End") {
+      event.preventDefault();
+      focusToolsItem(items.length - 1);
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      setMenuOpen(false);
+      triggerRef.current?.focus();
+    } else if (event.key === "Tab") {
+      setMenuOpen(false);
+    }
+  };
+
+  itemRefs.current = [];
 
   return (
     <div className="flex h-12 w-full min-w-0 flex-nowrap items-center justify-between gap-2.5 sm:gap-4">
@@ -242,11 +312,13 @@ export function StudioHud({
         {mobileActions && mobileActions.length > 0 ? (
           <div ref={menuRef} className="relative sm:hidden">
             <button
+              ref={triggerRef}
               type="button"
               aria-label="Session tools"
               aria-haspopup="menu"
               aria-expanded={menuOpen}
               onClick={() => setMenuOpen((open) => !open)}
+              onKeyDown={handleToolsTriggerKeyDown}
               className={
                 menuOpen
                   ? "inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--accent)_40%,var(--hairline))] bg-[var(--accent-soft)] px-3 text-xs font-medium text-[var(--accent-text)]"
@@ -259,13 +331,19 @@ export function StudioHud({
             {menuOpen ? (
               <div
                 role="menu"
-                className="malex-menu-enter absolute right-0 top-full z-[var(--z-popover)] mt-1.5 w-44 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-1.5 shadow-[var(--sheet-hero-shadow)]"
+                aria-label="Session tools"
+                onKeyDown={handleToolsMenuKeyDown}
+                className="malex-menu-enter overscroll-contain absolute right-0 top-full z-[var(--z-popover)] mt-1.5 w-44 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-1.5 shadow-[var(--sheet-hero-shadow)]"
               >
-                {mobileActions.map((action) => (
+                {mobileActions.map((action, idx) => (
                   <button
                     key={action.id}
+                    ref={(el) => {
+                      itemRefs.current[idx] = el;
+                    }}
                     type="button"
                     role="menuitem"
+                    tabIndex={-1}
                     onClick={() => {
                       setMenuOpen(false);
                       action.onClick();

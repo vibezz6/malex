@@ -26,7 +26,7 @@ interface KeySpec {
 }
 
 const KEY_CLASS =
-  "tabular inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 font-mono text-sm text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--surface-2)] active:bg-[var(--accent-soft)] focus-visible:shadow-[var(--focus-ring)]";
+  "tabular select-none touch-manipulation inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 font-mono text-sm text-[var(--ink)] transition-[background-color,border-color,color] duration-75 hover:border-[var(--accent)] hover:bg-[var(--surface-2)] active:border-[var(--focus-color)] active:bg-[var(--accent-soft)] focus-visible:shadow-[var(--focus-ring)]";
 
 const DIGIT_KEYS: readonly KeySpec[] = [
   { label: "1", token: "1", ariaLabel: "Insert 1" },
@@ -202,7 +202,7 @@ export function MathKeypad({
               onMouseDown={preventFocusLoss}
               onClick={() => insertKey(onInsert, key)}
               aria-label={key.ariaLabel}
-              className="tabular inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-1 font-mono text-sm text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--surface-2)] active:bg-[var(--accent-soft)] focus-visible:shadow-[var(--focus-ring)]"
+              className="tabular select-none touch-manipulation inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-1 font-mono text-sm text-[var(--ink)] transition-[background-color,border-color,color] duration-75 hover:border-[var(--accent)] hover:bg-[var(--surface-2)] active:border-[var(--focus-color)] active:bg-[var(--accent-soft)] focus-visible:shadow-[var(--focus-ring)]"
             >
               {key.visual ?? key.label}
             </button>
@@ -214,8 +214,8 @@ export function MathKeypad({
             aria-label="Backspace"
             className={
               mode === "arithmetic"
-                ? "tabular col-span-2 inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-1 font-mono text-sm text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--surface-2)] active:bg-[var(--accent-soft)] focus-visible:shadow-[var(--focus-ring)] sm:col-span-1"
-                : "tabular inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-1 font-mono text-sm text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--surface-2)] active:bg-[var(--accent-soft)] focus-visible:shadow-[var(--focus-ring)]"
+                ? "tabular select-none touch-manipulation col-span-2 inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-1 font-mono text-sm text-[var(--ink)] transition-[background-color,border-color,color] duration-75 hover:border-[var(--accent)] hover:bg-[var(--surface-2)] active:border-[var(--focus-color)] active:bg-[var(--accent-soft)] focus-visible:shadow-[var(--focus-ring)] sm:col-span-1"
+                : "tabular select-none touch-manipulation inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-1 font-mono text-sm text-[var(--ink)] transition-[background-color,border-color,color] duration-75 hover:border-[var(--accent)] hover:bg-[var(--surface-2)] active:border-[var(--focus-color)] active:bg-[var(--accent-soft)] focus-visible:shadow-[var(--focus-ring)]"
             }
           >
             ⌫

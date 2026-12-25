@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { MathText } from "@/features/stem/desk/StemMath";
 import { LessonDiagram } from "./LessonDiagram";
@@ -25,6 +25,7 @@ export function WorkedExampleCard({
 }) {
   const [view, setView] = useState<"all" | "step">(initialView);
   const [shown, setShown] = useState(1);
+  const modeToggleRef = useRef<HTMLButtonElement | null>(null);
   const steps = view === "all" ? example.steps : example.steps.slice(0, shown);
   const answerVisible = view === "all" || shown > example.steps.length;
   const totalSteps = example.steps.length;
@@ -104,7 +105,10 @@ export function WorkedExampleCard({
         {view === "step" && shown === example.steps.length ? (
           <button
             type="button"
-            onClick={() => setShown(example.steps.length + 1)}
+            onClick={() => {
+              setShown(example.steps.length + 1);
+              requestAnimationFrame(() => modeToggleRef.current?.focus({ preventScroll: true }));
+            }}
             className={primaryControlClass}
           >
             Reveal answer
@@ -112,6 +116,7 @@ export function WorkedExampleCard({
         ) : null}
         {view === "all" ? (
           <button
+            ref={modeToggleRef}
             type="button"
             aria-pressed={false}
             onClick={() => {
@@ -124,6 +129,7 @@ export function WorkedExampleCard({
           </button>
         ) : (
           <button
+            ref={modeToggleRef}
             type="button"
             aria-pressed={true}
             onClick={() => setView("all")}

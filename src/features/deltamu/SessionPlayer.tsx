@@ -1838,7 +1838,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
                     type="button"
                     aria-label={`Option ${idx + 1}: ${ch}`}
                     onClick={() => submitAnswer(ch)}
-                    className="flex min-h-12 items-center gap-3 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)]/60 px-4 py-3 text-left text-base font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]/50"
+                    className="atelier-press select-none flex min-h-12 items-center gap-3 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)]/60 px-4 py-3 text-left text-base font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]/50"
                   >
                     <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[var(--hairline)] bg-[var(--surface)] font-mono text-xs text-[var(--muted)]">
                       {idx + 1}
@@ -1855,7 +1855,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
                     <button
                       type="button"
                       onClick={() => setShowHint((h) => !h)}
-                      className="inline-flex min-h-10 min-w-0 items-center gap-1.5 px-1 text-xs font-medium text-[var(--muted)] transition-colors hover:text-[var(--accent-text)]"
+                      className="inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-[var(--radius)] px-1.5 text-xs font-medium text-[var(--muted)] transition-colors hover:text-[var(--accent-text)] sm:min-h-10"
                     >
                       <Lightbulb className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" aria-hidden />
                       <span>{showHint ? "Hide hint" : "Hint"}</span>
@@ -1866,7 +1866,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
                     <button
                       type="button"
                       onClick={() => setGuideCursor((n) => (n > 0 ? n : 1))}
-                      className="inline-flex min-h-10 items-center gap-1.5 px-1 text-xs font-medium text-[var(--muted)] transition-colors hover:text-[var(--accent-text)]"
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] px-1.5 text-xs font-medium text-[var(--muted)] transition-colors hover:text-[var(--accent-text)] sm:min-h-10"
                     >
                       <span>Walk me through</span>
                     </button>

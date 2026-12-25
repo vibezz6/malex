@@ -270,7 +270,7 @@ export function ConceptLabShell<P = unknown>({
                 aria-expanded={true}
                 data-testid="lab-guided-checks-toggle"
                 onClick={() => setChecksOpen(false)}
-                className="inline-flex min-h-8 items-center gap-1 rounded-[var(--radius)] px-2 text-[11px] font-medium text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
+                className="inline-flex min-h-11 items-center gap-1 rounded-[var(--radius)] px-2 text-[11px] font-medium text-[var(--muted)] transition-colors hover:text-[var(--ink)] sm:min-h-8"
               >
                 <span>Hide checks</span>
                 <ChevronDown className="h-3.5 w-3.5 rotate-180" aria-hidden />
@@ -455,11 +455,11 @@ export function LabSlider({
             const parsed = Number(event.target.value);
             if (Number.isFinite(parsed)) onChange(parsed);
           }}
-          className="peer absolute inset-0 h-11 w-full cursor-pointer opacity-0"
+          className="peer touch-pan-y absolute inset-0 h-11 w-full cursor-pointer opacity-0"
         />
         <span
           aria-hidden
-          className="pointer-events-none absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[var(--surface)] bg-[var(--accent)] ring-1 ring-[var(--accent)] transition-transform peer-focus-visible:scale-110 peer-focus-visible:shadow-[var(--focus-ring)]"
+          className="pointer-events-none absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[var(--surface)] bg-[var(--accent)] ring-1 ring-[var(--focus-color)] transition-transform peer-active:scale-110 peer-focus-visible:scale-115 peer-focus-visible:shadow-[var(--focus-ring)]"
           style={{ left: `${pct}%` }}
         />
       </div>

@@ -314,7 +314,7 @@ export function SkillTreeCanvas({
   return (
     <div role="region" aria-label="Skill tree" className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-[var(--bg)] lg:h-full">
 
-      <div data-testid="skill-tree-scroll" className="relative min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden">
+      <div data-testid="skill-tree-scroll" className="overscroll-contain relative min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden">
         {leadingMasteredCollapsed.length > 0 ? (
           <div className="px-3 pt-3 sm:px-5">
             <button
@@ -816,7 +816,7 @@ export function SkillTreeCanvas({
                 onFocus={() => setFocusId(node.id)}
                 onBlur={() => setFocusId((current) => (current === node.id ? null : current))}
                 className={[
-                  "absolute z-[var(--z-canvas-nodes)] flex -translate-x-1/2 -translate-y-1/2 cursor-pointer flex-col justify-center gap-0.5 overflow-hidden rounded-[var(--radius)] border px-3 py-2 text-left outline-none transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus-color)]",
+                  "select-none absolute z-[var(--z-canvas-nodes)] flex -translate-x-1/2 -translate-y-1/2 cursor-pointer flex-col justify-center gap-0.5 overflow-hidden rounded-[var(--radius)] border px-3 py-2 text-left outline-none transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus-color)]",
                   cardTone,
                 ].join(" ")}
                 style={{
