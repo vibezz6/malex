@@ -17,6 +17,20 @@ import type { MathTier } from "./types";
 
 const PAGE_SIZE = 6;
 
+type UnitBand = "all" | "u1-3" | "u4-6" | "u7-9" | "u10";
+
+const UNIT_BANDS: readonly {
+  id: UnitBand;
+  label: string;
+  match: (tier: MathTier) => boolean;
+}[] = [
+  { id: "all", label: "All", match: () => true },
+  { id: "u1-3", label: "Units 1–3", match: (t) => t <= 3 },
+  { id: "u4-6", label: "Units 4–6", match: (t) => t >= 4 && t <= 6 },
+  { id: "u7-9", label: "Units 7–9", match: (t) => t >= 7 && t <= 9 },
+  { id: "u10", label: "Unit 10", match: (t) => t === 10 },
+];
+
 /** Complete 42-visual suite covering 90/90 Knowledge Graph nodes (100%). */
 const LAB_IDS = [
   "place-value",
@@ -94,6 +108,7 @@ export function ConceptLabsGalleryClient() {
   const paramId = searchParams.get("lab");
   const paramPeek = searchParams.get("peek") === "1";
   const [showUpcoming, setShowUpcoming] = useState(paramPeek);
+  const [unitBand, setUnitBand] = useState<UnitBand>("all");
   const [page, setPage] = useState(0);
   const [openId, setOpenId] = useState<string | null>(null);
   const closedParamRef = useRef<string | null>(null);
@@ -116,9 +131,26 @@ export function ConceptLabsGalleryClient() {
     return [...unlockedList, ...upcomingList];
   }, [showUpcoming, unlockedIds]);
 
-  const pageCount = Math.max(1, Math.ceil(orderedLabs.length / PAGE_SIZE));
+  const availableBands = useMemo(
+    () =>
+      UNIT_BANDS.filter(
+        (band) => band.id === "all" || orderedLabs.some((lab) => band.match(lab.tier)),
+      ),
+    [orderedLabs],
+  );
+  const activeBand: UnitBand = availableBands.some((b) => b.id === unitBand) ? unitBand : "all";
+  const filteredLabs = useMemo(() => {
+    const band = UNIT_BANDS.find((b) => b.id === activeBand) ?? UNIT_BANDS[0]!;
+    return orderedLabs.filter((lab) => band.match(lab.tier));
+  }, [activeBand, orderedLabs]);
+
+  const activePageSize = activeBand === "all" ? PAGE_SIZE : 24;
+  const pageCount = Math.max(1, Math.ceil(filteredLabs.length / activePageSize));
   const safePage = Math.min(page, pageCount - 1);
-  const visible = orderedLabs.slice(safePage * PAGE_SIZE, safePage * PAGE_SIZE + PAGE_SIZE);
+  const visible = filteredLabs.slice(
+    safePage * activePageSize,
+    safePage * activePageSize + activePageSize,
+  );
   const openLab = LABS.find((lab) => lab.nodeId === openId) ?? null;
 
   // Deep link: /labs?lab=<nodeId> opens that visual when it is unlocked (or peeked).
@@ -166,95 +198,140 @@ export function ConceptLabsGalleryClient() {
   const totalMissions = getTotalLabMissionProgress(state, undefined, completedMissionSet);
 
   if (openLab) {
+    const openLabProgress = getLabMissionProgress(
+      openLab.kind,
+      state,
+      undefined,
+      completedMissionSet,
+    );
     return (
-      <div className="min-w-0">
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-b border-[var(--hairline)] pb-4">
-          <div className="flex min-w-0 flex-wrap items-center gap-3">
+      <div className="malex-sheet-swap min-w-0 pb-10">
+        <header className="flex min-w-0 flex-wrap items-end justify-between gap-4 border-b border-[var(--hairline)] pb-5">
+          <div className="flex min-w-0 flex-wrap items-center gap-3.5">
             <button
               type="button"
               onClick={closeLab}
-              className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 text-sm text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+              className="atelier-press inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3.5 text-xs font-medium text-[var(--ink)] shadow-[var(--sheet-shadow)] outline-none transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
             >
               <span aria-hidden>←</span> All Visuals
             </button>
             <div className="min-w-0">
-              <h1 className="atelier-serif min-w-0 truncate text-2xl tracking-tight text-[var(--ink)] sm:text-3xl">
+              <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
+                Unit {openLab.tier} · {openLab.domainLabel}
+                {openLabProgress.total > 0
+                  ? ` · ${openLabProgress.completed}/${openLabProgress.total} checks done`
+                  : ""}
+              </p>
+              <h1 className="atelier-serif mt-0.5 min-w-0 truncate text-2xl font-normal tracking-tight text-[var(--ink)] sm:text-3xl">
                 {openLab.title}
               </h1>
-              <p className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
-                Unit {openLab.tier} · {openLab.domainLabel}
-              </p>
             </div>
           </div>
           <Link
             href={`/session/${openLab.nodeId}`}
-            className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-[var(--radius)] bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+            className="atelier-press inline-flex min-h-11 shrink-0 items-center justify-center rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2 text-xs font-semibold text-[var(--accent-fg)] shadow-[var(--sheet-shadow)] transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:text-sm"
           >
             Practice This Topic →
           </Link>
-        </div>
+        </header>
         <ConceptLab nodeId={openLab.nodeId} />
       </div>
     );
   }
 
   return (
-    <div className="min-w-0 pb-10">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="min-w-0 pb-14">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--hairline)] pb-5">
         <div className="min-w-0">
-          <h1 className="atelier-serif text-3xl leading-none text-[var(--ink)] sm:text-4xl">
+          <p className="os-kicker text-[var(--muted)]">Visual Studio · 42 Exhibits</p>
+          <h1 className="atelier-serif mt-1 text-3xl font-normal leading-none tracking-tight text-[var(--ink)] sm:text-[2.25rem]">
             Interactive Visuals
           </h1>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-[var(--muted)]">
-            Explore math visually before or during practice.
+            Manipulate equations, curves, and geometry by hand to build intuition before or during practice.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {totalMissions.completed > 0 ? (
             <p
               data-testid="labs-missions-total"
-              className="tabular rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-3.5 py-1.5 font-mono text-[11px] text-[var(--ink)] shadow-[var(--sheet-shadow)]"
+              className="tabular rounded-full border border-[color-mix(in_srgb,var(--ok)_35%,var(--hairline))] bg-[color-mix(in_srgb,var(--ok)_8%,var(--surface))] px-3.5 py-1.5 font-mono text-[11px] font-medium text-[var(--ok)]"
             >
               {totalMissions.completed} / {totalMissions.total} done
             </p>
           ) : null}
-          <p className="rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-3.5 py-1.5 font-mono text-[11px] text-[var(--muted)] shadow-[var(--sheet-shadow)]">
+          <p className="tabular rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-3.5 py-1.5 font-mono text-[11px] text-[var(--muted)] shadow-[var(--sheet-shadow)]">
             {unlockedIds.size} of {LABS.length} unlocked
           </p>
         </div>
-      </div>
+      </header>
 
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
-        <button
-          type="button"
-          role="switch"
-          data-testid="labs-show-upcoming-toggle"
-          aria-checked={showUpcoming}
-          onClick={() => {
-            setShowUpcoming((value) => !value);
-            setPage(0);
-          }}
-          className="inline-flex min-h-11 items-center gap-2.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3.5 text-xs font-medium text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] sm:min-h-10"
-        >
-          <span>Show upcoming units</span>
-          <span
-            aria-hidden
-            className={
-              showUpcoming
-                ? "inline-flex h-4 w-7 items-center justify-end rounded-full border border-[var(--accent)] bg-[var(--accent)] p-0.5"
-                : "inline-flex h-4 w-7 items-center justify-start rounded-full border border-[var(--hairline)] bg-[var(--sunken)] p-0.5"
-            }
+      {/* Toolbar: Unit Band Filters + Show Upcoming Switch + Clean Pagination */}
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {availableBands.length > 2 ? (
+            <div
+              role="group"
+              aria-label="Filter visuals by unit"
+              data-testid="labs-unit-filters"
+              className="flex flex-wrap items-center gap-1.5"
+            >
+              {availableBands.map((band) => {
+                const selected = band.id === activeBand;
+                return (
+                  <button
+                    key={band.id}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => {
+                      setUnitBand(band.id);
+                      setPage(0);
+                    }}
+                    className={
+                      selected
+                        ? "atelier-press inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent-soft)] px-3 text-xs font-semibold text-[var(--accent-text)] outline-none focus-visible:shadow-[var(--focus-ring)] sm:min-h-9 sm:min-w-0"
+                        : "atelier-press inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--muted)] outline-none transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] sm:min-h-9 sm:min-w-0"
+                    }
+                  >
+                    {band.label}
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
+
+          <button
+            type="button"
+            role="switch"
+            data-testid="labs-show-upcoming-toggle"
+            aria-checked={showUpcoming}
+            onClick={() => {
+              setShowUpcoming((value) => !value);
+              setPage(0);
+            }}
+            className="atelier-press inline-flex min-h-11 items-center gap-2.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3.5 text-xs font-medium text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] sm:min-h-9"
           >
-            <span className="h-2.5 w-2.5 rounded-full bg-[var(--surface)]" />
-          </span>
-        </button>
+            <span>Show upcoming units</span>
+            <span
+              aria-hidden
+              className={
+                showUpcoming
+                  ? "inline-flex h-4 w-7 items-center justify-end rounded-full border border-[var(--accent)] bg-[var(--accent)] p-0.5 transition-colors"
+                  : "inline-flex h-4 w-7 items-center justify-start rounded-full border border-[var(--hairline)] bg-[var(--sunken)] p-0.5 transition-colors"
+              }
+            >
+              <span className="h-2.5 w-2.5 rounded-full bg-[var(--surface)]" />
+            </span>
+          </button>
+        </div>
 
         {pageCount > 1 ? (
           <div className="flex items-center gap-1.5">
             <button
               type="button"
+              disabled={safePage === 0}
               onClick={() => setPage((value) => Math.max(0, Math.min(value, pageCount - 1) - 1))}
-              className="inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] sm:min-h-10"
+              className="atelier-press inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-9"
             >
               Previous
             </button>
@@ -263,10 +340,11 @@ export function ConceptLabsGalleryClient() {
             </span>
             <button
               type="button"
+              disabled={safePage >= pageCount - 1}
               onClick={() =>
                 setPage((value) => Math.min(pageCount - 1, Math.min(value, pageCount - 1) + 1))
               }
-              className="inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] sm:min-h-10"
+              className="atelier-press inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-9"
             >
               Next
             </button>
@@ -274,7 +352,10 @@ export function ConceptLabsGalleryClient() {
         ) : null}
       </div>
 
-      <ul className="mt-5 grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <ul
+        key={`labs-grid-${activeBand}-${safePage}`}
+        className="malex-sheet-swap mt-5 grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+      >
         {visible.map((lab) => {
           const unlocked = unlockedIds.has(lab.nodeId);
           const labMissionProgress = getLabMissionProgress(
@@ -283,41 +364,63 @@ export function ConceptLabsGalleryClient() {
             undefined,
             completedMissionSet,
           );
+          const totalDots = Math.max(0, Math.min(3, labMissionProgress.total));
           return (
             <li key={lab.nodeId} className="min-w-0">
               <article
                 aria-label={lab.title}
-                className="flex h-full min-w-0 flex-col rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] shadow-[var(--sheet-shadow)] transition-colors hover:border-[var(--accent)]/50"
+                className={
+                  unlocked
+                    ? "group flex h-full min-w-0 flex-col rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] shadow-[var(--sheet-shadow)] transition-colors hover:border-[color-mix(in_srgb,var(--accent)_45%,var(--hairline))]"
+                    : "group flex h-full min-w-0 flex-col rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--shelf)] transition-colors hover:border-[var(--accent)]/40"
+                }
               >
                 <div className="flex items-center justify-between gap-2 px-4 pt-3.5">
-                  <p className="min-w-0 truncate font-mono text-[11px] text-[var(--muted)]">
-                    Unit {lab.tier}
-                    <span className="sr-only"> · {lab.domainLabel}</span>
+                  <p className="min-w-0 truncate font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
+                    Unit {lab.tier} · {lab.domainLabel}
                   </p>
-                  {labMissionProgress.completed > 0 ? (
-                    <span
-                      data-testid={`lab-mission-badge-${lab.nodeId}`}
-                      className={
-                        labMissionProgress.allComplete
-                          ? "tabular shrink-0 rounded-full border border-[color-mix(in_srgb,var(--ok)_40%,var(--hairline))] bg-[var(--surface-2)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--ok)]"
-                          : "tabular shrink-0 rounded-full border border-[var(--hairline)] bg-[var(--surface-2)] px-2 py-0.5 font-mono text-[10px] text-[var(--muted)]"
-                      }
-                    >
-                      {labMissionProgress.completed}/{labMissionProgress.total} done
-                    </span>
-                  ) : (
-                    <span
-                      className={
-                        unlocked
-                          ? "shrink-0 font-mono text-[10px] font-medium text-[var(--ok)]"
-                          : "shrink-0 font-mono text-[10px] text-[var(--muted)]"
-                      }
-                    >
-                      {unlocked ? "Ready" : "Upcoming"}
-                    </span>
-                  )}
+                  <div className="flex shrink-0 items-center gap-2">
+                    {labMissionProgress.completed > 0 ? (
+                      <span
+                        data-testid={`lab-mission-badge-${lab.nodeId}`}
+                        className={
+                          labMissionProgress.allComplete
+                            ? "tabular shrink-0 rounded-full border border-[color-mix(in_srgb,var(--ok)_40%,var(--hairline))] bg-[color-mix(in_srgb,var(--ok)_8%,var(--surface))] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--ok)]"
+                            : "tabular shrink-0 rounded-full border border-[var(--hairline)] bg-[var(--surface-2)] px-2 py-0.5 font-mono text-[10px] text-[var(--muted)]"
+                        }
+                      >
+                        {labMissionProgress.completed}/{labMissionProgress.total} done
+                      </span>
+                    ) : totalDots > 0 ? (
+                      <span
+                        data-testid={`lab-mission-dots-${lab.nodeId}`}
+                        title={`0 of ${totalDots} guided checks done`}
+                        className="inline-flex items-center gap-1"
+                        aria-hidden="true"
+                      >
+                        {Array.from({ length: totalDots }).map((_, dotIdx) => (
+                          <span
+                            key={dotIdx}
+                            className={
+                              unlocked
+                                ? "h-1.5 w-1.5 rounded-full bg-[var(--hairline)]"
+                                : "h-1.5 w-1.5 rounded-full bg-[var(--hairline)]/60"
+                            }
+                          />
+                        ))}
+                      </span>
+                    ) : null}
+                    {!unlocked ? (
+                      <span className="shrink-0 font-mono text-[10px] text-[var(--muted)]">
+                        Upcoming
+                      </span>
+                    ) : null}
+                  </div>
                 </div>
-                <div className="mx-4 mt-2.5 overflow-hidden rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)]">
+                <div
+                  onClick={() => openLabById(lab.nodeId)}
+                  className="mx-4 mt-2.5 cursor-pointer overflow-hidden rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--hairline)_85%,transparent)] bg-[var(--shelf)] transition-colors group-hover:border-[color-mix(in_srgb,var(--accent)_30%,var(--hairline))]"
+                >
                   <LabPreview kind={lab.kind} muted={!unlocked} />
                 </div>
                 <div className="mt-auto flex items-center justify-between gap-2 px-4 py-3">
@@ -327,7 +430,7 @@ export function ConceptLabsGalleryClient() {
                   <button
                     type="button"
                     onClick={() => openLabById(lab.nodeId)}
-                    className="inline-flex min-h-11 shrink-0 items-center text-xs font-medium text-[var(--accent-text)] outline-none hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                    className="atelier-press inline-flex min-h-11 shrink-0 items-center text-xs font-medium text-[var(--accent-text)] outline-none hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                   >
                     Open →
                   </button>

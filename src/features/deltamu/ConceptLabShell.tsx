@@ -72,7 +72,7 @@ interface ConceptLabShellProps<P = unknown> {
 
 const TONE_CLASS: Record<NonNullable<ConceptLabShellProps["statusTone"]>, string> = {
   neutral: "text-[var(--muted)]",
-  accent: "text-[var(--accent)]",
+  accent: "text-[var(--accent-text)]",
   ok: "text-[var(--ok)]",
   warn: "text-[var(--warn)]",
 };
@@ -206,7 +206,7 @@ export function ConceptLabShell<P = unknown>({
       className={
         sidePanel
           ? "@container min-w-0 max-w-full rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-3.5 sm:p-4"
-          : "@container mt-4 min-w-0 max-w-full rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-4 shadow-[var(--sheet-shadow)] sm:p-5"
+          : "@container atelier-hero-sheet mt-5 min-w-0 max-w-full p-4 sm:p-6"
       }
     >
       <div className="min-w-0 space-y-1">
@@ -387,7 +387,7 @@ export function ConceptLabShell<P = unknown>({
       ) : null}
 
       <div className="mt-3.5 grid min-w-0 gap-3.5 @[580px]:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] @[580px]:items-start">
-        <div className="min-w-0 max-w-full overflow-hidden rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-3">
+        <div className="min-w-0 max-w-full overflow-hidden rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--shelf)] p-3.5">
           {visual}
         </div>
 
@@ -432,7 +432,7 @@ export function LabSlider({
         <label htmlFor={id} className="font-mono text-[11px] font-medium text-[var(--ink)]">
           {label}
         </label>
-        <span className="tabular font-mono text-xs font-semibold text-[var(--accent)]">
+        <span className="tabular font-mono text-xs font-semibold text-[var(--accent-text)]">
           {valueText}
         </span>
       </div>
