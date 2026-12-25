@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { MathText } from "@/features/stem/desk/StemMath";
+import { FormulaClauses } from "./FormulaClauses";
 import {
   DOMAIN_LABELS,
   getAncestors,
@@ -522,7 +523,7 @@ export function KnowledgeMapClient() {
           </h2>
           {selected.formula ? (
             <div className="mt-3 min-w-0 max-w-full overflow-x-auto rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-4 py-3 text-center">
-              <MathText text={`$${selected.formula}$`} clip={false} />
+              <FormulaClauses formula={selected.formula} className="flex min-w-0 flex-wrap items-baseline justify-center gap-x-5 gap-y-2 text-[var(--ink)]" />
             </div>
           ) : null}
         </div>

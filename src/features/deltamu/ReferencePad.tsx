@@ -2,6 +2,7 @@
 
 import { MathText } from "@/features/stem/desk/StemMath";
 import { TeachVisual } from "@/features/stem/TeachVisual";
+import { FormulaClauses } from "./FormulaClauses";
 import { formatChoiceToMath } from "./MathFormat";
 import type { KnowledgeNode } from "./types";
 
@@ -36,7 +37,7 @@ export function ReferencePad({ node }: { node: KnowledgeNode }) {
         ) : null}
         {node.formula ? (
           <div className="mt-3 min-w-0 max-w-full overflow-x-auto rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3.5 py-2.5 text-center text-sm text-[var(--ink)]">
-            <MathText text={`$$${node.formula}$$`} />
+            <FormulaClauses formula={node.formula} display className="flex min-w-0 flex-wrap items-baseline justify-center gap-x-4 gap-y-1.5 text-sm text-[var(--ink)]" />
           </div>
         ) : null}
         {node.diagram ? (

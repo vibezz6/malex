@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowRight, ChevronDown, PenTool } from "lucide-react";
 import { MathText } from "@/features/stem/desk/StemMath";
+import { FormulaClauses } from "../FormulaClauses";
 import { ConceptLab } from "../ConceptLab";
 import { ConceptLabCompactProvider } from "../ConceptLabShell";
 import { hasConceptLab } from "../conceptLabMath";
@@ -99,7 +100,7 @@ export function SessionLearnStage({
           </p>
           {node.formula ? (
             <div className="min-w-0 max-w-full overflow-x-auto rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)]/50 px-4 py-2.5 text-center text-base text-[var(--ink)]">
-              <MathText text={`$$${node.formula}$$`} />
+              <FormulaClauses formula={node.formula} display className="flex min-w-0 flex-wrap items-baseline justify-center gap-x-5 gap-y-2 text-base text-[var(--ink)]" />
             </div>
           ) : null}
         </div>
@@ -315,7 +316,7 @@ export function SessionInterludeStage({
             ) : null}
             {node.formula ? (
               <div className="mt-4 min-w-0 max-w-full overflow-x-auto rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)]/60 px-4 py-3 text-center text-base text-[var(--ink)]">
-                <MathText text={`$${node.formula}$`} />
+                <FormulaClauses formula={node.formula} className="flex min-w-0 flex-wrap items-baseline justify-center gap-x-5 gap-y-2 text-base text-[var(--ink)]" />
               </div>
             ) : null}
           </>

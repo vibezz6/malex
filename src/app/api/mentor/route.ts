@@ -95,7 +95,7 @@ async function maybeEnhance(
     if (!reply) {
       return { response: result, fallback: true };
     }
-    return { response: { ...result, reply, mode: "gateway" }, fallback: false };
+    return { response: { ...result, reply, richReply: reply, mode: "gateway" }, fallback: false };
   } catch {
     return { response: result, fallback: true };
   } finally {
