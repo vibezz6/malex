@@ -9,6 +9,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
+import { useDialogFocus } from "@/lib/a11y/useDialogFocus";
 import { ConceptLab } from "./ConceptLab";
 import { ConceptLabSidePanelProvider } from "./ConceptLabShell";
 import { hasConceptLab } from "./conceptLabMath";
@@ -481,8 +482,29 @@ export function WorkbenchLayout({
   /** Compact problem reminder pinned inside the mobile bottom-sheet header. */
   promptRecap?: ReactNode;
 }) {
+  const drawerRef = useRef<HTMLElement | null>(null);
+  const [isMobileSheet, setIsMobileSheet] = useState(false);
+
   useEffect(() => {
-    if (!open || !onClose) return;
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const mq = window.matchMedia("(max-width: 1023px)");
+    const sync = () => setIsMobileSheet(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+
+  useDialogFocus({
+    open: open && isMobileSheet,
+    containerRef: drawerRef,
+    onClose,
+    lockScroll: true,
+    trapFocus: true,
+    restoreFocus: true,
+  });
+
+  useEffect(() => {
+    if (!open || !onClose || isMobileSheet) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
@@ -491,7 +513,7 @@ export function WorkbenchLayout({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose]);
+  }, [open, onClose, isMobileSheet]);
 
   return (
     <div className="flex min-h-dvh w-full min-w-0 max-w-full flex-col overflow-x-hidden bg-[var(--bg)]">
@@ -519,8 +541,13 @@ export function WorkbenchLayout({
               />
             ) : null}
             <aside
+              ref={drawerRef}
               data-testid="workbench-drawer"
-              className="overscroll-contain fixed inset-x-0 bottom-0 z-[var(--z-sheet)] flex max-h-[82dvh] min-w-0 max-w-full flex-col rounded-t-2xl border-t border-[var(--hairline)] bg-[var(--bg)] shadow-[0_-12px_36px_-14px_rgba(27,21,24,0.22)] lg:static lg:inset-auto lg:z-auto lg:block lg:max-h-none lg:rounded-none lg:border-l lg:border-t-0 lg:bg-[var(--surface-2)]/60 lg:p-4 lg:shadow-none"
+              role={isMobileSheet ? "dialog" : undefined}
+              aria-modal={isMobileSheet ? "true" : undefined}
+              aria-label="Workbench"
+              tabIndex={isMobileSheet ? -1 : undefined}
+              className="overscroll-contain fixed inset-x-0 bottom-0 z-[var(--z-sheet)] flex max-h-[82dvh] min-w-0 max-w-full flex-col rounded-t-2xl border-t border-[var(--hairline)] bg-[var(--bg)] shadow-[0_-12px_36px_-14px_rgba(27,21,24,0.22)] outline-none lg:static lg:inset-auto lg:z-auto lg:block lg:max-h-none lg:rounded-none lg:border-l lg:border-t-0 lg:bg-[var(--surface-2)]/60 lg:p-4 lg:shadow-none"
             >
               <div className="shrink-0 border-b border-[var(--hairline)] bg-[var(--surface)] px-3.5 pt-2 pb-2.5 lg:hidden">
                 <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-[var(--hairline)]" aria-hidden="true" />

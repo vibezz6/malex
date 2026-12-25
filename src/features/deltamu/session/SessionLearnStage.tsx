@@ -275,7 +275,7 @@ export function SessionInterludeStage({
             </div>
             {kp2?.commonTrap ? (
               <details className="group mt-4 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)]/40">
-                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2 text-xs font-medium text-[var(--muted)] outline-none hover:text-[var(--ink)] [&::-webkit-details-marker]:hidden">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-[var(--radius)] px-4 py-2 text-xs font-medium text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] [&::-webkit-details-marker]:hidden">
                   <span>Common mistake to avoid</span>
                   <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden />
                 </summary>
@@ -305,7 +305,7 @@ export function SessionInterludeStage({
             ) : null}
             {kp3?.commonTrap ? (
               <details className="group mt-4 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)]/40">
-                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2 text-xs font-medium text-[var(--muted)] outline-none hover:text-[var(--ink)] [&::-webkit-details-marker]:hidden">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-[var(--radius)] px-4 py-2 text-xs font-medium text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] [&::-webkit-details-marker]:hidden">
                   <span>Common mistake to avoid</span>
                   <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden />
                 </summary>

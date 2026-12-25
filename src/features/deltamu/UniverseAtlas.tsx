@@ -544,7 +544,7 @@ export function UniverseAtlas({
                   aria-label={marker.label}
                   data-sealed-tier={label.tier}
                   onClick={() => onIsolate?.(label.tier)}
-                  className="absolute z-20 inline-flex max-w-[44%] -translate-x-1/2 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[color-mix(in_srgb,var(--surface)_94%,transparent)] px-2 py-0.5 text-center opacity-100 outline-none transition-colors hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:px-2.5 sm:py-1"
+                  className="absolute z-20 inline-flex max-w-[44%] -translate-x-1/2 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[color-mix(in_srgb,var(--surface)_94%,transparent)] px-2 py-0.5 text-center opacity-100 outline-none transition-colors hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-color)] sm:px-2.5 sm:py-1"
                   style={{
                     left: `${((sealPos.x - live.x) / live.w) * 100}%`,
                     top: `${((sealPos.y - live.y) / live.h) * 100}%`,
@@ -566,7 +566,7 @@ export function UniverseAtlas({
               aria-label={label.text}
               aria-pressed={isolatedTier === label.tier}
               onClick={() => onIsolate?.(label.tier)}
-              className="absolute z-20 inline-flex w-max -translate-x-1/2 flex-col items-center justify-center border border-transparent bg-transparent text-center opacity-100 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] max-md:min-h-8 max-md:min-w-8"
+              className="absolute z-20 inline-flex w-max -translate-x-1/2 flex-col items-center justify-center border border-transparent bg-transparent text-center opacity-100 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-color)] max-md:min-h-8 max-md:min-w-8"
               style={{
                 left: `${((label.x - live.x) / live.w) * 100}%`,
                 top: `${((label.y - live.y) / live.h) * 100}%`,
@@ -646,7 +646,7 @@ export function UniverseAtlas({
                 onMouseLeave={() => onHover?.(null)}
                 onFocus={() => onHover?.(node.id)}
                 onBlur={() => onHover?.(null)}
-                className="absolute z-40 -translate-x-1/2 -translate-y-1/2 rounded-full border border-transparent bg-transparent opacity-100 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] max-md:min-h-8 max-md:min-w-8"
+                className="absolute z-40 -translate-x-1/2 -translate-y-1/2 rounded-full border border-transparent bg-transparent opacity-100 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus-color)] max-md:min-h-8 max-md:min-w-8"
                 style={{
                   left: `${((spot.x - live.x) / live.w) * 100}%`,
                   top: `${((spot.y - live.y) / live.h) * 100}%`,

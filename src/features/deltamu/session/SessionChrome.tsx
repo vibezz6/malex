@@ -117,7 +117,7 @@ export function FlagProblemBar({
           event.stopPropagation();
           onSaveNote();
         }}
-        className="min-h-10 min-w-0 w-full max-w-full flex-1 basis-full rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 py-2 text-xs text-[var(--ink)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:outline-none sm:basis-64 sm:w-auto"
+        className="atelier-field min-h-10 min-w-0 w-full max-w-full flex-1 basis-full rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 py-2 text-xs text-[var(--ink)] placeholder:text-[var(--muted)] focus:border-[var(--focus-color)] focus:outline-none sm:basis-64 sm:w-auto"
       />
       <button
         type="button"

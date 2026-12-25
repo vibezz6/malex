@@ -321,7 +321,7 @@ export function SkillTreeCanvas({
               type="button"
               onClick={expandMasteredSummary}
               aria-expanded={false}
-              className="flex min-h-11 w-full items-center justify-between gap-3 rounded-[var(--radius)] border border-[var(--ok)]/35 bg-[var(--surface)] px-3.5 py-2 text-left transition-colors hover:border-[var(--ok)] hover:bg-[var(--surface-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] sm:min-h-10"
+              className="flex min-h-11 w-full items-center justify-between gap-3 rounded-[var(--radius)] border border-[var(--ok)]/35 bg-[var(--surface)] px-3.5 py-2 text-left transition-colors hover:border-[var(--ok)] hover:bg-[var(--surface-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus-color)] sm:min-h-10"
             >
               <span className="flex min-w-0 items-center gap-2">
                 <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--ok)]" aria-hidden />
@@ -645,7 +645,7 @@ export function SkillTreeCanvas({
                     aria-expanded={!isCollapsed}
                     aria-label={`${isCollapsed ? "Expand" : "Collapse"} ${label}`}
                     onClick={() => toggleTier(tier)}
-                    className="atelier-press pointer-events-auto inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-[var(--radius)] px-2 outline-none transition-colors hover:bg-[var(--surface-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                    className="atelier-press pointer-events-auto inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-[var(--radius)] px-2 outline-none transition-colors hover:bg-[var(--surface-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus-color)]"
                   >
                     {allMastered && isCollapsed ? (
                       <CheckCircle2 className="h-3.5 w-3.5 text-[var(--ok)]" aria-hidden />
@@ -711,8 +711,8 @@ export function SkillTreeCanvas({
                     }}
                     className={
                       laneFocusTier === tier
-                        ? "pointer-events-auto inline-flex min-h-7 shrink-0 items-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent-soft)] px-2 font-mono text-[10px] uppercase text-[var(--accent-text)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-                        : "pointer-events-auto inline-flex min-h-7 shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2 font-mono text-[10px] uppercase text-[var(--muted)] outline-none hover:border-[var(--accent)] hover:text-[var(--ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                        ? "pointer-events-auto inline-flex min-h-7 shrink-0 items-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent-soft)] px-2 font-mono text-[10px] uppercase text-[var(--accent-text)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus-color)]"
+                        : "pointer-events-auto inline-flex min-h-7 shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2 font-mono text-[10px] uppercase text-[var(--muted)] outline-none hover:border-[var(--accent)] hover:text-[var(--ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus-color)]"
                     }
                   >
                     Focus
@@ -725,7 +725,7 @@ export function SkillTreeCanvas({
                       <Link
                         href={sentinel.href}
                         aria-label={`Unit ${tier} Mastery Check Passed — retake`}
-                        className="pointer-events-auto inline-flex min-h-7 shrink-0 items-center gap-1.5 rounded-full border border-[color-mix(in_srgb,var(--ok)_42%,var(--hairline))] bg-[var(--surface)] px-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-[var(--ok)] outline-none transition-colors hover:border-[var(--ok)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                        className="pointer-events-auto inline-flex min-h-7 shrink-0 items-center gap-1.5 rounded-full border border-[color-mix(in_srgb,var(--ok)_42%,var(--hairline))] bg-[var(--surface)] px-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-[var(--ok)] outline-none transition-colors hover:border-[var(--ok)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus-color)]"
                       >
                         <Award className="h-3 w-3 shrink-0" aria-hidden />
                         <span>Check Passed</span>
@@ -737,7 +737,7 @@ export function SkillTreeCanvas({
                       <Link
                         href={sentinel.href}
                         aria-label={`Take Unit ${tier} Mastery Check`}
-                        className="pointer-events-auto inline-flex min-h-7 shrink-0 items-center gap-1.5 rounded-full border border-[color-mix(in_srgb,var(--ochre)_55%,var(--hairline))] bg-[color-mix(in_srgb,var(--ochre)_14%,var(--surface))] px-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-[var(--ochre)] outline-none transition-colors hover:border-[var(--ochre)] hover:bg-[color-mix(in_srgb,var(--ochre)_22%,var(--surface))] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                        className="pointer-events-auto inline-flex min-h-7 shrink-0 items-center gap-1.5 rounded-full border border-[color-mix(in_srgb,var(--ochre)_55%,var(--hairline))] bg-[color-mix(in_srgb,var(--ochre)_14%,var(--surface))] px-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-[var(--ochre)] outline-none transition-colors hover:border-[var(--ochre)] hover:bg-[color-mix(in_srgb,var(--ochre)_22%,var(--surface))] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus-color)]"
                       >
                         <Award className="h-3 w-3 shrink-0" aria-hidden />
                         <span>Unit Check</span>
@@ -748,7 +748,7 @@ export function SkillTreeCanvas({
                     <Link
                       href={`/session/quiz?tier=${tier}`}
                       aria-label={`Unit ${tier} Check`}
-                      className="pointer-events-auto inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-[var(--radius)] px-2 text-[11px] font-medium leading-none text-[var(--accent-text)] outline-none hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                      className="pointer-events-auto inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-[var(--radius)] px-2 text-[11px] font-medium leading-none text-[var(--accent-text)] outline-none hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus-color)]"
                     >
                       <span>Unit Check</span>
                     </Link>
@@ -816,7 +816,7 @@ export function SkillTreeCanvas({
                 onFocus={() => setFocusId(node.id)}
                 onBlur={() => setFocusId((current) => (current === node.id ? null : current))}
                 className={[
-                  "absolute z-[var(--z-canvas-nodes)] flex -translate-x-1/2 -translate-y-1/2 cursor-pointer flex-col justify-center gap-0.5 overflow-hidden rounded-[var(--radius)] border px-3 py-2 text-left outline-none transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]",
+                  "absolute z-[var(--z-canvas-nodes)] flex -translate-x-1/2 -translate-y-1/2 cursor-pointer flex-col justify-center gap-0.5 overflow-hidden rounded-[var(--radius)] border px-3 py-2 text-left outline-none transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus-color)]",
                   cardTone,
                 ].join(" ")}
                 style={{

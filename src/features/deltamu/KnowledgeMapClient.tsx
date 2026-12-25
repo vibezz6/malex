@@ -12,6 +12,7 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react";
+import { useDialogFocus } from "@/lib/a11y/useDialogFocus";
 import { MathText } from "@/features/stem/desk/StemMath";
 import { FormulaClauses } from "./FormulaClauses";
 import {
@@ -183,6 +184,36 @@ export function KnowledgeMapClient() {
 
   const userPicked = useRef(false);
   const viewMenuRef = useRef<HTMLDivElement | null>(null);
+  const viewPopoverRef = useRef<HTMLDivElement | null>(null);
+  const mobileDrawerRef = useRef<HTMLElement | null>(null);
+  const [isMobileViewport, setIsMobileViewport] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const mq = window.matchMedia("(max-width: 1023px)");
+    const sync = () => setIsMobileViewport(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+
+  useDialogFocus({
+    open: viewMenuOpen,
+    containerRef: viewPopoverRef,
+    onClose: () => setViewMenuOpen(false),
+    lockScroll: false,
+    trapFocus: true,
+    restoreFocus: true,
+  });
+
+  useDialogFocus({
+    open: inspectorOpen && isMobileViewport,
+    containerRef: mobileDrawerRef,
+    onClose: () => setInspectorOpen(false),
+    lockScroll: true,
+    trapFocus: true,
+    restoreFocus: true,
+  });
 
   const now = ready ? Date.now() : 0;
 
@@ -261,29 +292,24 @@ export function KnowledgeMapClient() {
   const frontierTargetId = vaultNextId ?? frontier[0]?.id ?? KNOWLEDGE_GRAPH[0]!.id;
 
   useEffect(() => {
-    if (!inspectorOpen) return;
+    if (!inspectorOpen || isMobileViewport) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setInspectorOpen(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [inspectorOpen]);
+  }, [inspectorOpen, isMobileViewport]);
 
   useEffect(() => {
     if (!viewMenuOpen) return;
-    const onPointerDown = (event: MouseEvent) => {
+    const onPointerDown = (event: PointerEvent) => {
       if (!viewMenuRef.current?.contains(event.target as Node)) {
         setViewMenuOpen(false);
       }
     };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setViewMenuOpen(false);
-    };
-    window.addEventListener("mousedown", onPointerDown);
-    window.addEventListener("keydown", onKeyDown);
+    document.addEventListener("pointerdown", onPointerDown);
     return () => {
-      window.removeEventListener("mousedown", onPointerDown);
-      window.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("pointerdown", onPointerDown);
     };
   }, [viewMenuOpen]);
 
@@ -533,7 +559,7 @@ export function KnowledgeMapClient() {
           <Link
             href={primaryCta.href}
             data-testid="map-drawer-primary-cta"
-            className="atelier-press flex min-h-12 w-full items-center justify-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-fg)] shadow-[var(--sheet-shadow)] outline-none transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+            className="atelier-press flex min-h-12 w-full items-center justify-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-fg)] shadow-[var(--sheet-shadow)] outline-none transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-color)]"
           >
             <span>{primaryCta.label}</span>
             <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
@@ -566,7 +592,7 @@ export function KnowledgeMapClient() {
             <Link
               href={selectedLabHref}
               data-testid="map-folio-visual-link"
-              className="flex min-h-11 w-full items-center justify-between gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3.5 py-2 text-sm font-medium text-[var(--ink)] outline-none transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+              className="flex min-h-11 w-full items-center justify-between gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3.5 py-2 text-sm font-medium text-[var(--ink)] outline-none transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus-color)]"
             >
               <span>Visual →</span>
               {selectedLabProgress.completed > 0 ? (
@@ -585,7 +611,7 @@ export function KnowledgeMapClient() {
               data-testid="map-folio-transfer-link"
               data-completed={selectedTransferCompletion ? "true" : "false"}
               title={selectedTransfer.title}
-              className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-[var(--radius)] border px-3.5 py-2 text-sm font-medium text-[var(--ink)] outline-none transition-colors hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${
+              className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-[var(--radius)] border px-3.5 py-2 text-sm font-medium text-[var(--ink)] outline-none transition-colors hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus-color)] ${
                 selectedTransferCompletion
                   ? "border-[color-mix(in_srgb,var(--ok)_35%,var(--hairline))] bg-[color-mix(in_srgb,var(--ok)_5%,var(--surface-2))]"
                   : "border-[var(--hairline)] bg-[var(--surface-2)]"
@@ -621,7 +647,7 @@ export function KnowledgeMapClient() {
                     data-completed={msCompletion ? "true" : "false"}
                     data-unlocked={msUnlocked ? "true" : "false"}
                     title={ms.title}
-                    className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-[var(--radius)] border px-3.5 py-2 text-sm font-medium text-[var(--ink)] outline-none transition-colors hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${
+                    className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-[var(--radius)] border px-3.5 py-2 text-sm font-medium text-[var(--ink)] outline-none transition-colors hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus-color)] ${
                       msCompletion
                         ? "border-[color-mix(in_srgb,var(--ok)_35%,var(--hairline))] bg-[color-mix(in_srgb,var(--ok)_5%,var(--surface-2))]"
                         : "border-[var(--hairline)] bg-[var(--surface-2)]"
@@ -665,7 +691,7 @@ export function KnowledgeMapClient() {
                     data-testid={idx === 0 ? "map-folio-bridge-link" : `map-folio-bridge-link-${idx}`}
                     data-completed={bridgeCompletion ? "true" : "false"}
                     title={bridge.title}
-                    className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-[var(--radius)] border px-3.5 py-2 text-sm font-medium text-[var(--ink)] outline-none transition-colors hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${
+                    className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-[var(--radius)] border px-3.5 py-2 text-sm font-medium text-[var(--ink)] outline-none transition-colors hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus-color)] ${
                       bridgeCompletion
                         ? "border-[color-mix(in_srgb,var(--ok)_35%,var(--hairline))] bg-[color-mix(in_srgb,var(--ok)_5%,var(--surface-2))]"
                         : "border-[var(--hairline)] bg-[var(--surface-2)]"
@@ -693,7 +719,7 @@ export function KnowledgeMapClient() {
 
           <Link
             href={`/notebook?node=${selected.id}`}
-            className="flex min-h-11 w-full items-center justify-between rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3.5 py-2 text-sm font-medium text-[var(--ink)] outline-none transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+            className="flex min-h-11 w-full items-center justify-between rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3.5 py-2 text-sm font-medium text-[var(--ink)] outline-none transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus-color)]"
           >
             <span>Notes</span>
             <span className="text-xs text-[var(--muted)]">Guide &amp; notes →</span>
@@ -833,7 +859,7 @@ export function KnowledgeMapClient() {
         {/* Optional Collapsible Worked Examples */}
         {selected.workedExamples.length > 0 ? (
           <details className="group border-t border-[var(--hairline)] pt-3">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-xs font-medium text-[var(--muted)] outline-none hover:text-[var(--ink)] sm:min-h-9 [&::-webkit-details-marker]:hidden">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-[var(--radius)] text-xs font-medium text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] sm:min-h-9 [&::-webkit-details-marker]:hidden">
               <span>Worked examples ({selected.workedExamples.length})</span>
               <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" aria-hidden />
             </summary>
@@ -1022,7 +1048,7 @@ export function KnowledgeMapClient() {
               aria-label="Find a topic"
               placeholder={`Search ${KNOWLEDGE_GRAPH.length} topics...`}
               autoComplete="off"
-              className="min-h-11 w-full min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3 text-xs text-[var(--ink)] outline-none placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] md:min-h-9"
+              className="min-h-11 w-full min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3 text-xs text-[var(--ink)] outline-none placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus-color)] md:min-h-9"
             />
           </div>
 
@@ -1059,7 +1085,7 @@ export function KnowledgeMapClient() {
                   isolateTier(tier);
                 }
               }}
-              className="h-9 max-w-[195px] shrink-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-xs text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+              className="h-9 max-w-[195px] shrink-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-xs text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus-color)]"
             >
               <option value="all">{spineFocus ? "Units 1–9" : "All Units"}</option>
               {activeTiers.map((tier) => {
@@ -1080,7 +1106,7 @@ export function KnowledgeMapClient() {
               aria-label="Status filter"
               value={statusSelectValue}
               onChange={(event) => setFilter(event.target.value as CoreStatusFilter)}
-              className="h-9 max-w-[140px] shrink-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-xs text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+              className="h-9 max-w-[140px] shrink-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-xs text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus-color)]"
             >
               <option value="all">All ({KNOWLEDGE_GRAPH.length})</option>
               <option value="ready">Ready ({readyCount})</option>
@@ -1098,8 +1124,8 @@ export function KnowledgeMapClient() {
                 onClick={() => setViewMenuOpen((open) => !open)}
                 className={
                   viewMenuOpen || secondaryOptionCount > 0
-                    ? "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent-soft)] px-3 text-xs font-medium text-[var(--accent-text)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-                    : "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                    ? "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent-soft)] px-3 text-xs font-medium text-[var(--accent-text)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus-color)]"
+                    : "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus-color)]"
                 }
               >
                 <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden />
@@ -1108,10 +1134,12 @@ export function KnowledgeMapClient() {
 
               {viewMenuOpen ? (
                 <div
+                  ref={viewPopoverRef}
                   role="dialog"
                   aria-label="Map view options"
+                  tabIndex={-1}
                   data-testid="map-view-options-panel"
-                  className="malex-menu-enter absolute left-0 top-full z-[var(--z-sticky)] mt-2 w-72 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-4 shadow-[var(--sheet-hero-shadow)]"
+                  className="malex-menu-enter overscroll-contain absolute left-0 top-full z-[var(--z-sticky)] mt-2 w-72 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-4 shadow-[var(--sheet-hero-shadow)] outline-none"
                 >
                   {renderViewOptionsContent()}
                 </div>
@@ -1127,7 +1155,7 @@ export function KnowledgeMapClient() {
           </span>
           <Link
             href={`/session/${frontierTargetId}`}
-            className="inline-flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-[var(--radius)] bg-[var(--accent)] px-4 text-xs font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+            className="inline-flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-[var(--radius)] bg-[var(--accent)] px-4 text-xs font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-color)]"
           >
             Continue →
           </Link>
@@ -1155,7 +1183,7 @@ export function KnowledgeMapClient() {
                     isolateTier(tier);
                   }
                 }}
-                className="min-h-11 w-full rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-xs text-[var(--ink)] outline-none focus:border-[var(--accent)]"
+                className="min-h-11 w-full rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-xs text-[var(--ink)] outline-none focus:border-[var(--focus-color)] focus-visible:shadow-[var(--focus-ring)]"
               >
                 <option value="all">{spineFocus ? "Units 1–9" : "All Units"}</option>
                 {activeTiers.map((tier) => {
@@ -1175,7 +1203,7 @@ export function KnowledgeMapClient() {
                 aria-label="Mobile status filter"
                 value={statusSelectValue}
                 onChange={(event) => setFilter(event.target.value as CoreStatusFilter)}
-                className="min-h-11 w-full rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-xs text-[var(--ink)] outline-none focus:border-[var(--accent)]"
+                className="min-h-11 w-full rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-xs text-[var(--ink)] outline-none focus:border-[var(--focus-color)] focus-visible:shadow-[var(--focus-ring)]"
               >
                 <option value="all">All ({KNOWLEDGE_GRAPH.length})</option>
                 <option value="ready">Ready ({readyCount})</option>
@@ -1197,7 +1225,7 @@ export function KnowledgeMapClient() {
           </span>
           <Link
             href={`/session/${frontierTargetId}`}
-            className="atelier-press inline-flex h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-[var(--radius)] bg-[var(--accent)] px-4 text-xs font-semibold text-[var(--accent-fg)] shadow-[var(--sheet-shadow)] transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+            className="atelier-press inline-flex h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-[var(--radius)] bg-[var(--accent)] px-4 text-xs font-semibold text-[var(--accent-fg)] shadow-[var(--sheet-shadow)] transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-color)]"
           >
             Continue →
           </Link>
@@ -1287,7 +1315,7 @@ export function KnowledgeMapClient() {
                 type="button"
                 aria-label="Show course summary"
                 onClick={() => setHudHidden(false)}
-                className="tabular relative z-[var(--z-canvas-hud)] mx-3 mt-3 inline-flex min-h-11 items-center self-start rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] uppercase tracking-[0.1em] text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:absolute lg:left-4 lg:top-4 lg:mx-0 lg:mt-0 lg:min-h-10"
+                className="tabular relative z-[var(--z-canvas-hud)] mx-3 mt-3 inline-flex min-h-11 items-center self-start rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] uppercase tracking-[0.1em] text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus-color)] lg:absolute lg:left-4 lg:top-4 lg:mx-0 lg:mt-0 lg:min-h-10"
               >
                 <span className="lg:hidden">Course Overview</span>
                 <span className="hidden lg:inline">
@@ -1478,10 +1506,12 @@ export function KnowledgeMapClient() {
             className="fixed inset-0 z-[var(--z-backdrop)] bg-[color-mix(in_srgb,var(--bg)_72%,transparent)]"
           />
           <aside
+            ref={mobileDrawerRef}
             role="dialog"
             aria-modal="true"
             aria-label={`Details for ${selected.title}`}
-            className="overscroll-contain fixed inset-x-0 bottom-0 z-[var(--z-sheet)] max-h-[84vh] overflow-x-hidden overflow-y-auto rounded-t-2xl border-x border-t-2 border-x-[var(--hairline)] border-t-[var(--accent)] bg-[var(--surface)] px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3 shadow-[var(--sheet-hero-shadow)]"
+            tabIndex={-1}
+            className="overscroll-contain fixed inset-x-0 bottom-0 z-[var(--z-sheet)] max-h-[84vh] overflow-x-hidden overflow-y-auto rounded-t-2xl border-x border-t-2 border-x-[var(--hairline)] border-t-[var(--accent)] bg-[var(--surface)] px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3 shadow-[var(--sheet-hero-shadow)] outline-none"
           >
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[var(--hairline)]" aria-hidden />
             {renderTopicDrawer()}

@@ -23,6 +23,7 @@ import {
 } from "@/features/deltamu/unlocks";
 import { applyThemeClass, storeTheme } from "@/lib/theme/theme";
 import { cn } from "@/lib/cn";
+import { useDialogFocus } from "@/lib/a11y/useDialogFocus";
 
 const VISIBILITY_LABEL: Record<NodeVisibility, string> = {
   mastered: "Mastered",
@@ -110,10 +111,21 @@ export function CommandPalette({
   const state = context?.state ?? createInitialState(0);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const rowRefs = useRef(new Map<number, HTMLLIElement>());
 
   const close = () => onOpenChange(false);
+
+  useDialogFocus({
+    open,
+    containerRef: dialogRef,
+    initialFocusRef: inputRef,
+    onClose: close,
+    lockScroll: true,
+    trapFocus: true,
+    restoreFocus: true,
+  });
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -530,17 +542,20 @@ export function CommandPalette({
     <div className="fixed inset-0 z-[var(--z-modal)] flex items-start justify-center px-3 pt-[7vh]">
       <button
         type="button"
-        aria-label="Close command palette"
+        tabIndex={-1}
+        aria-hidden="true"
         onClick={close}
         className="absolute inset-0 cursor-default bg-[color-mix(in_srgb,var(--bg)_74%,transparent)] backdrop-blur-[3px]"
       />
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label="Command palette"
-        className="malex-dialog-enter relative w-full min-w-0 max-w-xl overflow-hidden rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] shadow-[var(--sheet-hero-shadow)]"
+        tabIndex={-1}
+        className="malex-dialog-enter relative w-full min-w-0 max-w-xl overflow-hidden rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] shadow-[var(--sheet-hero-shadow)] outline-none"
       >
-        <div className="flex items-center gap-2.5 border-b border-[var(--hairline)] px-3.5 focus-within:border-[var(--accent)]">
+        <div className="flex items-center gap-2.5 border-b border-[var(--hairline)] px-3.5 transition-colors focus-within:border-[var(--focus-color)] focus-within:bg-[var(--surface-2)]/35">
           <Search className="h-4 w-4 shrink-0 text-[var(--muted)]" aria-hidden />
           <input
             ref={inputRef}

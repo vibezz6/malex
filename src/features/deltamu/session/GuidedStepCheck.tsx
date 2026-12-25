@@ -128,7 +128,7 @@ export function GuidedStepCheck({
           }}
           aria-label="Try an intermediate step"
           placeholder="Write your next line..."
-          className="min-h-11 min-w-0 flex-1 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 py-1.5 font-mono text-xs text-[var(--ink)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:outline-none sm:min-h-9"
+          className="atelier-field min-h-11 min-w-0 flex-1 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 py-1.5 font-mono text-xs text-[var(--ink)] placeholder:text-[var(--muted)] focus:border-[var(--focus-color)] focus:outline-none sm:min-h-9"
         />
         <button
           type="button"

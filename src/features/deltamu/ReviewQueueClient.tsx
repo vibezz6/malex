@@ -91,7 +91,7 @@ export function ReviewQueueClient() {
           <div className="mt-6 flex justify-center">
             <Link
               href={`/session/${firstReadyNode.id}`}
-              className="inline-flex min-h-11 items-center justify-center rounded-[var(--radius)] bg-[var(--accent)] px-6 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+              className="inline-flex min-h-11 items-center justify-center rounded-[var(--radius)] bg-[var(--accent)] px-6 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-color)]"
             >
               Start {firstReadyNode.shortTitle} →
             </Link>
@@ -308,7 +308,7 @@ export function ReviewQueueClient() {
 
         <Link
           href={primaryCta.href}
-          className="atelier-press inline-flex min-h-12 shrink-0 items-center justify-center rounded-[var(--radius)] bg-[var(--accent)] px-6 py-2.5 text-sm font-semibold text-[var(--accent-fg)] shadow-[var(--sheet-shadow)] transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+          className="atelier-press inline-flex min-h-12 shrink-0 items-center justify-center rounded-[var(--radius)] bg-[var(--accent)] px-6 py-2.5 text-sm font-semibold text-[var(--accent-fg)] shadow-[var(--sheet-shadow)] transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-color)]"
         >
           {primaryCta.label}
         </Link>
@@ -423,8 +423,8 @@ export function ReviewQueueClient() {
                 onClick={() => setSelectedTab("due")}
                 className={
                   activeTab === "due"
-                    ? "inline-flex min-h-11 items-center rounded-[6px] bg-[var(--surface)] px-3.5 text-xs font-medium text-[var(--ink)] shadow-2xs outline-none sm:min-h-8"
-                    : "inline-flex min-h-11 items-center rounded-[6px] px-3.5 text-xs font-medium text-[var(--muted)] outline-none transition-colors hover:text-[var(--ink)] sm:min-h-8"
+                    ? "inline-flex min-h-11 items-center rounded-[6px] bg-[var(--surface)] px-3.5 text-xs font-medium text-[var(--ink)] shadow-2xs outline-none focus-visible:shadow-[var(--focus-ring)] sm:min-h-8"
+                    : "inline-flex min-h-11 items-center rounded-[6px] px-3.5 text-xs font-medium text-[var(--muted)] outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] sm:min-h-8"
                 }
               >
                 Due ({visibleDueRows.length})
@@ -438,8 +438,8 @@ export function ReviewQueueClient() {
                 onClick={() => setSelectedTab("mistakes")}
                 className={
                   activeTab === "mistakes"
-                    ? "inline-flex min-h-11 items-center rounded-[6px] bg-[var(--surface)] px-3.5 text-xs font-medium text-[var(--ink)] shadow-2xs outline-none sm:min-h-8"
-                    : "inline-flex min-h-11 items-center rounded-[6px] px-3.5 text-xs font-medium text-[var(--muted)] outline-none transition-colors hover:text-[var(--ink)] sm:min-h-8"
+                    ? "inline-flex min-h-11 items-center rounded-[6px] bg-[var(--surface)] px-3.5 text-xs font-medium text-[var(--ink)] shadow-2xs outline-none focus-visible:shadow-[var(--focus-ring)] sm:min-h-8"
+                    : "inline-flex min-h-11 items-center rounded-[6px] px-3.5 text-xs font-medium text-[var(--muted)] outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] sm:min-h-8"
                 }
               >
                 Mistakes ({slips.length})

@@ -35,7 +35,7 @@ export default function LandingPage() {
     <div className="atelier-canvas min-h-dvh min-w-0 flex-1 px-4 py-5 sm:px-6 sm:py-8">
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[var(--z-skip)] focus:rounded-[var(--radius)] focus:bg-[var(--surface)] focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-[var(--ink)] focus:shadow-[var(--sheet-hero-shadow)]"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[var(--z-skip)] focus:rounded-[var(--radius)] focus:bg-[var(--surface)] focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-[var(--ink)] focus:shadow-[var(--focus-ring)]"
       >
         Skip to content
       </a>
@@ -65,7 +65,7 @@ export default function LandingPage() {
           </nav>
         </header>
 
-        <main id="main">
+        <main id="main" tabIndex={-1}>
           {/* Sunlit 2-column editorial studio entrance */}
           <div className="mt-10 grid min-w-0 items-center gap-10 sm:mt-14 lg:grid-cols-[1.06fr_0.94fr] lg:gap-14">
             <section className="min-w-0">

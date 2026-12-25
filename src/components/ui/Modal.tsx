@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { useDialogFocus } from "@/lib/a11y/useDialogFocus";
 
 interface ModalProps {
   open: boolean;
@@ -31,27 +32,15 @@ export function Modal({
   panelClassName,
 }: ModalProps) {
   const panelRef = useRef<HTMLDivElement>(null);
-  const restoreRef = useRef<HTMLElement | null>(null);
 
-  useEffect(() => {
-    if (!open) return;
-
-    restoreRef.current = document.activeElement as HTMLElement | null;
-    panelRef.current?.focus();
-
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.stopPropagation();
-        onClose();
-      }
-    };
-    document.addEventListener("keydown", onKeyDown);
-
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      restoreRef.current?.focus?.();
-    };
-  }, [open, onClose]);
+  useDialogFocus({
+    open,
+    containerRef: panelRef,
+    onClose,
+    lockScroll: true,
+    trapFocus: true,
+    restoreFocus: true,
+  });
 
   if (!open) return null;
 
@@ -74,7 +63,7 @@ export function Modal({
         aria-label={ariaLabel}
         tabIndex={-1}
         className={cn(
-          "w-full max-w-md rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-6 text-[var(--ink)] outline-none",
+          "overscroll-contain w-full max-w-md rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-6 text-[var(--ink)] shadow-[var(--sheet-hero-shadow)] outline-none",
           panelClassName,
         )}
       >
