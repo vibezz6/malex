@@ -33,21 +33,22 @@ export function ClinicDirectoryClient() {
       : 0;
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-3xl space-y-5 pb-12" data-testid="clinic-directory">
-      <header className="rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-5 shadow-[var(--sheet-shadow)] sm:p-7">
+    <div className="mx-auto w-full min-w-0 max-w-3xl space-y-6 pb-16 sm:pb-12" data-testid="clinic-directory">
+      {/* Unboxed Editorial Masthead directly on stationery canvas */}
+      <header className="border-b border-[var(--hairline)] pb-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
             <p className="os-kicker text-[var(--muted)]">Units 1–9 · Common Mistakes</p>
-            <h1 className="atelier-serif mt-1 text-2xl font-normal tracking-tight text-[var(--ink)] sm:text-3xl">
+            <h1 className="atelier-serif mt-1 text-3xl font-normal tracking-tight text-[var(--ink)] sm:text-[2.25rem]">
               Spot the Mistake
             </h1>
-            <p className="mt-1.5 text-sm leading-relaxed text-[var(--muted)]">
-              Find the wrong step in a worked solution, see why it breaks, and fix the answer.
+            <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-[var(--muted)]">
+              Inspect a worked solution like real paper, catch the faulty step, and repair the exact answer.
             </p>
           </div>
           <Link
             href="/review"
-            className="inline-flex min-h-11 shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3.5 text-xs font-medium text-[var(--ink)] outline-none transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] focus-visible:shadow-[var(--focus-ring)]"
+            className="atelier-press inline-flex min-h-11 shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3.5 text-xs font-medium text-[var(--ink)] shadow-[var(--sheet-shadow)] outline-none transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] focus-visible:shadow-[var(--focus-ring)] sm:min-h-9"
           >
             Back to Review
           </Link>
@@ -66,7 +67,7 @@ export function ClinicDirectoryClient() {
             <Link
               href={summary.recommendedClinic.href}
               data-testid="clinic-directory-recommended-cta"
-              className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2 text-sm font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)]"
+              className="atelier-press inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2 text-sm font-semibold text-[var(--accent-fg)] shadow-[var(--sheet-shadow)] transition-colors hover:bg-[var(--accent-hover)]"
             >
               <span>
                 {summary.recommendedClinic.matchesActiveSlip
@@ -80,7 +81,7 @@ export function ClinicDirectoryClient() {
             <Link
               href={`/session/${firstReadyNode.id}`}
               data-testid="clinic-directory-day0-cta"
-              className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2 text-sm font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)]"
+              className="atelier-press inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2 text-sm font-semibold text-[var(--accent-fg)] shadow-[var(--sheet-shadow)] transition-colors hover:bg-[var(--accent-hover)]"
             >
               <span>Start {firstReadyNode.shortTitle} →</span>
             </Link>
@@ -94,7 +95,7 @@ export function ClinicDirectoryClient() {
         ) : null}
 
         <div
-          className="mt-3.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--sunken)]"
+          className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-[var(--sunken)]"
           role="progressbar"
           aria-valuemin={0}
           aria-valuemax={100}
@@ -102,7 +103,7 @@ export function ClinicDirectoryClient() {
           aria-label="Spot the Mistake completion progress"
         >
           <div
-            className="h-full rounded-full bg-[var(--progress-fill)] transition-all duration-300"
+            className="malex-progress-glide h-full rounded-full bg-[var(--progress-fill)]"
             style={{ width: `${pct}%` }}
           />
         </div>
@@ -110,7 +111,7 @@ export function ClinicDirectoryClient() {
 
       <section
         aria-label="All 12 Spot the Mistake exercises"
-        className="overflow-hidden rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] shadow-[var(--sheet-shadow)]"
+        className="atelier-ledger overflow-hidden"
       >
         <ul className="divide-y divide-[var(--hairline)]">
           {clinics.map((clinic) => {
@@ -128,7 +129,7 @@ export function ClinicDirectoryClient() {
                   data-testid={`clinic-dir-item-${clinic.slug}`}
                   data-unlocked={unlocked ? "true" : "false"}
                   data-completed={rec ? "true" : "false"}
-                  className="group flex min-h-16 flex-wrap items-center justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-[var(--surface-2)]/70 sm:flex-nowrap"
+                  className="group flex min-h-20 flex-col gap-3 px-5 py-4 transition-colors hover:bg-[var(--surface-2)]/65 sm:flex-row sm:items-center sm:justify-between sm:gap-5"
                 >
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -147,14 +148,25 @@ export function ClinicDirectoryClient() {
                         </span>
                       ) : null}
                     </div>
-                    <p className="text-sm font-medium text-[var(--ink)]">{clinic.title}</p>
+                    <p className="atelier-serif text-[17px] font-normal leading-snug text-[var(--ink)]">
+                      {clinic.title}
+                    </p>
                     <p className="text-xs leading-relaxed text-[var(--muted)]">
                       <MathText text={clinic.subtitle} />
                     </p>
                   </div>
-                  <span className="shrink-0 text-xs font-medium text-[var(--accent-text)] transition-transform group-hover:translate-x-0.5">
-                    {rec ? "Practice Again →" : unlocked ? "Start →" : "Study Topic →"}
-                  </span>
+
+                  <div className="flex shrink-0 items-center justify-between gap-3 sm:flex-col sm:items-end sm:gap-1.5">
+                    <span
+                      data-testid={`clinic-preview-${clinic.slug}`}
+                      className="inline-flex max-w-full items-center overflow-x-auto rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--ochre)_28%,var(--hairline))] bg-[var(--shelf)] px-3 py-1.5 text-xs text-[var(--ink)] transition-colors group-hover:border-[color-mix(in_srgb,var(--ochre)_52%,var(--hairline))]"
+                    >
+                      <MathText text={clinic.previewMath} />
+                    </span>
+                    <span className="shrink-0 text-xs font-medium text-[var(--accent-text)] transition-transform group-hover:translate-x-0.5">
+                      {rec ? "Practice Again →" : unlocked ? "Inspect →" : "Study Topic →"}
+                    </span>
+                  </div>
                 </Link>
               </li>
             );

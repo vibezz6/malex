@@ -38,6 +38,8 @@ export interface ClinicCatalogItem {
   title: string;
   subtitle: string;
   flawTag: string;
+  /** Intriguing inline-$...$ KaTeX snippet showing the classic flawed step on the directory card. */
+  previewMath: string;
   tier: MathTier;
   nodeId: string;
   /** Why repairing this flaw protects later Calculus I work. */

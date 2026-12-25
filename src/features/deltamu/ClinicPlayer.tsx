@@ -649,7 +649,7 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
         />
       }
     >
-      <section className="mx-auto w-full min-w-0 max-w-2xl rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-4 shadow-[var(--sheet-shadow)] sm:p-8">
+      <section className="atelier-hero-sheet malex-card-enter mx-auto w-full min-w-0 max-w-2xl border-t-2 border-t-[color-mix(in_srgb,var(--ochre)_55%,var(--hairline))] p-4 sm:p-8">
         {/* Header + 2-Stage Stepper */}
         <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
           <div className="min-w-0">
@@ -695,7 +695,7 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
         {/* Problem Statement */}
         <div
           data-testid="clinic-problem-statement"
-          className="mt-3 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)]/80 px-3.5 py-2.5 text-sm leading-relaxed text-[var(--ink)] sm:mt-5 sm:px-4 sm:py-3.5 sm:text-base"
+          className="mt-3 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--shelf)] px-4 py-3 text-sm leading-relaxed text-[var(--ink)] sm:mt-5 sm:px-5 sm:py-4 sm:text-base"
         >
           <p className="mb-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)] sm:mb-1">
             Problem
@@ -709,10 +709,16 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
             <>
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--accent-text)]">
-                  Step 1 of 2 · Click the line with the mistake
+                  Step 1 of 2 · Tap the line with the mistake
                 </p>
+                <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
+                  Student&rsquo;s work
+                </span>
               </div>
-              <div className="mt-2.5 space-y-2 sm:mt-3 sm:space-y-2.5">
+              <div
+                data-testid="clinic-notebook-sheet"
+                className="mt-2.5 divide-y divide-[var(--hairline)] overflow-hidden rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--shelf)] sm:mt-3"
+              >
                 {problem.studentLines.map((line) => {
                   const wasWrongGuess = wrongLines.includes(line.lineNumber);
                   return (
@@ -723,23 +729,40 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
                       disabled={wasWrongGuess}
                       onClick={() => handleSelectLine(line.lineNumber)}
                       className={[
-                        "flex min-h-14 w-full items-start justify-between gap-3 rounded-[var(--radius)] border px-3.5 py-2.5 text-left outline-none transition-colors focus-visible:shadow-[var(--focus-ring)] sm:px-4 sm:py-3",
+                        "atelier-press group flex min-h-16 w-full items-stretch text-left outline-none transition-colors focus-visible:shadow-[var(--focus-ring)]",
                         wasWrongGuess
-                          ? "cursor-default border-[var(--hairline)] bg-[var(--surface-2)]/60 text-[var(--muted)] opacity-75"
-                          : "border-[var(--hairline)] bg-[var(--bg)] text-[var(--ink)] hover:border-[var(--accent)] hover:bg-[var(--surface-2)]/70",
+                          ? "cursor-default bg-[var(--surface-2)]/45 text-[var(--muted)] opacity-75"
+                          : "bg-[var(--surface)]/85 text-[var(--ink)] hover:bg-[color-mix(in_srgb,var(--ochre)_8%,var(--surface))]",
                       ].join(" ")}
                     >
-                      <div className="min-w-0 flex-1">
-                        <span className="block font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
-                          {line.label}
-                        </span>
-                        <div className="mt-1 overflow-x-auto text-sm leading-relaxed sm:text-base">
-                          <MathText text={line.math} />
-                        </div>
-                      </div>
-                      <span className="shrink-0 self-center font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--muted)]">
-                        {wasWrongGuess ? "Valid ✓" : "Flag →"}
+                      <span
+                        className={[
+                          "flex w-12 shrink-0 items-center justify-center border-r font-mono text-xs font-medium transition-colors sm:w-14",
+                          wasWrongGuess
+                            ? "border-[var(--hairline)] text-[var(--ok)]"
+                            : "border-[color-mix(in_srgb,var(--ochre)_28%,var(--hairline))] text-[var(--muted)] group-hover:border-[var(--ochre)] group-hover:text-[var(--ochre)]",
+                        ].join(" ")}
+                      >
+                        0{line.lineNumber}
                       </span>
+                      <div className="flex min-w-0 flex-1 items-center justify-between gap-3 px-4 py-3 sm:px-5">
+                        <div className="min-w-0 flex-1">
+                          <span className="sr-only">{line.label}: </span>
+                          <div className="overflow-x-auto text-sm leading-relaxed sm:text-[15px]">
+                            <MathText text={line.math} />
+                          </div>
+                        </div>
+                        <span
+                          className={[
+                            "shrink-0 rounded-full border px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] transition-colors",
+                            wasWrongGuess
+                              ? "border-[color-mix(in_srgb,var(--ok)_30%,var(--hairline))] bg-[color-mix(in_srgb,var(--ok)_8%,var(--surface))] text-[var(--ok)]"
+                              : "border-[var(--hairline)] bg-[var(--surface)] text-[var(--muted)] group-hover:border-[color-mix(in_srgb,var(--ochre)_45%,var(--hairline))] group-hover:text-[var(--ochre)]",
+                          ].join(" ")}
+                        >
+                          {wasWrongGuess ? "Valid ✓" : "Mark flaw"}
+                        </span>
+                      </div>
                     </button>
                   );
                 })}
@@ -811,7 +834,7 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
 
         {/* Stage 2: Flaw Diagnosis + Counterexample + Repair Input */}
         {stage === "repair" ? (
-          <div data-testid="clinic-repair-stage" className="mt-4 space-y-4 border-t border-[var(--hairline)] pt-4 sm:mt-5 sm:space-y-5 sm:pt-5">
+          <div data-testid="clinic-repair-stage" className="malex-step-spotlight mt-4 space-y-4 border-t border-[var(--hairline)] pt-4 sm:mt-5 sm:space-y-5 sm:pt-5">
             <div
               data-testid="clinic-flaw-breakdown"
               className="space-y-2 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--accent)_30%,var(--hairline))] bg-[var(--surface-2)]/70 p-3.5 text-sm sm:p-4"

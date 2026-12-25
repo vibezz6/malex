@@ -728,7 +728,7 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
         />
       }
     >
-      <section className="mx-auto w-full min-w-0 max-w-2xl rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-4 shadow-[var(--sheet-shadow)] sm:p-8">
+      <section className="atelier-hero-sheet malex-card-enter mx-auto w-full min-w-0 max-w-2xl border-t-2 border-t-[color-mix(in_srgb,var(--accent)_52%,var(--hairline))] p-4 sm:p-8">
         {/* Header & Sequential Part (a) -> (b) -> (c) Stepper */}
         <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
           <div className="min-w-0">
@@ -784,7 +784,7 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
         {/* Shared Scenario Setup */}
         <div
           data-testid="multistep-setup"
-          className="mt-3 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)]/80 px-3.5 py-2.5 text-sm leading-relaxed text-[var(--ink)] sm:mt-5 sm:px-4 sm:py-3.5 sm:text-base"
+          className="mt-3 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--shelf)] px-4 py-3 text-sm leading-relaxed text-[var(--ink)] sm:mt-5 sm:px-5 sm:py-4 sm:text-base"
         >
           <p className="mb-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)] sm:mb-1">
             Shared Setup
@@ -792,38 +792,51 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
           <MathText text={task.setup} />
         </div>
 
-        {/* Verified So Far Carry-Forward Ribbon */}
+        {/* Pinned "Known so far" Solved-Parts Strip */}
         {previousParts.length > 0 ? (
           <div
             data-testid="multistep-carry-forward"
-            aria-label="Verified previous parts"
-            className="mt-3.5 space-y-1.5"
+            aria-label="Known so far from previous parts"
+            className="malex-step-spotlight mt-4 overflow-hidden rounded-[var(--radius-lg)] border border-[color-mix(in_srgb,var(--ok)_30%,var(--hairline))] bg-[color-mix(in_srgb,var(--ok)_5%,var(--surface))]"
           >
-            {previousParts.map((prev) => (
-              <div
-                key={prev.label}
-                className="flex flex-wrap items-center gap-2 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--ok)_28%,var(--hairline))] bg-[color-mix(in_srgb,var(--ok)_5%,var(--surface))] px-3.5 py-2 text-xs text-[var(--ink)]"
-              >
-                <span className="inline-flex items-center gap-1 font-mono font-semibold text-[var(--ok)]">
-                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
-                  <span>Part ({prev.label})</span>
-                </span>
-                <span className="text-[var(--muted)]" aria-hidden>
-                  ·
-                </span>
-                <span className="min-w-0 flex-1">
-                  <MathText text={prev.carryForwardNote} />
-                </span>
-              </div>
-            ))}
+            <div className="flex items-center justify-between border-b border-[color-mix(in_srgb,var(--ok)_20%,var(--hairline))] px-4 py-2">
+              <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--ok)]">
+                Known so far
+              </span>
+              <span className="tabular font-mono text-[10px] text-[var(--muted)]">
+                {previousParts.length} of 3 solved
+              </span>
+            </div>
+            <ul className="divide-y divide-[color-mix(in_srgb,var(--ok)_16%,var(--hairline))]">
+              {previousParts.map((prev) => (
+                <li
+                  key={prev.label}
+                  className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-xs text-[var(--ink)]"
+                >
+                  <div className="flex min-w-0 flex-1 items-baseline gap-2">
+                    <span className="inline-flex shrink-0 items-center gap-1 font-mono font-semibold text-[var(--ok)]">
+                      <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
+                      <span>Part ({prev.label})</span>
+                    </span>
+                    <span className="min-w-0 flex-1 text-[var(--ink)]">
+                      <MathText text={prev.carryForwardNote} />
+                    </span>
+                  </div>
+                  <span className="shrink-0 rounded-md border border-[color-mix(in_srgb,var(--ok)_30%,var(--hairline))] bg-[var(--surface)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--ok)]">
+                    <MathText text={formatChoiceToMath(prev.answer)} />
+                  </span>
+                </li>
+              ))}
+            </ul>
           </div>
         ) : null}
 
         {/* Active Part Card */}
         <div
+          key={`part-${activePart.label}-${seed}`}
           data-testid="multistep-active-part"
           data-part={activePart.label}
-          className="mt-3.5 border-t border-[var(--hairline)] pt-3.5 sm:mt-6 sm:pt-5"
+          className="malex-sheet-swap mt-4 border-t border-[var(--hairline)] pt-4 sm:mt-6 sm:pt-5"
         >
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--accent-text)]">
