@@ -605,13 +605,13 @@ export function ReviewQueueClient() {
                   <div className="mt-4 flex flex-wrap items-center justify-center gap-4">
                     <Link
                       href="/session/quiz"
-                      className="inline-flex min-h-9 items-center text-xs font-medium text-[var(--accent-text)] underline-offset-4 outline-none hover:underline focus-visible:shadow-[var(--focus-ring)]"
+                      className="inline-flex min-h-11 items-center text-xs font-medium text-[var(--accent-text)] underline-offset-4 outline-none hover:underline focus-visible:shadow-[var(--focus-ring)] sm:min-h-9"
                     >
                       Mixed Check →
                     </Link>
                     <Link
                       href="/session/clinic"
-                      className="inline-flex min-h-9 items-center text-xs font-medium text-[var(--muted)] underline-offset-4 outline-none hover:text-[var(--ink)] hover:underline focus-visible:shadow-[var(--focus-ring)]"
+                      className="inline-flex min-h-11 items-center text-xs font-medium text-[var(--muted)] underline-offset-4 outline-none hover:text-[var(--ink)] hover:underline focus-visible:shadow-[var(--focus-ring)] sm:min-h-9"
                     >
                       Spot the Mistake →
                     </Link>
@@ -653,7 +653,7 @@ export function ReviewQueueClient() {
                     {badge.href ? (
                       <Link
                         href={badge.href}
-                        className="underline-offset-4 hover:text-[var(--ink)] hover:underline"
+                        className="inline-flex min-h-11 items-center underline-offset-4 hover:text-[var(--ink)] hover:underline sm:min-h-8"
                       >
                         {badge.label}
                       </Link>

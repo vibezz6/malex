@@ -321,7 +321,7 @@ export function SkillTreeCanvas({
               type="button"
               onClick={expandMasteredSummary}
               aria-expanded={false}
-              className="flex min-h-10 w-full items-center justify-between gap-3 rounded-[var(--radius)] border border-[var(--ok)]/35 bg-[var(--surface)] px-3.5 py-2 text-left transition-colors hover:border-[var(--ok)] hover:bg-[var(--surface-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+              className="flex min-h-11 w-full items-center justify-between gap-3 rounded-[var(--radius)] border border-[var(--ok)]/35 bg-[var(--surface)] px-3.5 py-2 text-left transition-colors hover:border-[var(--ok)] hover:bg-[var(--surface-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] sm:min-h-10"
             >
               <span className="flex min-w-0 items-center gap-2">
                 <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--ok)]" aria-hidden />

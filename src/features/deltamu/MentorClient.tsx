@@ -20,6 +20,7 @@ import {
   type MentorSuggestedAction,
 } from "./mentorEngine";
 import { useOptionalDeltaMuContext } from "./DeltaMuContext";
+import { FormulaClauses } from "./FormulaClauses";
 import { summarizeRecurringMisconceptions } from "./misconceptionSummary";
 import { activeMistakeSlips } from "./storage";
 import type { DeltaMuState, KnowledgeNode } from "./types";
@@ -138,78 +139,6 @@ function DerivationStrip({ steps }: { steps: string[] }) {
   );
 }
 
-function isFormulaSpace(char: string): boolean {
-  return char === " " || char === "\t" || char === "\n" || char === "\r" || char === "\f";
-}
-
-/** Split on `,\s*(?:\\quad\s*|\\;\s*)?` only outside `{...}` and `(...)`. */
-function splitFormulaClauses(formula: string): string[] {
-  const clauses: string[] = [];
-  let brace = 0;
-  let paren = 0;
-  let start = 0;
-
-  for (let i = 0; i < formula.length; i++) {
-    const char = formula[i];
-    if (char === "\\") {
-      i += 1;
-      continue;
-    }
-    if (char === "{") {
-      brace += 1;
-      continue;
-    }
-    if (char === "}") {
-      if (brace > 0) brace -= 1;
-      continue;
-    }
-    if (char === "(") {
-      paren += 1;
-      continue;
-    }
-    if (char === ")") {
-      if (paren > 0) paren -= 1;
-      continue;
-    }
-    if (char !== "," || brace !== 0 || paren !== 0) continue;
-
-    let end = i + 1;
-    while (end < formula.length && isFormulaSpace(formula[end])) end += 1;
-    if (formula.startsWith("\\quad", end)) {
-      end += 5;
-      while (end < formula.length && isFormulaSpace(formula[end])) end += 1;
-    } else if (formula.startsWith("\\;", end)) {
-      end += 2;
-      while (end < formula.length && isFormulaSpace(formula[end])) end += 1;
-    }
-
-    const clause = formula.slice(start, i).trim();
-    if (clause.length > 0) clauses.push(clause);
-    start = end;
-    i = end - 1;
-  }
-
-  const tail = formula.slice(start).trim();
-  if (tail.length > 0) clauses.push(tail);
-  if (clauses.length > 0) return clauses;
-  const fallback = formula.trim();
-  return fallback.length > 0 ? [fallback] : [];
-}
-
-function FormulaClauses({ formula, className }: { formula: string; className: string }) {
-  const clauses = splitFormulaClauses(formula);
-  return (
-    <div className={className}>
-      {clauses.map((clause, index) => (
-        <span key={`${index}-${clause}`} className="inline-flex max-w-full items-baseline gap-x-3">
-          {index > 0 ? <span className="text-[var(--muted)]">·</span> : null}
-          <MathText text={`$${clause}$`} />
-        </span>
-      ))}
-    </div>
-  );
-}
-
 function CopyFormulaButton({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
   const timer = useRef<number | null>(null);
@@ -264,7 +193,7 @@ function FormulaWell({ formula, label }: { formula: string; label: string }) {
     <div className="min-w-0 overflow-x-auto rounded-[var(--radius)] border-l-2 border-[var(--accent)] bg-[var(--surface-2)] px-4 py-3">
       <FormulaClauses
         formula={formula}
-        className="atelier-serif flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-2 text-lg text-[var(--ink)] sm:text-xl"
+        className="atelier-serif flex min-w-0 flex-wrap items-baseline gap-x-5 gap-y-2 text-lg text-[var(--ink)] sm:text-xl"
       />
       <span className="mt-1.5 flex items-center justify-between gap-3">
         <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
@@ -311,6 +240,7 @@ export function MentorClient() {
   const [showLocked, setShowLocked] = useState(false);
   const [lastFailed, setLastFailed] = useState<{ text: string; mode: MentorStyleMode } | null>(null);
   const threadRef = useRef<HTMLDivElement | null>(null);
+  const latestTurnRef = useRef<HTMLElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   useEffect(() => {
@@ -329,7 +259,22 @@ export function MentorClient() {
     const pane = threadRef.current;
     if (!pane) return;
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    pane.scrollTo({ top: pane.scrollHeight, behavior: reduceMotion ? "auto" : "smooth" });
+    const behavior: ScrollBehavior = reduceMotion ? "auto" : "smooth";
+    const turnEl = latestTurnRef.current;
+    if (turnEl && messages.length > 0 && !pending) {
+      if (pane.scrollHeight > pane.clientHeight + 2) {
+        const paneRect = pane.getBoundingClientRect();
+        const turnRect = turnEl.getBoundingClientRect();
+        const turnTop = Math.max(0, pane.scrollTop + (turnRect.top - paneRect.top) - 12);
+        const remaining = pane.scrollHeight - turnTop;
+        const targetTop = remaining > pane.clientHeight ? turnTop : pane.scrollHeight;
+        pane.scrollTo({ top: targetTop, behavior });
+      } else if (typeof turnEl.scrollIntoView === "function") {
+        turnEl.scrollIntoView({ behavior, block: "start" });
+      }
+      return;
+    }
+    pane.scrollTo({ top: pane.scrollHeight, behavior });
   }, [messages, pending]);
 
   useEffect(() => {
@@ -397,7 +342,7 @@ export function MentorClient() {
     setPending(true);
     if (!isRetry) {
       const userId = `user-${Date.now()}`;
-      setMessages((current) => [...current, { id: userId, role: "user", text: toPlainMath(trimmed) }]);
+      setMessages((current) => [...current, { id: userId, role: "user", text: inlineMathCopy(trimmed) }]);
     }
     try {
       const response = await fetch("/api/mentor", {
@@ -415,6 +360,7 @@ export function MentorClient() {
         ok?: boolean;
         error?: string;
         reply?: string;
+        richReply?: string;
         formula?: string | null;
         derivationSteps?: unknown;
         mentorMode?: MentorStyleMode;
@@ -445,7 +391,7 @@ export function MentorClient() {
         {
           id: `mentor-${Date.now()}`,
           role: "mentor",
-          text: toPlainMath(body.reply ?? ""),
+          text: inlineMathCopy(typeof body.richReply === "string" && body.richReply.trim().length > 0 ? body.richReply : (body.reply ?? "")),
           citedNodes,
           formula,
           formulaLabel: top?.shortTitle ?? "Core formula",
@@ -674,7 +620,7 @@ export function MentorClient() {
                         </div>
                         <FormulaClauses
                           formula={card.formula}
-                          className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1.5 text-base text-[var(--ink)]"
+                          className="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1.5 text-base text-[var(--ink)]"
                         />
                       </li>
                     ))}
@@ -902,18 +848,23 @@ export function MentorClient() {
             ) : null}
 
             {/* Conversation Messages */}
-            {messages.map((message) => {
+            {messages.map((message, messageIndex) => {
+              const isLatestUserTurn =
+                message.role === "user" &&
+                (messageIndex === messages.length - 1 ||
+                  (messageIndex === messages.length - 2 && messages[messages.length - 1]?.role === "mentor"));
               if (message.role === "user") {
                 return (
                   <article
                     key={message.id}
-                    className="ml-auto min-w-0 max-w-[85%] rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface-2)] px-4 py-3"
+                    ref={isLatestUserTurn ? latestTurnRef : undefined}
+                    className="ml-auto min-w-0 max-w-[85%] scroll-mt-20 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface-2)] px-4 py-3"
                   >
                     <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--muted)]">
                       You
                     </p>
                     <p className="atelier-serif mt-1 text-base leading-relaxed break-words text-[var(--ink)]">
-                      <MathText text={toPlainMath(message.text)} />
+                      <MathText text={inlineMathCopy(message.text)} />
                     </p>
                   </article>
                 );

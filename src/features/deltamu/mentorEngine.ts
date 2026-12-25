@@ -40,6 +40,8 @@ export interface MentorSuggestedAction {
 
 export interface MentorQueryResult {
   reply: string;
+  /** KaTeX-safe reply preserving balanced inline `$...$` for UI rendering. */
+  richReply?: string;
   citedNodes: MentorCitedNode[];
   suggestedActions: MentorSuggestedAction[];
   mode: "deterministic";
@@ -82,6 +84,7 @@ export function readableMath(text: string): string {
     .replace(/\\(?:d|t)?frac\{([^{}]+)\}\{([^{}]+)\}/g, "($1)/($2)")
     .replace(/\\(?:d|t)?frac\{([^{}]+)\}\{([^{}]+)\}/g, "($1)/($2)")
     .replace(/\\sqrt\{([^{}]+)\}/g, "√($1)")
+    .replace(/\^\{([^{}]{2,})\}/g, "^($1)")
     .replace(/\\(?:leq|geq|times|cdot|neq|sqrt|pm|le|ge|to|pi|infty)(?![a-zA-Z])/g, (token) => READABLE_TOKENS[token] ?? "")
     .replace(/\\[a-zA-Z]+/g, "")
     .replace(/[{}$]/g, "")
@@ -194,7 +197,17 @@ function describeNode(node: KnowledgeNode): string {
   const exampleBit = example
     ? ` One worked example is "${toPlainMath(example.title)}": ${toPlainMath(example.prompt)}`
     : "";
-  return `${node.title} (Tier ${node.tier}, ${DOMAIN_LABELS[node.domain]}). ${toPlainMath(node.idea)}${exampleBit}`;
+  return `${node.title} (Unit ${node.tier}, ${DOMAIN_LABELS[node.domain]}). ${toPlainMath(node.idea)}${exampleBit}`;
+}
+
+function describeNodeRich(node: KnowledgeNode): string {
+  const example = node.workedExamples[0];
+  const exampleBit = example
+    ? ` One worked example is "${inlineMathCopy(example.title)}": ${inlineMathCopy(example.prompt)}`
+    : "";
+  return inlineMathCopy(
+    `${node.title} (Unit ${node.tier}, ${DOMAIN_LABELS[node.domain]}). ${node.idea}${exampleBit}`,
+  );
 }
 
 function derivationFor(node: KnowledgeNode | undefined): string[] {
@@ -230,12 +243,49 @@ function styledReply(
       );
     }
     return toPlainMath(
-      `No open slip is logged on ${title}. Pressure-test this idea: ${idea || "pick the frontier topic and name the first move."}`,
+      `No open slip is logged on ${title}. Pressure-test this idea: ${idea || "pick your next topic and name the first move."}`,
     );
   }
   const prompt = top?.workedExamples[0]?.prompt;
   return toPlainMath(
     `Check question on ${title}: ${prompt ? readableMath(prompt) : idea} Work it, then ask for the walkthrough.`,
+  );
+}
+
+function styledReplyRich(
+  mentorMode: MentorStyleMode,
+  top: KnowledgeNode | undefined,
+  slipsByNode: Map<string, MistakeSlip>,
+): string {
+  const title = top?.title ?? "this topic";
+  const idea = top ? inlineMathCopy(top.idea) : "";
+  const richSteps = (top?.workedExamples[0]?.steps ?? [])
+    .slice(0, 3)
+    .map((step) => inlineMathCopy(step))
+    .filter((step) => step.length > 0);
+  if (mentorMode === "socratic") {
+    return inlineMathCopy(
+      `What is ${title} really saying before any calculation? ${idea} Which phrase in that idea does the real work?`,
+    );
+  }
+  if (mentorMode === "walkthrough") {
+    const sequence = richSteps.length > 0 ? richSteps.join(" Then ") : idea;
+    return inlineMathCopy(`Walk ${title} in order. ${sequence}`);
+  }
+  if (mentorMode === "diagnose") {
+    const slip = top ? slipsByNode.get(top.id) : undefined;
+    if (slip && top) {
+      return inlineMathCopy(
+        `Open slip on ${top.title}: ${slip.diagnosis} Repair that pattern, then try a fresh variation.`,
+      );
+    }
+    return inlineMathCopy(
+      `No open slip is logged on ${title}. Pressure-test this idea: ${idea || "pick your next topic and name the first move."}`,
+    );
+  }
+  const prompt = top?.workedExamples[0]?.prompt;
+  return inlineMathCopy(
+    `Check question on ${title}: ${prompt ? inlineMathCopy(prompt) : idea} Work it, then ask for the walkthrough.`,
   );
 }
 
@@ -277,7 +327,7 @@ export function generateMentorBriefing(
   ).length;
   if (!state.diagnosticCompletedAt && masteredCount < 3) {
     return {
-      headline: "Calibrate the frontier",
+      headline: "Find your starting point",
       body: "A short placement diagnostic skips topics you already own and opens the exact next lesson.",
       ctaLabel: "Start diagnostic",
       ctaHref: "/diagnostic",
@@ -289,7 +339,7 @@ export function generateMentorBriefing(
   if (next) {
     return {
       headline: `${next.title} is ready`,
-      body: inlineMathCopy(`${DOMAIN_LABELS[next.domain]}, Tier ${next.tier}. ${next.idea}`),
+      body: inlineMathCopy(`${DOMAIN_LABELS[next.domain]}, Unit ${next.tier}. ${next.idea}`),
       ctaLabel: "Open lesson",
       ctaHref: `/session/${next.id}`,
     };
@@ -372,41 +422,55 @@ export function answerMentorQuery(input: MentorQueryInput): MentorQueryResult {
   const top = chosen[0];
   const mentorMode = parseMentorMode(input.mentorMode);
   const parts: string[] = [];
+  const richParts: string[] = [];
 
   if (calculusIntent) {
     const track = calculusTrackStats(state ?? createInitialState(now));
-    parts.push(
-      `Calculus track: ${track.mastered} of ${track.total} topics mastered (${track.readinessPct}%).`,
-    );
+    const line = `Calculus track: ${track.mastered} of ${track.total} topics mastered (${track.readinessPct}%).`;
+    parts.push(line);
+    richParts.push(line);
   }
 
   if (mentorMode) {
     parts.push(styledReply(mentorMode, top, slipsByNode));
+    richParts.push(styledReplyRich(mentorMode, top, slipsByNode));
   } else if (top && ranked.length > 0 && !pinned) {
     const names = chosen.map((node) => node.title).join(", ");
     parts.push(chosen.length > 1 ? `Closest topics: ${names}. ${describeNode(top)}` : describeNode(top));
+    richParts.push(
+      chosen.length > 1 ? `Closest topics: ${names}. ${describeNodeRich(top)}` : describeNodeRich(top),
+    );
   } else if (top && pinned) {
     parts.push(describeNode(top));
+    richParts.push(describeNodeRich(top));
   } else if (top) {
     parts.push(`No graph topic matched that wording. The next open topic is ${describeNode(top)}`);
+    richParts.push(
+      `No graph topic matched that wording. The next open topic is ${describeNodeRich(top)}`,
+    );
   } else {
-    parts.push("The knowledge graph has no topic to cite for that question.");
+    const fallbackLine = "The knowledge graph has no topic to cite for that question.";
+    parts.push(fallbackLine);
+    richParts.push(fallbackLine);
   }
 
   if (top && !mentorMode) {
     const slip = slipsByNode.get(top.id);
     if (slip) {
       parts.push(`Open slip: ${toPlainMath(slip.diagnosis)}`);
+      richParts.push(inlineMathCopy(`Open slip: ${slip.diagnosis}`));
     }
   }
 
   const reply = toPlainMath(parts.join(" "));
+  const richReply = inlineMathCopy(richParts.join(" "));
   const suggestedActions = chosen
     .slice(0, 3)
     .map((node) => actionFor(node, state ?? createInitialState(now), slips));
 
   return {
     reply,
+    richReply,
     citedNodes,
     suggestedActions,
     mode: "deterministic",

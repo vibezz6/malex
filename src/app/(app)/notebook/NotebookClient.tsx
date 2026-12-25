@@ -19,6 +19,8 @@ import {
 import { PREP_TRACK_A } from "@/features/stem/prep";
 import { KNOWLEDGE_GRAPH, TIER_LABELS } from "@/features/deltamu/graph";
 import { MathText } from "@/features/stem/desk/StemMath";
+import { FormulaClauses } from "@/features/deltamu/FormulaClauses";
+import { inlineMathCopy } from "@/features/deltamu/mentorEngine";
 import { ALL_TIERS, type KnowledgeNode } from "@/features/deltamu/types";
 import {
   getMissingPrereqs,
@@ -29,11 +31,6 @@ import {
 import { useDeltaMuState } from "@/features/deltamu/useDeltaMuState";
 
 type NotesTab = "guide" | "notes";
-
-function formulaText(node: KnowledgeNode): string {
-  if (!node.formula) return node.idea;
-  return node.formula.includes("$") ? node.formula : `$${node.formula}$`;
-}
 
 function answerMath(answer: string): string {
   if (answer.includes("$")) return answer;
@@ -211,7 +208,12 @@ export function NotebookClient() {
   function saveConceptToNotes(nodeId: string) {
     const node = KNOWLEDGE_GRAPH.find((item) => item.id === nodeId);
     if (!node) return;
-    const text = node.formula ? `${node.formula} — ${node.idea}` : node.idea;
+    const formattedFormula = node.formula
+      ? node.formula.includes("$")
+        ? node.formula
+        : `$${node.formula}$`
+      : "";
+    const text = formattedFormula ? `${formattedFormula} — ${node.idea}` : node.idea;
     saveNote(text, null, node.id);
     setNotes(readNotes());
     setQuery("");
@@ -514,9 +516,16 @@ function ConceptGuideCard({
 
       {/* Formula Well */}
       <div className="overflow-x-auto rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface-2)] px-5 py-5 text-center">
-        <div className="atelier-serif text-2xl text-[var(--ink)]">
-          <MathText text={formulaText(node)} />
-        </div>
+        {node.formula ? (
+          <FormulaClauses
+            formula={node.formula}
+            className="atelier-serif flex min-w-0 flex-wrap items-baseline justify-center gap-x-6 gap-y-2 text-xl text-[var(--ink)] sm:text-2xl"
+          />
+        ) : (
+          <div className="atelier-serif text-xl text-[var(--ink)] sm:text-2xl">
+            <MathText text={node.idea} />
+          </div>
+        )}
       </div>
 
       <div className="space-y-1.5">
@@ -793,9 +802,13 @@ function NotesComposer({
                   </>
                 ) : (
                   <>
-                    <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-[var(--ink)]">
-                      {note.text}
-                    </p>
+                    <div className="space-y-1 text-[15px] leading-relaxed text-[var(--ink)]">
+                      {note.text.split("\n").map((line, lineIdx) => (
+                        <p key={lineIdx} className="min-w-0 break-words">
+                          {line.trim().length > 0 ? <MathText text={inlineMathCopy(line)} /> : "\u00A0"}
+                        </p>
+                      ))}
+                    </div>
                     <p className="mt-1.5 font-mono text-[11px] text-[var(--muted)]">
                       {sitting ? `${sitting} · ` : ""}
                       {topic ? `${topic.title} · ` : ""}
