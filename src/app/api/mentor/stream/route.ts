@@ -204,7 +204,7 @@ export async function POST(request: Request) {
       outcome: "rate_limited",
     });
     return NextResponse.json(
-      { ok: false, error: "Too many Co-Pilot requests. Pause a moment and try again." },
+      { ok: false, error: "Too many Math Tutor requests. Pause a moment and try again." },
       { status: 429, headers: { "Retry-After": String(rate.retryAfterSec) } },
     );
   }
@@ -229,7 +229,7 @@ export async function POST(request: Request) {
       outcome: "bad_request",
     });
     return NextResponse.json(
-      { ok: false, error: "Invalid Co-Pilot request payload." },
+      { ok: false, error: "Invalid Math Tutor request payload." },
       { status: 400 },
     );
   }

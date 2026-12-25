@@ -220,15 +220,15 @@ export function buildDeterministicCopilotReply(input: CopilotRequestInput): stri
       const stepLines = twinEx.steps.slice(0, 3).join(" ");
       if (input.persona === "speedrun") {
         return [
-          `• Analogous twin: ${twinEx.prompt}`,
+          `• Similar example: ${twinEx.prompt}`,
           `• Moves: ${stepLines}`,
-          `• Twin result: $${twinEx.answer.replace(/^\$|\$$/g, "")}$ — now apply the exact same move to your live problem.`,
+          `• Example result: $${twinEx.answer.replace(/^\$|\$$/g, "")}$ — now apply the exact same move to your live problem.`,
         ].join("\n");
       }
       if (input.persona === "socratic") {
-        return `Compare with a twin problem: ${twinEx.prompt} Notice how it opens: ${twinEx.steps[0] ?? node?.idea ?? ""} Which matching piece in your live problem plays that same role?`;
+        return `Compare with a similar example: ${twinEx.prompt} Notice how it opens: ${twinEx.steps[0] ?? node?.idea ?? ""} Which matching piece in your live problem plays that same role?`;
       }
-      return `Here is an analogous twin (different numbers, same move): ${twinEx.prompt} ${stepLines} Now mirror that exact first step on your active problem.`;
+      return `Here is a similar worked example (different numbers, same move): ${twinEx.prompt} ${stepLines} Now mirror that exact first step on your active problem.`;
     }
   }
 
@@ -270,7 +270,7 @@ export function buildDeterministicCopilotReply(input: CopilotRequestInput): stri
       return `${slip} Looking back at the prompt, which single operation should happen first to avoid that trap?`;
     }
     if (draft) {
-      return `You wrote \`${draft}\`. Before checking the arithmetic, what rule in ${node?.shortTitle ?? "this topic"} decides the very first move here?`;
+      return `You wrote ${draft}. Before checking the arithmetic, what rule in ${node?.shortTitle ?? "this topic"} decides the very first move here?`;
     }
     return `${hint ? `${hint} ` : ""}Which operation or relationship in this prompt has to be handled first before you simplify?`;
   }

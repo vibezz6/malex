@@ -376,30 +376,30 @@ test.describe("Malex core UI", () => {
     await answerInput.fill("9999999");
     await answerInput.press("Enter");
     await expect(
-      page.getByRole("region", { name: /prerequisite rescue side-quest/i }),
+      page.getByRole("region", { name: /quick foundation review/i }),
     ).toHaveCount(0);
 
     await page.getByRole("button", { name: /try a fresh variation/i }).click();
 
-    // Miss #2 (unassisted): inline 60s Prereq Rescue Side-Quest triggers automatically
+    // Miss #2 (unassisted): inline Quick Foundation Review triggers automatically
     await expect(answerInput).toBeVisible({ timeout: 10_000 });
     await answerInput.fill("9999999");
     await answerInput.press("Enter");
 
-    const rescue = page.getByRole("region", { name: /prerequisite rescue side-quest/i });
+    const rescue = page.getByRole("region", { name: /quick foundation review/i });
     await expect(rescue).toBeVisible({ timeout: 10_000 });
-    await expect(rescue.getByText(/Rep 1 of 2/i)).toBeVisible();
+    await expect(rescue.getByText(/Question 1 of 2/i)).toBeVisible();
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
-    // Solve Rep 1 and Rep 2 cleanly using the rescue choices
+    // Solve Question 1 and Question 2 cleanly using the review choices
     for (let rep = 1; rep <= 2; rep += 1) {
       const choiceButtons = rescue.locator("button[aria-label^='Choose ']");
       const count = await choiceButtons.count();
       for (let i = 0; i < count; i += 1) {
-        if (rep === 1 && (await rescue.getByText(/Rep 2 of 2/i).isVisible().catch(() => false))) {
+        if (rep === 1 && (await rescue.getByText(/Question 2 of 2/i).isVisible().catch(() => false))) {
           break;
         }
-        if (rep === 2 && (await rescue.getByText(/Foundation Locked/i).isVisible().catch(() => false))) {
+        if (rep === 2 && (await rescue.getByText(/Foundation Refreshed/i).isVisible().catch(() => false))) {
           break;
         }
         await choiceButtons.nth(i).click();
@@ -407,10 +407,10 @@ test.describe("Malex core UI", () => {
       }
     }
 
-    await expect(rescue.getByText(/Foundation Locked · \+8 XP Rescue/i)).toBeVisible({
+    await expect(rescue.getByText(/Foundation Refreshed · \+8 XP/i)).toBeVisible({
       timeout: 10_000,
     });
-    await rescue.getByRole("button", { name: /return to fresh twin/i }).click();
+    await rescue.getByRole("button", { name: /return to fresh variation/i }).click();
     await expect(rescue).toHaveCount(0);
     await expect(answerInput).toBeVisible({ timeout: 10_000 });
     await expect(page.locator(".katex-error")).toHaveCount(0);

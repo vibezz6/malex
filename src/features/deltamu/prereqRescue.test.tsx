@@ -202,30 +202,31 @@ describe("PrereqRescueCard UI", () => {
       />,
     );
 
-    expect(screen.getByRole("region", { name: /prerequisite rescue side-quest/i })).toBeTruthy();
-    expect(screen.getByText(/Rep 1 of 2/i)).toBeTruthy();
+    expect(screen.getByRole("region", { name: /quick foundation review/i })).toBeTruthy();
+    expect(screen.getByText(/Question 1 of 2/i)).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/Fresh Twin|Tier 1|60s Prereq Rescue/i);
 
-    // Solve Rep 1
-    const input = screen.getByLabelText(/prerequisite rescue answer/i);
+    // Solve Question 1
+    const input = screen.getByLabelText(/foundation review answer/i);
     fireEvent.change(input, { target: { value: p1.answer } });
-    fireEvent.click(screen.getByRole("button", { name: /check rep/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^Check$/i }));
 
-    expect(screen.getByText(/Rep 2 of 2/i)).toBeTruthy();
+    expect(screen.getByText(/Question 2 of 2/i)).toBeTruthy();
     expect(onComplete).not.toHaveBeenCalled();
 
-    // Solve Rep 2
-    fireEvent.change(screen.getByLabelText(/prerequisite rescue answer/i), {
+    // Solve Question 2
+    fireEvent.change(screen.getByLabelText(/foundation review answer/i), {
       target: { value: p2.answer },
     });
-    fireEvent.click(screen.getByRole("button", { name: /check rep/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^Check$/i }));
 
     expect(onComplete).toHaveBeenCalledTimes(1);
     expect(onComplete).toHaveBeenCalledWith(
       expect.objectContaining({ prereqNodeId: "place-value" }),
     );
-    expect(screen.getByText(/\+8 XP Rescue/i)).toBeTruthy();
+    expect(screen.getByText(/Foundation Refreshed · \+8 XP/i)).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: /return to fresh twin/i }));
+    fireEvent.click(screen.getByRole("button", { name: /return to fresh variation/i }));
     expect(onReturnToTwin).toHaveBeenCalledTimes(1);
   });
 });
