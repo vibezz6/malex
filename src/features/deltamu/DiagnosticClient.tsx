@@ -524,7 +524,7 @@ export function DiagnosticClient() {
           >
             <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-[var(--hairline)]">
               <div
-                className="h-full rounded-full bg-[var(--accent)] transition-all duration-300"
+                className="malex-progress-glide h-full rounded-full bg-[var(--progress-fill)]"
                 style={{ width: `${Math.max(8, pct)}%` }}
               />
             </div>
@@ -549,7 +549,7 @@ export function DiagnosticClient() {
     >
       {problem && currentNode ? (
         <div className="mx-auto w-full min-w-0 max-w-2xl py-2 sm:py-6">
-          <section className="min-w-0 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-6 shadow-[var(--sheet-shadow)] sm:p-8">
+          <section className="atelier-hero-sheet malex-card-enter min-w-0 border-t-2 border-t-[color-mix(in_srgb,var(--accent)_48%,var(--hairline))] p-6 sm:p-8">
             {calibrationPulse ? (
               <div
                 role="status"

@@ -720,7 +720,7 @@ export function MentorClient() {
             {/* Calm Greeting Card */}
             <article
               data-testid="tutor-welcome-card"
-              className="min-w-0 space-y-4 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-5 shadow-[var(--sheet-shadow)] sm:p-6"
+              className="atelier-shelf min-w-0 space-y-4 p-5 sm:p-6"
             >
               <p className="atelier-serif text-xl leading-snug tracking-tight text-[var(--ink)] sm:text-2xl">
                 Stuck on a step? Ask a question or paste a problem.
@@ -994,7 +994,7 @@ export function MentorClient() {
 
           <form
             aria-label="Ask Math Tutor"
-            className="flex min-w-0 items-end gap-2 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-2 shadow-[var(--sheet-shadow)] transition-colors focus-within:border-[var(--accent)]"
+            className="atelier-hero-sheet flex min-w-0 items-end gap-2 p-2 transition-colors focus-within:border-[var(--accent)]"
             onSubmit={(event) => {
               event.preventDefault();
               void transmit(question);

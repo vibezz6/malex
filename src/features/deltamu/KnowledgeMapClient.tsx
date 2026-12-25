@@ -495,7 +495,7 @@ export function KnowledgeMapClient() {
               };
 
     return (
-      <div className="flex flex-col gap-4" data-testid="map-topic-drawer">
+      <div key={selected.id} className="malex-sheet-swap flex flex-col gap-4" data-testid="map-topic-drawer">
         {/* Top Meta + Status + Close */}
         <div className="flex items-center justify-between gap-2">
           <span className="truncate text-xs font-medium text-[var(--muted)]">
@@ -522,8 +522,8 @@ export function KnowledgeMapClient() {
             {selected.title}
           </h2>
           {selected.formula ? (
-            <div className="mt-3 min-w-0 max-w-full overflow-x-auto rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-4 py-3 text-center">
-              <FormulaClauses formula={selected.formula} className="flex min-w-0 flex-wrap items-baseline justify-center gap-x-5 gap-y-2 text-[var(--ink)]" />
+            <div className="mt-3 min-w-0 max-w-full overflow-x-auto rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--shelf)] px-4 py-3.5 text-center">
+              <FormulaClauses formula={selected.formula} display className="flex min-w-0 flex-wrap items-baseline justify-center gap-x-5 gap-y-2 text-base text-[var(--ink)]" />
             </div>
           ) : null}
         </div>
@@ -533,7 +533,7 @@ export function KnowledgeMapClient() {
           <Link
             href={primaryCta.href}
             data-testid="map-drawer-primary-cta"
-            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-fg)] shadow-[var(--sheet-shadow)] outline-none transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+            className="atelier-press flex min-h-12 w-full items-center justify-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-fg)] shadow-[var(--sheet-shadow)] outline-none transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
           >
             <span>{primaryCta.label}</span>
             <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
@@ -1197,7 +1197,7 @@ export function KnowledgeMapClient() {
           </span>
           <Link
             href={`/session/${frontierTargetId}`}
-            className="inline-flex h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-[var(--radius)] bg-[var(--accent)] px-4 text-xs font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+            className="atelier-press inline-flex h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-[var(--radius)] bg-[var(--accent)] px-4 text-xs font-semibold text-[var(--accent-fg)] shadow-[var(--sheet-shadow)] transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
           >
             Continue →
           </Link>
