@@ -15,7 +15,7 @@ import {
   type CopilotPersona,
   type CopilotToolDirective,
   type CopilotWeakPrereq,
-} from "./copilotEngine";
+} from "./copilotClient";
 import { playCorrectChime } from "./soundEngine";
 import type { GeneratedProblem, KnowledgeNode } from "./types";
 

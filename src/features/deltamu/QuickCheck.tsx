@@ -1,29 +1,48 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { MathText } from "@/features/stem/desk/StemMath";
 import { AnswerPreview } from "./AnswerPreview";
 import { formatAnswerGuidance } from "./answerFormat";
-import { generateProblem } from "./generators";
-import { LESSON_TRANSFER_PATTERNS } from "./lessonTransfer";
+import { loadProblemAsync, tryGenerateLoadedProblem } from "./problemLoader";
+import type { GeneratedProblem } from "./types";
+import { LESSON_TRANSFER_PATTERNS } from "./lessonTransferPatterns";
 import { formatChoiceToMath } from "./MathFormat";
 import { gradeQuickCheck, quickCheckSeed } from "./quickCheckSeeds";
 
 /** One low-stakes problem on the learn card. It never writes mastery or XP. */
 export function QuickCheck({ nodeId }: { nodeId: string }) {
-  const problem = useMemo(
-    () =>
-      generateProblem(
-        nodeId,
-        quickCheckSeed(nodeId),
-        1,
-        LESSON_TRANSFER_PATTERNS[nodeId]?.learn,
-      ),
-    [nodeId],
+  const qcSeed = quickCheckSeed(nodeId);
+  const qcPattern = LESSON_TRANSFER_PATTERNS[nodeId]?.learn;
+  const syncProblem = useMemo(
+    () => tryGenerateLoadedProblem(nodeId, qcSeed, 1, qcPattern),
+    [nodeId, qcPattern, qcSeed],
   );
+  const [asyncProblem, setAsyncProblem] = useState<{ nodeId: string; problem: GeneratedProblem } | null>(null);
+
+  useEffect(() => {
+    if (syncProblem) return;
+    let cancelled = false;
+    void loadProblemAsync(nodeId, qcSeed, 1, qcPattern).then((loaded) => {
+      if (!cancelled) setAsyncProblem({ nodeId, problem: loaded });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [nodeId, qcPattern, qcSeed, syncProblem]);
+
+  const problem = syncProblem ?? (asyncProblem?.nodeId === nodeId ? asyncProblem.problem : null);
   const [typed, setTyped] = useState("");
   const [verdict, setVerdict] = useState<"correct" | "incorrect" | null>(null);
-  const formatCue = formatAnswerGuidance(problem);
+  const formatCue = problem ? formatAnswerGuidance(problem) : null;
+
+  if (!problem) {
+    return (
+      <div role="status" aria-live="polite" className="os-frame mt-8 min-h-[160px] min-w-0 max-w-full p-4">
+        <p className="font-mono text-[11px] text-[var(--muted)]">Preparing quick check…</p>
+      </div>
+    );
+  }
 
   return (
     <div

@@ -71,13 +71,13 @@ describe("quick check seeds", () => {
     }
   });
 
-  it("keeps every quick-check seed at or above 200,000 and pins the learn pattern", () => {
+  it("keeps every quick-check seed at or above 200,000 and pins the learn pattern", async () => {
     expect(quickCheckSeed("place-value")).toBeGreaterThanOrEqual(200_000);
     const problem = learnProblem("place-value");
     expect(problem.patternId).toBe("place-value-hundreds");
     expect(problem.difficulty).toBe(1);
     render(<QuickCheck nodeId="place-value" />);
-    const region = screen.getByRole("region", { name: "Quick check" });
+    const region = await screen.findByRole("region", { name: "Quick check" });
     expect(region.textContent).toMatch(/value of the digit/i);
     expect(region.textContent).not.toMatch(/expanded form/i);
   });

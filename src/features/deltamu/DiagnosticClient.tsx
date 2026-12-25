@@ -22,7 +22,7 @@ import {
   summarizePlacement,
   type DiagnosticEngineState,
 } from "./diagnostic";
-import { generateProblem } from "./generators";
+import { loadProblemAsync, tryGenerateLoadedProblem } from "./problemLoader";
 import { DOMAIN_LABELS, getNode } from "./graph";
 import { formatAnswerGuidance } from "./answerFormat";
 import { LessonDiagram } from "./LessonDiagram";
@@ -39,7 +39,7 @@ import {
 import { MathKeypad } from "./MathKeypad";
 import { keypadModeForProblem } from "./session/SessionChrome";
 import { MathWorkbench, ScratchpadToggle, WorkbenchLayout } from "./MathWorkbench";
-import type { DiagnosticResult } from "./types";
+import type { DiagnosticResult, GeneratedProblem } from "./types";
 import { isTextEntryTarget, type SessionKeyTarget } from "./sessionKeys";
 import { FogOfWarReveal } from "./FogOfWarReveal";
 import {
@@ -114,13 +114,31 @@ export function DiagnosticClient() {
     [engine, result],
   );
 
-  const problem = useMemo(() => {
-    if (!currentNodeId) return null;
-    return generateProblem(
-      currentNodeId,
-      (engine.records.length + 1) * 9973 + seedNonce * 131,
-    );
-  }, [currentNodeId, engine.records.length, seedNonce]);
+  const diagSeed = (engine.records.length + 1) * 9973 + seedNonce * 131;
+  const diagProblemKey = currentNodeId ? `${currentNodeId}:${diagSeed}` : "";
+  const syncProblem = useMemo(
+    () => (currentNodeId ? tryGenerateLoadedProblem(currentNodeId, diagSeed) : null),
+    [currentNodeId, diagSeed],
+  );
+  const [asyncProblem, setAsyncProblem] = useState<{
+    key: string;
+    problem: GeneratedProblem;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!currentNodeId || syncProblem) return;
+    let cancelled = false;
+    void loadProblemAsync(currentNodeId, diagSeed).then((loaded) => {
+      if (!cancelled) {
+        setAsyncProblem({ key: diagProblemKey, problem: loaded });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [currentNodeId, diagProblemKey, diagSeed, syncProblem]);
+
+  const problem = syncProblem ?? (asyncProblem?.key === diagProblemKey ? asyncProblem.problem : null);
 
   const currentNode = currentNodeId ? getNode(currentNodeId) : undefined;
   const formatCue = problem ? formatAnswerGuidance(problem) : null;
@@ -752,6 +770,21 @@ export function DiagnosticClient() {
               Don&rsquo;t guess if you aren&rsquo;t sure — clicking &ldquo;I haven&rsquo;t learned
               this yet&rdquo; keeps your placement accurate.
             </p>
+          </section>
+        </div>
+      ) : currentNodeId ? (
+        <div className="mx-auto w-full min-w-0 max-w-2xl py-2 sm:py-6">
+          <section
+            role="status"
+            aria-live="polite"
+            data-testid="diagnostic-problem-loading"
+            className="atelier-hero-sheet flex min-h-[280px] min-w-0 flex-col justify-between border-t-2 border-t-[color-mix(in_srgb,var(--accent)_48%,var(--hairline))] p-6 sm:p-8"
+          >
+            <div className="space-y-3">
+              <div className="h-3.5 w-36 rounded bg-[var(--surface-2)]" />
+              <div className="h-6 w-3/4 rounded bg-[var(--surface-2)]" />
+            </div>
+            <p className="font-mono text-[11px] text-[var(--muted)]">Preparing placement question…</p>
           </section>
         </div>
       ) : null}

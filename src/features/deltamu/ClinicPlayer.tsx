@@ -42,7 +42,7 @@ import {
 } from "./mathInputModel";
 import { MathKeypad } from "./MathKeypad";
 import { MathWorkbench, ScratchpadToggle, WorkbenchLayout } from "./MathWorkbench";
-import { diagnoseMistake, diagnoseMistakeOrFallback } from "./mentor";
+import { diagnoseMistake, diagnoseMistakeOrFallback } from "./mistakeDiagnosis";
 import { AtelierCompletionSheet } from "./session/AtelierCompletionSheet";
 import {
   FireCreditNote,

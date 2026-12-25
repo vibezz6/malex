@@ -1,4 +1,4 @@
-import { getEncompassingLinks } from "./curriculumEnrichment";
+import { getEncompassingLinks } from "./encompassing";
 import {
   getAncestors,
   getNode,

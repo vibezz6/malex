@@ -48,6 +48,8 @@ export interface TransferProblemResult {
 
 const TRANSFER_PACK_REGISTRY = new Map<string, RegisteredTransferPack>();
 const CALCULUS_BRIDGE_REGISTRY = new Map<string, RegisteredCalculusBridge>();
+const UNREGISTERED_TRANSFER_NODES = new Set<string>();
+const UNREGISTERED_BRIDGE_SLUGS = new Set<string>();
 const GENERATOR_CACHE = new WeakMap<TransferGeneratorFactory, TransferGenerator>();
 
 function resolveCachedGenerator(
@@ -69,6 +71,11 @@ export function registerTransferPack(entry: RegisteredTransferPack): void {
 
 export function unregisterTransferPack(nodeId: string): void {
   TRANSFER_PACK_REGISTRY.delete(nodeId);
+  UNREGISTERED_TRANSFER_NODES.add(nodeId);
+}
+
+export function isTransferPackUnregistered(nodeId: string): boolean {
+  return UNREGISTERED_TRANSFER_NODES.has(nodeId);
 }
 
 export function getTransferPack(nodeId: string): RegisteredTransferPack | null {
@@ -85,11 +92,17 @@ export function listRegisteredTransferNodes(): string[] {
 
 /** Registers a Wave 8B Cross-Tier Foundations → Calculus 1 Bridge generator. */
 export function registerCalculusBridge(entry: RegisteredCalculusBridge): void {
+  UNREGISTERED_BRIDGE_SLUGS.delete(entry.slug);
   CALCULUS_BRIDGE_REGISTRY.set(entry.slug, entry);
 }
 
 export function unregisterCalculusBridge(slug: string): void {
   CALCULUS_BRIDGE_REGISTRY.delete(slug);
+  UNREGISTERED_BRIDGE_SLUGS.add(slug);
+}
+
+export function isCalculusBridgeUnregistered(slug: string): boolean {
+  return UNREGISTERED_BRIDGE_SLUGS.has(slug);
 }
 
 export function getCalculusBridge(slug: string): RegisteredCalculusBridge | null {

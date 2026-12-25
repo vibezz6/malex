@@ -180,7 +180,7 @@ describe("prereqRescue pure engine", () => {
 });
 
 describe("PrereqRescueCard UI", () => {
-  it("completes 2 reps, calls onComplete, and offers seamless Return to Fresh Twin", () => {
+  it("completes 2 reps, calls onComplete, and offers seamless Return to Fresh Twin", async () => {
     const state = createInitialState(5000);
     state.mastery["place-value"] = makeMastered("place-value", 5000);
     const target = selectPrereqRescueTarget("multi-digit-ops", state, 5000)!;
@@ -202,7 +202,7 @@ describe("PrereqRescueCard UI", () => {
       />,
     );
 
-    expect(screen.getByRole("region", { name: /quick foundation review/i })).toBeTruthy();
+    expect(await screen.findByRole("region", { name: /quick foundation review/i })).toBeTruthy();
     expect(screen.getByText(/Question 1 of 2/i)).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/Fresh Twin|Tier 1|60s Prereq Rescue/i);
 

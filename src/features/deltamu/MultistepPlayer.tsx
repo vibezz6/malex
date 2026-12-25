@@ -32,11 +32,13 @@ import {
 } from "./mathInputModel";
 import { MathKeypad } from "./MathKeypad";
 import { MathWorkbench, ScratchpadToggle, WorkbenchLayout } from "./MathWorkbench";
-import { diagnoseMistake, diagnoseMistakeOrFallback } from "./mentor";
+import { diagnoseMistake, diagnoseMistakeOrFallback } from "./mistakeDiagnosis";
 import {
-  generateFreshMultistepVariation,
-  generateMultistepTask,
-} from "./multistepExam";
+  loadFreshMultistepVariationAsync,
+  loadMultistepTaskAsync,
+  tryGenerateLoadedFreshMultistepVariation,
+  tryGenerateLoadedMultistepTask,
+} from "./multistepLoader";
 import {
   getMissingMultistepPrereqs,
   getMultistepCatalogBySlug,
@@ -176,10 +178,29 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
     [catalogItem, ready, state],
   );
 
-  const task = useMemo<GeneratedMultistepTask | null>(() => {
+  const syncTask = useMemo<GeneratedMultistepTask | null>(() => {
     if (!resolvedSlug) return null;
-    return generateMultistepTask(resolvedSlug, seed);
+    return tryGenerateLoadedMultistepTask(resolvedSlug, seed);
   }, [resolvedSlug, seed]);
+  const [asyncTaskState, setAsyncTaskState] = useState<{
+    key: string;
+    task: GeneratedMultistepTask | null;
+  } | null>(null);
+  const taskKey = resolvedSlug ? `${resolvedSlug}:${seed}` : "";
+
+  useEffect(() => {
+    if (!resolvedSlug || syncTask) return;
+    let cancelled = false;
+    void loadMultistepTaskAsync(resolvedSlug, seed).then((loaded) => {
+      if (!cancelled) setAsyncTaskState({ key: taskKey, task: loaded });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [resolvedSlug, seed, syncTask, taskKey]);
+
+  const task = syncTask ?? (asyncTaskState?.key === taskKey ? asyncTaskState.task : null);
+  const taskLoading = Boolean(catalogItem && !task);
 
   const activePart = task ? task.parts[partIndex] : null;
   const primaryNode = task ? getNode(task.primaryNodeId) ?? null : null;
@@ -346,14 +367,21 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
     if (!task) return;
     clearSubmitGesture();
     const nextSeed = (seed + (variationCount + 1) * 7919 + (partIndex + 1) * 101) >>> 0;
-    const fresh = generateFreshMultistepVariation(task, nextSeed);
-    setSeed(fresh.seed);
-    setVariationCount((c) => c + 1);
-    setPartIndex(0);
-    setPartOutcomes([]);
-    setCompletion(null);
-    resetPartInput();
-    requestAnimationFrame(() => inputRef.current?.focus());
+    const applyFresh = (fresh: GeneratedMultistepTask) => {
+      setSeed(fresh.seed);
+      setVariationCount((c) => c + 1);
+      setPartIndex(0);
+      setPartOutcomes([]);
+      setCompletion(null);
+      resetPartInput();
+      requestAnimationFrame(() => inputRef.current?.focus());
+    };
+    const syncFresh = tryGenerateLoadedFreshMultistepVariation(task, nextSeed);
+    if (syncFresh) {
+      applyFresh(syncFresh);
+      return;
+    }
+    void loadFreshMultistepVariationAsync(task, nextSeed).then(applyFresh);
   }, [clearSubmitGesture, partIndex, resetPartInput, seed, task, variationCount]);
 
   const handleAdvancePart = useCallback(() => {
@@ -460,6 +488,27 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
               Course Map
             </Link>
           </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Calm loading state while the wave chunk for a valid slug resolves
+  if (catalogItem && taskLoading) {
+    return (
+      <div className="min-h-dvh bg-[var(--bg)] px-4 py-10">
+        <div
+          role="status"
+          aria-live="polite"
+          data-testid="multistep-loading"
+          className="mx-auto flex min-h-[320px] w-full min-w-0 max-w-2xl flex-col justify-between rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-6 shadow-[var(--sheet-shadow)] sm:p-8"
+        >
+          <div className="space-y-3">
+            <div className="h-3.5 w-32 rounded bg-[var(--surface-2)]" />
+            <div className="h-7 w-2/3 rounded bg-[var(--surface-2)]" />
+            <div className="h-4 w-5/6 rounded bg-[var(--surface-2)]" />
+          </div>
+          <p className="font-mono text-[11px] text-[var(--muted)]">Preparing multi-step problem…</p>
         </div>
       </div>
     );

@@ -8,7 +8,7 @@ import { FormulaClauses } from "../FormulaClauses";
 import { ConceptLab, preloadConceptLab } from "../ConceptLab";
 import { ConceptLabCompactProvider } from "../ConceptLabShell";
 import { hasConceptLab } from "../conceptLabRegistry";
-import { getKnowledgePoints } from "../curriculumEnrichment";
+import { useKnowledgePoints } from "../enrichmentLoader";
 import { DOMAIN_LABELS } from "../graph";
 import { LessonDiagram } from "../LessonDiagram";
 import type { InterludeStage } from "../lessonStages";
@@ -45,7 +45,7 @@ export function SessionLearnStage({
   onStartPractice,
 }: SharedStageProps & { onStartPractice: () => void }) {
   const [visualExpanded, setVisualExpanded] = useState(false);
-  const kps = getKnowledgePoints(node.id);
+  const kps = useKnowledgePoints(node.id);
   const kp1 = kps?.[0];
   const learnMobileActions: StudioMobileAction[] = [
     {
@@ -230,7 +230,7 @@ export function SessionInterludeStage({
   interludeStage: InterludeStage;
   onContinueInterlude: () => void;
 }) {
-  const kps = getKnowledgePoints(node.id);
+  const kps = useKnowledgePoints(node.id);
   const kp2 = kps?.[1];
   const kp3 = kps?.[2];
   const example = kp2?.workedExample ?? node.workedExamples[1];

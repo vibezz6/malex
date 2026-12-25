@@ -1,7 +1,7 @@
 import {
   getTransitiveEncompassing,
   REVIEW_MINUTES_PER_NODE,
-} from "./curriculumEnrichment";
+} from "./encompassing";
 import { getAncestors, getNode } from "./graph";
 import type {
   DeltaMuState,

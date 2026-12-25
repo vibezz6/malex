@@ -26,13 +26,11 @@ import {
   CODEX_PIN_XP,
   sanitizeStreamingMath,
   type CopilotHintTier,
-} from "./copilotEngine";
+} from "./copilotClient";
 import { checkMathAnswer } from "./answerCheck";
 import { LessonDiagram } from "./LessonDiagram";
 import { difficultyForMastery } from "./difficulty";
-import { generateProblem } from "./generators";
-import { LESSON_TRANSFER_PATTERNS } from "./lessonTransfer";
-import { drillProblemSeed } from "./quickCheckSeeds";
+import { LESSON_TRANSFER_PATTERNS } from "./lessonTransferPatterns";
 import {
   advanceFlowCombo,
   computeFlowBonusXp,
@@ -47,8 +45,6 @@ import {
   shouldTriggerPrereqRescue,
   type PrereqRescueTarget,
 } from "./prereqRescue";
-import { generateSentinelBossProblem } from "./sentinelExam";
-import { generateFreshTransferTwin, generateTransferOrBridgeProblem } from "./transferExam";
 import { hasTransferPack, type TransferTagInfo } from "./transferRegistry";
 import {
   awardSentinelCrest,
@@ -56,7 +52,6 @@ import {
   pickSentinelBossQueue,
   SENTINEL_BOSS_SEGMENTS,
   SENTINEL_PASS_THRESHOLD,
-  type SynthesizedSkillTag,
 } from "./sentinels";
 import { MASTERY_THRESHOLD, recordAttempt } from "./mastery";
 import {
@@ -71,8 +66,16 @@ import {
   detectFormatOnlyMismatch,
   diagnoseMistake,
   diagnoseMistakeOrFallback,
-  generateFreshTwin,
-} from "./mentor";
+} from "./mistakeDiagnosis";
+import {
+  loadFreshTransferTwinAsync,
+  loadFreshTwinAsync,
+  tryGenerateLoadedFreshTwin,
+} from "./problemLoader";
+import {
+  EMPTY_SESSION_PROBLEM,
+  useSessionProblem,
+} from "./session/useSessionProblem";
 import {
   createKpGateState,
   kpGateStatusLabel,
@@ -168,25 +171,7 @@ const PACE_LABELS: Record<FluencyBand, string> = {
 };
 
 
-/** Lesson item 1 and every third review item. A pinned core pattern still wins. */
-const FORCED_OPENER_PATTERN: Record<string, string> = {
-  "derivatives-power-chain": "difference-quotient",
-  "limits-continuity": "canceled-limit",
-  "definite-integrals": "ftc-both-bounds",
-  "derivative-applications": "interval-extremum",
-};
-
-const EMPTY_PROBLEM: GeneratedProblem = {
-  id: "empty",
-  nodeId: "",
-  prompt: "",
-  answer: "",
-  acceptableAnswers: [],
-  choices: [],
-  hint: "",
-  steps: [],
-  targetSeconds: 30,
-};
+const EMPTY_PROBLEM = EMPTY_SESSION_PROBLEM;
 
 export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = false, transfer = false, bridgeSlug }: SessionPlayerProps) {
   const { state, ready, commitState } = useDeltaMuState();
@@ -398,79 +383,35 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
     [activeBossSlot, activeNodeId, isBoss, questionIndex, phase, ready],
   );
 
-  const problemBundle = useMemo<{
-    problem: GeneratedProblem;
-    synthesizedSkills: SynthesizedSkillTag[];
-    synthesisSource: "synthesis" | "fallback" | null;
-    transferTag: TransferTagInfo | null;
-  }>(() => {
-    if (!activeNodeId) {
-      return { problem: EMPTY_PROBLEM, synthesizedSkills: [], synthesisSource: null, transferTag: null };
-    }
-    const problemSeed = drillProblemSeed(seedBase, activeNodeId, questionIndex);
-    if (isBoss && quizTier && activeBossSlot) {
-      const bossResult = generateSentinelBossProblem({
-        tier: quizTier,
-        slot: activeBossSlot,
-        seed: problemSeed,
-      });
-      return {
-        problem: bossResult.problem,
-        synthesizedSkills: bossResult.synthesizedSkills,
-        synthesisSource: bossResult.source,
-        transferTag: null,
-      };
-    }
-    const opensForcedPattern =
-      !isQuiz &&
-      !isSlips &&
-      !isInterleaved &&
-      ((mode === "lesson" && questionIndex === 0) ||
-        (mode === "review" && questionIndex % 3 === 0));
-    const patternId =
-      pinnedPatternId ??
-      (isSlips ? activeSlipTarget?.problemPatternId : undefined) ??
-      (opensForcedPattern ? FORCED_OPENER_PATTERN[activeNodeId] : undefined);
-    if (transfer || bridgeSlug || questionAutoTransfer) {
-      const transferResult = generateTransferOrBridgeProblem({
-        nodeId: activeNodeId,
-        seed: problemSeed,
-        difficulty: questionDifficulty,
-        patternId,
-        transfer: transfer || questionAutoTransfer,
-        bridgeSlug,
-      });
-      return {
-        problem: transferResult.problem,
-        synthesizedSkills: [],
-        synthesisSource: null,
-        transferTag: transferResult.tag,
-      };
-    }
-    return {
-      problem: generateProblem(activeNodeId, problemSeed, questionDifficulty, patternId),
-      synthesizedSkills: [],
-      synthesisSource: null,
-      transferTag: null,
-    };
-  }, [
-    activeBossSlot,
+  const nextQueuedNodeId = isSlips
+    ? slipTargets.length > 1
+      ? slipTargets[(questionIndex + 1) % slipTargets.length]?.nodeId
+      : undefined
+    : isInterleaved
+      ? reviewNodes[questionIndex + 1]
+      : isQuiz
+        ? quizNodes[(questionIndex + 1) % Math.max(1, quizNodes.length)]
+        : activeNode?.prerequisites[0];
+
+  const { bundle: problemBundle, loading: problemLoading } = useSessionProblem({
     activeNodeId,
-    activeSlipTarget?.problemPatternId,
-    bridgeSlug,
+    nextQueuedNodeId,
+    seedBase,
+    questionIndex,
+    questionDifficulty,
+    mode,
     isBoss,
-    isInterleaved,
+    quizTier,
+    activeBossSlot,
     isQuiz,
     isSlips,
-    mode,
+    isInterleaved,
     pinnedPatternId,
-    questionDifficulty,
-    questionAutoTransfer,
-    questionIndex,
-    quizTier,
-    seedBase,
+    activeSlipPatternId: activeSlipTarget?.problemPatternId,
     transfer,
-  ]);
+    bridgeSlug,
+    questionAutoTransfer,
+  });
   const baseProblem = problemBundle.problem;
   const synthesizedSkills = problemBundle.synthesizedSkills;
   const synthesisSource = problemBundle.synthesisSource;
@@ -499,7 +440,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
       attemptLock.current = false;
       clearSubmitGesture();
     }
-  }, [clearSubmitGesture, phase, questionIndex, feedback]);
+  }, [clearSubmitGesture, phase, questionIndex, feedback, problemLoading]);
 
   // Calm whole-quiz timer: starts once when entering a quiz/exam and never sudden-death fails mid-problem.
   useEffect(() => {
@@ -868,22 +809,9 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
     setPendingReclaim(Boolean(feedback && !feedback.correct));
     twinSalt.current += 1;
     const twinSeed = (seedBase + questionIndex * 7919 + twinSalt.current * 104729) >>> 0;
-    if (transfer || bridgeSlug || questionAutoTransfer) {
-      const nextTransfer = generateFreshTransferTwin({
-        currentPrompt: problem.prompt,
-        nodeId: problem.nodeId,
-        seed: twinSeed,
-        difficulty: problem.difficulty ?? questionDifficulty,
-        transfer: transfer || questionAutoTransfer,
-        bridgeSlug,
-      });
-      setTwin(nextTransfer.problem);
-      setTwinTransferTag(nextTransfer.tag);
-    } else {
-      const next = generateFreshTwin(problem, twinSeed);
-      setTwin(next);
-      setTwinTransferTag(null);
-    }
+    const activeProblem = problem;
+    const useTransfer = Boolean(transfer || bridgeSlug || questionAutoTransfer);
+    const diff = activeProblem.difficulty ?? questionDifficulty;
     setActiveRescueTarget(null);
     setGuideCursor(0);
     setCopilotAssisted(false);
@@ -891,6 +819,32 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
     setFeedback(null);
     setShowHint(false);
     setTyped("");
+    if (!useTransfer) {
+      const syncTwin = tryGenerateLoadedFreshTwin(activeProblem, twinSeed);
+      if (syncTwin) {
+        setTwin(syncTwin);
+        setTwinTransferTag(null);
+        return;
+      }
+    }
+    void (async () => {
+      if (useTransfer) {
+        const nextTransfer = await loadFreshTransferTwinAsync({
+          currentPrompt: activeProblem.prompt,
+          nodeId: activeProblem.nodeId,
+          seed: twinSeed,
+          difficulty: diff,
+          transfer: transfer || questionAutoTransfer,
+          bridgeSlug,
+        });
+        setTwin(nextTransfer.problem);
+        setTwinTransferTag(nextTransfer.tag);
+      } else {
+        const next = await loadFreshTwinAsync(activeProblem, twinSeed);
+        setTwin(next);
+        setTwinTransferTag(null);
+      }
+    })();
   }, [bridgeSlug, clearSubmitGesture, feedback, problem, questionAutoTransfer, questionDifficulty, questionIndex, seedBase, setTyped, transfer]);
 
   const handleRescueComplete = useCallback(
@@ -1504,6 +1458,21 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
       }
     >
       {/* Centered Zero-Fog Problem Card */}
+      {problemLoading && problem.id === EMPTY_PROBLEM.id ? (
+        <section
+          role="status"
+          aria-live="polite"
+          data-testid="session-problem-loading"
+          className="atelier-hero-sheet mx-auto flex min-h-[300px] w-full min-w-0 max-w-[660px] flex-col justify-between border-t-2 border-t-[color-mix(in_srgb,var(--accent)_45%,var(--hairline))] p-4 sm:p-8"
+        >
+          <div className="space-y-3">
+            <div className="h-3.5 w-40 rounded bg-[var(--surface-2)]" />
+            <div className="h-6 w-3/4 rounded bg-[var(--surface-2)]" />
+            <div className="h-6 w-1/2 rounded bg-[var(--surface-2)]" />
+          </div>
+          <p className="font-mono text-[11px] text-[var(--muted)]">Preparing problem…</p>
+        </section>
+      ) : (
       <section className="atelier-hero-sheet malex-card-enter mx-auto w-full min-w-0 max-w-[660px] border-t-2 border-t-[color-mix(in_srgb,var(--accent)_45%,var(--hairline))] p-4 sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -2298,6 +2267,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
           />
         ) : null}
       </section>
+      )}
     </WorkbenchLayout>
   );
 }
