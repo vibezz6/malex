@@ -19,10 +19,14 @@ export function StepsPad({
   active,
   onUseAnswer,
   onRowsChange,
+  startingExpression,
+  onAskTutor,
 }: {
   active: boolean;
   onUseAnswer?: (value: string) => void;
   onRowsChange?: (nonEmptyRows: string[]) => void;
+  startingExpression?: string | null;
+  onAskTutor?: () => void;
 }) {
   const seq = useRef(1);
   const activeRef = useRef(active);
@@ -109,12 +113,42 @@ export function StepsPad({
   }
 
   const hasContent = rows.some((row) => row.text.trim());
+  const normalizedStart = startingExpression?.trim() || "";
+  const alreadyHasStart =
+    normalizedStart.length > 0 &&
+    rows.some((row) => row.text.trim() === normalizedStart);
+
+  function seedFromProblem() {
+    if (!normalizedStart) return;
+    if (!hasContent) {
+      const nextStep = { id: nextId(), text: "" };
+      setRows([{ id: rows[0]?.id ?? nextId(), text: normalizedStart }, nextStep]);
+      focusRow(nextStep.id);
+      return;
+    }
+    const seeded = { id: nextId(), text: normalizedStart };
+    const nextStep = { id: nextId(), text: "" };
+    setRows((current) => [seeded, ...current.filter((r) => r.text.trim()), nextStep]);
+    focusRow(nextStep.id);
+  }
 
   return (
     <div className="min-w-0 max-w-full space-y-3 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface-2)]/55 p-3.5">
-      <p className="text-xs leading-relaxed text-[var(--muted)]">
-        Write one algebra line per step — Malex checks whether each line stays equivalent to the line above.
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="min-w-0 flex-1 text-xs leading-relaxed text-[var(--muted)]">
+          Write one algebra line per step — Malex checks each step live.
+        </p>
+        {normalizedStart && !alreadyHasStart ? (
+          <button
+            type="button"
+            data-testid="steps-seed-problem-btn"
+            onClick={seedFromProblem}
+            className="inline-flex min-h-11 max-w-full shrink-0 items-center gap-1.5 rounded-full border border-[color-mix(in_srgb,var(--accent)_35%,var(--hairline))] bg-[var(--accent-soft)] px-3 text-xs font-medium text-[var(--accent-text)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--accent-fg)] sm:min-h-8"
+          >
+            <span className="truncate">Start from {normalizedStart}</span>
+          </button>
+        ) : null}
+      </div>
       <ol className="min-w-0 max-w-full space-y-3">
         {rows.map((row, index) => {
           const prior = previousNonEmpty(rows, index);
@@ -136,8 +170,20 @@ export function StepsPad({
                   </span>
                 ) : null}
                 {verdict.status === "mismatch" ? (
-                  <span className="rounded-full border border-[color-mix(in_srgb,var(--ochre)_40%,var(--hairline))] bg-[color-mix(in_srgb,var(--ochre)_10%,var(--surface))] px-2 py-0.5 font-mono text-[10px] font-medium text-[var(--ochre)]">
-                    Check this step
+                  <span className="inline-flex flex-wrap items-center gap-1.5">
+                    <span className="rounded-full border border-[color-mix(in_srgb,var(--ochre)_40%,var(--hairline))] bg-[color-mix(in_srgb,var(--ochre)_10%,var(--surface))] px-2 py-0.5 font-mono text-[10px] font-medium text-[var(--ochre)]">
+                      Check this step
+                    </span>
+                    {onAskTutor ? (
+                      <button
+                        type="button"
+                        data-testid="steps-ask-tutor-btn"
+                        onClick={onAskTutor}
+                        className="inline-flex min-h-11 items-center rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-[11px] font-medium text-[var(--accent-text)] transition-colors hover:border-[var(--accent)] sm:min-h-7"
+                      >
+                        Ask Tutor →
+                      </button>
+                    ) : null}
                   </span>
                 ) : null}
                 <button

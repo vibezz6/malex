@@ -19,6 +19,7 @@ import { retrievability, REVIEW_RETRIEVABILITY_FLOOR } from "./mastery";
 import { CopilotPad, type CopilotSessionContext } from "./CopilotPad";
 import { ReferencePad } from "./ReferencePad";
 import { StepsPad } from "./StepsPad";
+import { extractStartingMathFromPrompt } from "./stepCheck";
 import { ToolsPad } from "./ToolsPad";
 import type { CopilotHintTier } from "./copilotEngine";
 import {
@@ -611,6 +612,10 @@ export function MathWorkbench({
   const deltaMuCtx = useOptionalDeltaMuContext();
   const [labRemainingMissions, setLabRemainingMissions] = useState(0);
   const [stepsPadRows, setStepsPadRows] = useState<string[]>([]);
+  const startingExpression = useMemo(
+    () => extractStartingMathFromPrompt(copilot?.problem.prompt),
+    [copilot?.problem.prompt],
+  );
 
   useEffect(() => {
     setStepsPadRows([]);
@@ -711,6 +716,8 @@ export function MathWorkbench({
           active={displayedTab === "steps"}
           onUseAnswer={onUseAnswer}
           onRowsChange={setStepsPadRows}
+          startingExpression={startingExpression}
+          onAskTutor={copilotAvailable ? () => onTabChange("copilot") : undefined}
         />
       </div>
       <div hidden={displayedTab !== "tools"} className="mt-3.5 min-w-0 max-w-full overflow-x-hidden">

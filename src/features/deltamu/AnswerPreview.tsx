@@ -13,7 +13,7 @@ export function AnswerPreview({ value }: { value: string }) {
     <div
       className={
         preview
-          ? "flex w-full min-w-0 max-w-full items-center gap-2 border border-[var(--hairline)] bg-[var(--sunken)] px-3 py-1"
+          ? "mt-1.5 flex w-full min-w-0 max-w-full items-center gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 py-1"
           : "w-full min-w-0 max-w-full border border-transparent"
       }
     >
