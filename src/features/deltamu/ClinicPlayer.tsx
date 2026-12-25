@@ -825,11 +825,17 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
             <p
               data-testid="clinic-spot-note"
               role="status"
+              aria-live="polite"
               className="mt-3 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--ochre)_35%,var(--hairline))] bg-[var(--surface-2)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--ink)]"
             >
               {spotNote}
             </p>
           ) : null}
+          <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+            {stage === "repair"
+              ? `Mistake spotted on Line ${problem.flawedLine}. Now solve for the repaired answer.`
+              : ""}
+          </p>
         </div>
 
         {/* Stage 2: Flaw Diagnosis + Counterexample + Repair Input */}
@@ -981,6 +987,8 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
                 <div className="space-y-4">
                   <div
                     data-testid="clinic-feedback"
+                    role="status"
+                    aria-live="polite"
                     data-correct={feedback.correct ? "true" : "false"}
                     className={[
                       "rounded-[var(--radius-lg)] border p-5",

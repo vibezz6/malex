@@ -140,6 +140,8 @@ export function DeltaMuBackupSection() {
           id="deltamu-import-file"
           type="file"
           accept="application/json"
+          tabIndex={-1}
+          aria-label="Import Malex backup JSON file"
           className="sr-only"
           onChange={(e) => {
             void handleImport(e.target.files?.[0]);

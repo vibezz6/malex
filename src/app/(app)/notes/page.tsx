@@ -27,7 +27,7 @@ export default async function NotesPage() {
           Study does not need them. Sign in if you want a place to write.
         </p>
         <p className="mt-8">
-          <Link href="/today" className="text-sm text-[var(--accent)] hover:underline">
+          <Link href="/today" className="text-sm text-[var(--accent-text)] hover:underline">
             Open Today
           </Link>
         </p>

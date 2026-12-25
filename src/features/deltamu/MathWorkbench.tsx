@@ -9,6 +9,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
+import { handleTabListKeyDown } from "@/lib/a11y/tabKeyNav";
 import { useDialogFocus } from "@/lib/a11y/useDialogFocus";
 import { ConceptLab } from "./ConceptLab";
 import { ConceptLabSidePanelProvider } from "./ConceptLabShell";
@@ -697,6 +698,9 @@ export function MathWorkbench({
       <div
         role="tablist"
         aria-label="Workbench sections"
+        onKeyDown={(event) =>
+          handleTabListKeyDown(event, tabs, displayedTab, onTabChange, "workbench-tab")
+        }
         className="flex max-w-full flex-wrap items-center gap-1 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-1"
       >
         {tabs.map((item) => {
@@ -705,10 +709,13 @@ export function MathWorkbench({
           return (
             <button
               key={item.id}
+              id={`workbench-tab-${item.id}`}
               type="button"
               role="tab"
+              tabIndex={selected ? 0 : -1}
               aria-label={item.name}
               aria-selected={selected}
+              aria-controls={`workbench-panel-${item.id}`}
               disabled={item.disabled}
               aria-disabled={item.disabled ? "true" : undefined}
               title={
@@ -734,10 +741,10 @@ export function MathWorkbench({
           );
         })}
       </div>
-      <div hidden={displayedTab !== "draw"} className="mt-3.5 min-w-0 max-w-full">
+      <div id="workbench-panel-draw" role="tabpanel" aria-labelledby="workbench-tab-draw" hidden={displayedTab !== "draw"} className="mt-3.5 min-w-0 max-w-full">
         <AtelierScratchpadCanvas paper={paper} onPaperChange={onPaperChange} problemKey={problemKey} />
       </div>
-      <div hidden={displayedTab !== "steps"} className="mt-3.5 min-w-0 max-w-full">
+      <div id="workbench-panel-steps" role="tabpanel" aria-labelledby="workbench-tab-steps" hidden={displayedTab !== "steps"} className="mt-3.5 min-w-0 max-w-full">
         <StepsPad
           key={problemKey}
           active={displayedTab === "steps"}
@@ -747,10 +754,13 @@ export function MathWorkbench({
           onAskTutor={copilotAvailable ? () => onTabChange("copilot") : undefined}
         />
       </div>
-      <div hidden={displayedTab !== "tools"} className="mt-3.5 min-w-0 max-w-full overflow-x-hidden">
+      <div id="workbench-panel-tools" role="tabpanel" aria-labelledby="workbench-tab-tools" hidden={displayedTab !== "tools"} className="mt-3.5 min-w-0 max-w-full overflow-x-hidden">
         <ToolsPad key={problemKey} onUseAnswer={onUseAnswer} graphPreset={graphPreset} />
       </div>
       <div
+        id="workbench-panel-reference"
+        role="tabpanel"
+        aria-labelledby="workbench-tab-reference"
         hidden={displayedTab !== "reference"}
         className="mt-3.5 min-w-0 max-w-full overflow-x-hidden"
       >
@@ -761,6 +771,9 @@ export function MathWorkbench({
         ) : null}
       </div>
       <div
+        id="workbench-panel-lab"
+        role="tabpanel"
+        aria-labelledby="workbench-tab-lab"
         hidden={displayedTab !== "lab"}
         className="mt-3.5 min-w-0 max-w-full overflow-x-hidden"
       >
@@ -773,6 +786,9 @@ export function MathWorkbench({
         ) : null}
       </div>
       <div
+        id="workbench-panel-copilot"
+        role="tabpanel"
+        aria-labelledby="workbench-tab-copilot"
         hidden={displayedTab !== "copilot"}
         className="mt-3.5 min-w-0 max-w-full overflow-x-hidden"
       >

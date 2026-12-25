@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { handleTabListKeyDown } from "@/lib/a11y/tabKeyNav";
 import { MathText } from "@/features/stem/desk/StemMath";
 import { FireHorizon, projectRetention, type RetentionPoint } from "./FireHorizon";
 import { getFrontierNodes, getNode, KNOWLEDGE_GRAPH } from "./graph";
@@ -412,12 +413,22 @@ export function ReviewQueueClient() {
             <div
               role="tablist"
               aria-label="Review queue filter"
+              onKeyDown={(event) =>
+                handleTabListKeyDown(
+                  event,
+                  [{ id: "due" }, { id: "mistakes" }],
+                  activeTab,
+                  setSelectedTab,
+                  "review-tab",
+                )
+              }
               className="inline-flex items-center gap-1 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-1"
             >
               <button
                 id="review-tab-due"
                 type="button"
                 role="tab"
+                tabIndex={activeTab === "due" ? 0 : -1}
                 aria-selected={activeTab === "due"}
                 aria-controls="review-panel-due"
                 onClick={() => setSelectedTab("due")}
@@ -433,6 +444,7 @@ export function ReviewQueueClient() {
                 id="review-tab-mistakes"
                 type="button"
                 role="tab"
+                tabIndex={activeTab === "mistakes" ? 0 : -1}
                 aria-selected={activeTab === "mistakes"}
                 aria-controls="review-panel-mistakes"
                 onClick={() => setSelectedTab("mistakes")}

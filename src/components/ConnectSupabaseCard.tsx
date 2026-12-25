@@ -27,7 +27,7 @@ export function ConnectSupabaseCard() {
 
       <ol className="space-y-2.5 text-sm leading-relaxed text-[var(--muted)]">
         <li className="flex gap-3">
-          <span className="tabular shrink-0 font-mono text-[11px] text-[var(--accent)]">
+          <span className="tabular shrink-0 font-mono text-[11px] text-[var(--accent-text)]">
             01
           </span>
           <span>
@@ -44,7 +44,7 @@ export function ConnectSupabaseCard() {
           </span>
         </li>
         <li className="flex gap-3">
-          <span className="tabular shrink-0 font-mono text-[11px] text-[var(--accent)]">
+          <span className="tabular shrink-0 font-mono text-[11px] text-[var(--accent-text)]">
             02
           </span>
           <span>
@@ -56,7 +56,7 @@ export function ConnectSupabaseCard() {
           </span>
         </li>
         <li className="flex gap-3">
-          <span className="tabular shrink-0 font-mono text-[11px] text-[var(--accent)]">
+          <span className="tabular shrink-0 font-mono text-[11px] text-[var(--accent-text)]">
             03
           </span>
           <span>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { handleTabListKeyDown } from "@/lib/a11y/tabKeyNav";
 import {
   evaluateFunctionAt,
   evaluateNumeric,
@@ -93,33 +94,65 @@ export function ToolsPad({
   graphPreset?: GeneratedProblem["graphPreset"];
 }) {
   const [pane, setPane] = useState<"calc" | "graph">("calc");
+  const tabsId = useId();
 
   return (
     <div className="min-w-0 max-w-full rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface-2)]/55 p-3.5">
-      <div role="tablist" aria-label="Tool panes" className="flex max-w-full items-center gap-1 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-0.5">
+      <div
+        role="tablist"
+        aria-label="Tool panes"
+        onKeyDown={(event) =>
+          handleTabListKeyDown(
+            event,
+            [{ id: "calc" }, { id: "graph" }],
+            pane,
+            setPane,
+            tabsId,
+          )
+        }
+        className="flex max-w-full items-center gap-1 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-0.5"
+      >
         <button
+          id={`${tabsId}-calc`}
           type="button"
           role="tab"
+          tabIndex={pane === "calc" ? 0 : -1}
           aria-selected={pane === "calc"}
+          aria-controls={`${tabsId}-panel-calc`}
           onClick={() => setPane("calc")}
           className={tabClass(pane === "calc")}
         >
           Calc
         </button>
         <button
+          id={`${tabsId}-graph`}
           type="button"
           role="tab"
+          tabIndex={pane === "graph" ? 0 : -1}
           aria-selected={pane === "graph"}
+          aria-controls={`${tabsId}-panel-graph`}
           onClick={() => setPane("graph")}
           className={tabClass(pane === "graph")}
         >
           Graph
         </button>
       </div>
-      <div hidden={pane !== "calc"} className="mt-3 min-w-0 max-w-full">
+      <div
+        id={`${tabsId}-panel-calc`}
+        role="tabpanel"
+        aria-labelledby={`${tabsId}-calc`}
+        hidden={pane !== "calc"}
+        className="mt-3 min-w-0 max-w-full"
+      >
         <CalcPane onUseAnswer={onUseAnswer} />
       </div>
-      <div hidden={pane !== "graph"} className="mt-3 min-w-0 max-w-full">
+      <div
+        id={`${tabsId}-panel-graph`}
+        role="tabpanel"
+        aria-labelledby={`${tabsId}-graph`}
+        hidden={pane !== "graph"}
+        className="mt-3 min-w-0 max-w-full"
+      >
         <GraphPane graphPreset={graphPreset} />
       </div>
     </div>

@@ -178,14 +178,19 @@ function CopyFormulaButton({ text }: { text: string }) {
   }
 
   return (
-    <button
-      type="button"
-      aria-label="Copy formula"
-      className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[var(--radius)] px-2 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)] outline-none transition-colors hover:bg-[var(--surface)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] sm:min-h-9 sm:min-w-0"
-      onClick={() => void copyFormula()}
-    >
-      {copied ? "Copied" : "Copy"}
-    </button>
+    <>
+      <button
+        type="button"
+        aria-label="Copy formula"
+        className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[var(--radius)] px-2 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)] outline-none transition-colors hover:bg-[var(--surface)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] sm:min-h-9 sm:min-w-0"
+        onClick={() => void copyFormula()}
+      >
+        {copied ? "Copied" : "Copy"}
+      </button>
+      <span role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+        {copied ? "Formula copied to clipboard." : ""}
+      </span>
+    </>
   );
 }
 
@@ -925,9 +930,14 @@ export function MentorClient() {
                     </button>
 
                     {isSaved ? (
-                      <Link href="/notebook?tab=notes" className={PILL_SECONDARY}>
-                        Saved to Notes
-                      </Link>
+                      <>
+                        <Link href="/notebook?tab=notes" className={PILL_SECONDARY}>
+                          Saved to Notes
+                        </Link>
+                        <span role="status" aria-live="polite" className="sr-only">
+                          Saved to My Notes.
+                        </span>
+                      </>
                     ) : (
                       <button
                         type="button"

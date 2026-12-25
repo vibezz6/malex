@@ -23,7 +23,7 @@ export default function NotFound() {
           </Link>
           <Link
             href="/"
-            className="inline-flex min-h-10 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)] focus-visible:shadow-[var(--focus-ring)] focus-visible:outline-none"
+            className="inline-flex min-h-10 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] focus-visible:shadow-[var(--focus-ring)] focus-visible:outline-none"
           >
             Home
           </Link>

@@ -76,7 +76,7 @@ export function TierSingularity({
       viewBox="0 0 156 28"
       className="h-7 w-[148px] max-w-full"
       role="img"
-      aria-label="Tier singularity"
+      aria-label="Unit mastery progress"
     >
       {states.map((state, index) => {
         const tier = index + 1;

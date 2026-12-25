@@ -221,7 +221,7 @@ function LearnCatalog({
 function PrepTrackSection({ status }: { status: LessonStatus }) {
   return (
     <section aria-labelledby="prep-track-heading">
-      <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--accent)]">
+      <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--accent-text)]">
         Prep · Track A
       </p>
       <h1
@@ -304,7 +304,7 @@ function PrepTrackSection({ status }: { status: LessonStatus }) {
                 <div className="flex shrink-0 items-center gap-3">
                   <LessonStatusChip slug={sitting.slug} status={status} />
                   {done || started ? null : (
-                    <span className="shrink-0 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--accent)]">
+                    <span className="shrink-0 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--accent-text)]">
                       Next
                     </span>
                   )}
