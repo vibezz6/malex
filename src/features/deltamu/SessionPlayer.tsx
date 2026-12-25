@@ -6,6 +6,8 @@ import {
   ArrowLeft,
   ArrowRight,
   Award,
+  BookmarkCheck,
+  BookmarkPlus,
   BookOpen,
   CheckCircle2,
   Flag,
@@ -16,7 +18,7 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
-import { readNotes } from "@/features/prep/study";
+import { pinNote, readNotes, saveNote } from "@/features/prep/study";
 import { MathText } from "@/features/stem/desk/StemMath";
 import {
   awardCodexPinXp,
@@ -64,7 +66,12 @@ import {
   setSoundMuted,
 } from "./soundEngine";
 import { formatQuizCountdown, quizQuestionLimitMs, quizSessionLimitMs, wholeQuizCountdown } from "./quizClock";
-import { diagnoseMistake, diagnoseMistakeOrFallback, generateFreshTwin } from "./mentor";
+import {
+  detectFormatOnlyMismatch,
+  diagnoseMistake,
+  diagnoseMistakeOrFallback,
+  generateFreshTwin,
+} from "./mentor";
 import {
   createKpGateState,
   kpGateStatusLabel,
@@ -233,6 +240,9 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
     }
   }, []);
   const [showHint, setShowHint] = useState(false);
+  const [formatNudge, setFormatNudge] = useState<string | null>(null);
+  const [formatNudgeUsed, setFormatNudgeUsed] = useState(false);
+  const [savedTakeawayKey, setSavedTakeawayKey] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<FeedbackState | null>(null);
   const [questionIndex, setQuestionIndex] = useState(0);
   const [sessionXp, setSessionXp] = useState(0);
@@ -474,6 +484,9 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
   useEffect(() => {
     setFlagNoteDraft("");
     setFlagNoteStatus(null);
+    setFormatNudge(null);
+    setFormatNudgeUsed(false);
+    setSavedTakeawayKey(null);
   }, [problem.id]);
 
   useEffect(() => {
@@ -524,8 +537,23 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
   const submitAnswer = useCallback(
     (rawInput: string, opts?: { timedOut?: boolean }) => {
       if (!activeNodeId || feedback || attemptLock.current) return;
-      attemptLock.current = true;
       const timedOut = opts?.timedOut === true;
+
+      // 1-chance calm format nudge on lessons & reviews: equivalent math value that only needs reformatting
+      if (!isQuiz && !timedOut && !formatNudgeUsed) {
+        const formatMsg = detectFormatOnlyMismatch(problem, rawInput);
+        if (formatMsg) {
+          setFormatNudge(formatMsg);
+          setFormatNudgeUsed(true);
+          playMissSoft(true);
+          clearSubmitGesture();
+          requestAnimationFrame(() => inputRef.current?.focus());
+          return;
+        }
+      }
+
+      setFormatNudge(null);
+      attemptLock.current = true;
       const limitMs = quizQuestionLimitMs(problem.targetSeconds);
       const responseMs = timedOut
         ? limitMs
@@ -740,7 +768,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
         ...(isQuiz && !correct && wasMastered ? { scheduledForReview: true } : {}),
       });
     },
-    [activeNodeId, bridgeSlug, commitState, consecutiveUnassistedMisses, copilotAssisted, feedback, flowCombo, guideCursor, isBoss, isInterleaved, isQuiz, isReview, isSlips, kpGate, mode, pendingReclaim, problem, quizTier, sessionCorrect, sessionTotal, state, transfer],
+    [activeNodeId, bridgeSlug, clearSubmitGesture, commitState, consecutiveUnassistedMisses, copilotAssisted, feedback, flowCombo, formatNudgeUsed, guideCursor, isBoss, isInterleaved, isQuiz, isReview, isSlips, kpGate, mode, pendingReclaim, problem, quizTier, sessionCorrect, sessionTotal, state, transfer],
   );
 
   const quizTotalLimitMs = useMemo(
@@ -980,7 +1008,12 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
       }
       if (action === "advance") {
         if (submitGestureRef.current) return;
-        handleNextProblem();
+        const recoveryPrimary = !isQuiz && Boolean(feedback && (!feedback.correct || feedback.assisted));
+        if (recoveryPrimary) {
+          handleFreshTwin();
+        } else {
+          handleNextProblem();
+        }
         return;
       }
       if (action === "continueInterlude") {
@@ -989,6 +1022,10 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
       }
       if (action === "hint") {
         setShowHint((open) => !open);
+        return;
+      }
+      if (action === "toggleScratchpad") {
+        toggleScratchpadDrawer();
         return;
       }
       const choice = problem.choices[action.choice];
@@ -1002,6 +1039,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
     answerMode,
     feedback,
     handleContinueInterlude,
+    handleFreshTwin,
     handleNextProblem,
     isInterleaved,
     isQuiz,
@@ -1009,6 +1047,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
     problem.choices,
     reviewNodes.length,
     submitAnswer,
+    toggleScratchpadDrawer,
     typed,
   ]);
 
@@ -1590,7 +1629,7 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
             <button
               type="button"
               onClick={() => setShowCodexAha(false)}
-              className="shrink-0 font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--muted)] hover:text-[var(--ink)]"
+              className="inline-flex min-h-11 shrink-0 items-center rounded-[var(--radius)] px-2 font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--muted)] hover:text-[var(--ink)] sm:min-h-8"
             >
               Hide
             </button>
@@ -1673,7 +1712,10 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
               <div className="space-y-2">
                 <MathInputBox
                   doc={mathDoc}
-                  onDocChange={setMathDoc}
+                  onDocChange={(next) => {
+                    setMathDoc(next);
+                    if (formatNudge) setFormatNudge(null);
+                  }}
                   inputRef={inputRef}
                   inputMode={useThumbPad ? "none" : "text"}
                   autoFocus
@@ -1685,6 +1727,21 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
                   <p id="answer-format-cue" className="text-center text-xs text-[var(--muted)]">
                     {formatCue}
                   </p>
+                ) : null}
+                {formatNudge ? (
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    data-testid="session-format-nudge"
+                    className="rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--ochre)_42%,var(--hairline))] bg-[color-mix(in_srgb,var(--ochre)_8%,var(--surface))] px-3.5 py-2.5 text-left text-xs leading-relaxed text-[var(--ink)]"
+                  >
+                    <p className="font-semibold text-[var(--ochre)]">
+                      Right value — adjust the form and check again
+                    </p>
+                    <p className="mt-1">
+                      <MathText text={formatNudge} />
+                    </p>
+                  </div>
                 ) : null}
               </div>
 
@@ -1950,20 +2007,86 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
               </ol>
 
               {!feedback.correct && stepCursor < problem.steps.length ? (
-                <button
-                  type="button"
-                  onClick={() => setStepCursor((n) => Math.min(problem.steps.length, n + 1))}
-                  className="mt-2 inline-flex min-h-10 items-center gap-1.5 text-xs font-semibold text-[var(--accent-text)] hover:underline"
-                >
-                  <span>Next step</span>
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-                </button>
+                <div className="mt-2 flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setStepCursor((n) => Math.min(problem.steps.length, n + 1))}
+                    className="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-[var(--accent-text)] hover:underline sm:min-h-9"
+                  >
+                    <span>Next step</span>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+                  </button>
+                  {problem.steps.length > 1 ? (
+                    <button
+                      type="button"
+                      data-testid="session-show-all-steps-btn"
+                      onClick={() => setStepCursor(problem.steps.length)}
+                      className="inline-flex min-h-11 items-center text-xs font-medium text-[var(--muted)] transition-colors hover:text-[var(--ink)] sm:min-h-9"
+                    >
+                      Show all steps
+                    </button>
+                  ) : null}
+                </div>
               ) : null}
 
               {!feedback.correct && stepCursor >= problem.steps.length ? (
                 <p className="mt-2.5 text-xs text-[var(--muted)]">
                   That&rsquo;s the full solution. Try a fresh variation to lock it in.
                 </p>
+              ) : null}
+
+              {!feedback.correct && !isQuiz && activeNode ? (
+                <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[var(--hairline)] pt-3">
+                  {canUseCopilot ? (
+                    <button
+                      type="button"
+                      data-testid="session-feedback-ask-tutor-btn"
+                      onClick={openCopilotDrawer}
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] sm:min-h-9"
+                    >
+                      <Sparkles className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" aria-hidden />
+                      <span>Ask Tutor</span>
+                    </button>
+                  ) : null}
+                  {(() => {
+                    const takeawayKey = `${problem.id}:${feedback.userAnswer}`;
+                    const isSaved = savedTakeawayKey === takeawayKey;
+                    const noteBody = diagnoseMistakeOrFallback(problem, feedback.userAnswer);
+                    return (
+                      <button
+                        type="button"
+                        data-testid="session-save-takeaway-btn"
+                        disabled={isSaved}
+                        onClick={() => {
+                          if (isSaved) return;
+                          const pinText = `${activeNode.shortTitle}: ${noteBody}`;
+                          const saved = saveNote(pinText, null, activeNode.id);
+                          pinNote(saved);
+                          setSavedTakeawayKey(takeawayKey);
+                          setCodexAhaText(pinText);
+                          setShowCodexAha(true);
+                        }}
+                        className={
+                          isSaved
+                            ? "inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] bg-[color-mix(in_srgb,var(--ok)_12%,var(--surface))] px-3 text-xs font-medium text-[var(--ok)] sm:min-h-9"
+                            : "inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)] sm:min-h-9"
+                        }
+                      >
+                        {isSaved ? (
+                          <>
+                            <BookmarkCheck className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                            <span>Saved to Notes</span>
+                          </>
+                        ) : (
+                          <>
+                            <BookmarkPlus className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                            <span>Save takeaway</span>
+                          </>
+                        )}
+                      </button>
+                    );
+                  })()}
+                </div>
               ) : null}
             </div>
 
@@ -2000,16 +2123,6 @@ export function SessionPlayer({ mode, nodeId, tier, comeback = false, boss = fal
                       <span className="hidden font-mono text-[11px] text-[var(--muted)] sm:inline">
                         Enter retries
                       </span>
-                      {!feedback.correct && consecutiveMisses >= 2 && canUseCopilot ? (
-                        <button
-                          type="button"
-                          onClick={openCopilotDrawer}
-                          className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3.5 py-2 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
-                        >
-                          <Sparkles className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" aria-hidden />
-                          <span>Ask Tutor</span>
-                        </button>
-                      ) : null}
                     </div>
                   ) : (
                     <span className="font-mono text-[11px] text-[var(--muted)]">

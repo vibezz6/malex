@@ -142,6 +142,32 @@ function isPowerOfTenShift(userNum: number, ansNum: number): boolean {
 }
 
 /**
+ * Returns calm format guidance when the learner's value is mathematically equivalent
+ * to the right answer, does not match a specific misconception pattern, and only missed
+ * the requested format constraint (e.g. unsimplified fraction `4/8` instead of `1/2`).
+ */
+export function detectFormatOnlyMismatch(
+  problem: Pick<
+    GeneratedProblem,
+    "answer" | "acceptableAnswers" | "formatConstraint" | "mistakePatterns"
+  >,
+  userAnswer: string,
+): string | null {
+  const trimmed = userAnswer.trim();
+  if (!trimmed || !problem.formatConstraint) return null;
+  if (diagnoseMistake(problem, trimmed)) return null;
+  if (
+    checkMathAnswer(trimmed, problem.answer, problem.acceptableAnswers, problem.formatConstraint)
+  ) {
+    return null;
+  }
+  if (checkMathAnswer(trimmed, problem.answer, problem.acceptableAnswers)) {
+    return FORMAT_MISMATCH_DIAGNOSIS[problem.formatConstraint];
+  }
+  return null;
+}
+
+/**
  * Rich, topic-accurate wrong-answer diagnosis:
  * 1. Specific mistake pattern match (when present)
  * 2. Mathematically equivalent answer that only missed a required format constraint
@@ -158,16 +184,11 @@ export function diagnoseMistakeOrFallback(
   const specific = diagnoseMistake(problem, userAnswer);
   if (specific) return specific.diagnosis;
 
+  const formatOnly = detectFormatOnlyMismatch(problem, userAnswer);
+  if (formatOnly) return formatOnly;
+
   const trimmed = userAnswer.trim();
   if (trimmed) {
-    // Equivalent value that failed only the format constraint
-    if (
-      problem.formatConstraint &&
-      checkMathAnswer(trimmed, problem.answer, problem.acceptableAnswers) &&
-      !checkMathAnswer(trimmed, problem.answer, problem.acceptableAnswers, problem.formatConstraint)
-    ) {
-      return FORMAT_MISMATCH_DIAGNOSIS[problem.formatConstraint];
-    }
 
     const userNum = parseSimpleNumber(trimmed);
     const ansNum = parseSimpleNumber(problem.answer);

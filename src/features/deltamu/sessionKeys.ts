@@ -7,6 +7,7 @@ export type SessionKeyAction =
   | "check"
   | "advance"
   | "hint"
+  | "toggleScratchpad"
   | "continueInterlude"
   | { choice: number };
 
@@ -77,13 +78,20 @@ function isHintKey(key: string): boolean {
   return key === "h" || key === "H";
 }
 
+function isScratchpadKey(key: string): boolean {
+  return key === "s" || key === "S";
+}
+
 export function sessionKeyAction(input: SessionKeyInput): SessionKeyAction {
   if (input.metaKey || input.ctrlKey || input.altKey) return "ignore";
   if (input.repeat || input.isComposing) return "ignore";
 
   if (
     input.target?.insideFlagNote &&
-    (input.key === "Enter" || isChoiceKey(input.key) || isHintKey(input.key))
+    (input.key === "Enter" ||
+      isChoiceKey(input.key) ||
+      isHintKey(input.key) ||
+      isScratchpadKey(input.key))
   ) {
     return "ignore";
   }
@@ -101,7 +109,10 @@ export function sessionKeyAction(input: SessionKeyInput): SessionKeyAction {
 
   if (
     input.target?.insideWorkbench &&
-    (input.key === "Enter" || isChoiceKey(input.key) || isHintKey(input.key))
+    (input.key === "Enter" ||
+      isChoiceKey(input.key) ||
+      isHintKey(input.key) ||
+      isScratchpadKey(input.key))
   ) {
     return "ignore";
   }
@@ -135,6 +146,10 @@ export function sessionKeyAction(input: SessionKeyInput): SessionKeyAction {
   if (isHintKey(input.key)) {
     if (input.hintsEnabled === false) return "ignore";
     return "hint";
+  }
+  if (isScratchpadKey(input.key)) {
+    if (isTextEntryTarget(input.target)) return "ignore";
+    return "toggleScratchpad";
   }
   return "ignore";
 }

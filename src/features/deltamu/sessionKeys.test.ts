@@ -281,3 +281,16 @@ describe("sessionKeyAction", () => {
     expect(isKeyboardActivation(0, false)).toBe(false);
   });
 });
+
+describe("S scratchpad shortcut", () => {
+  it("toggles scratchpad on S outside text inputs and workbench, and ignores inside them", () => {
+    expect(sessionKeyAction(key({ key: "s" }))).toBe("toggleScratchpad");
+    expect(sessionKeyAction(key({ key: "S", answerMode: "type", target: null }))).toBe("toggleScratchpad");
+    expect(
+      sessionKeyAction(key({ key: "s", target: { tagName: "input", inputType: "text" } })),
+    ).toBe("ignore");
+    expect(
+      sessionKeyAction(key({ key: "s", target: { tagName: "div", insideWorkbench: true } })),
+    ).toBe("ignore");
+  });
+});
