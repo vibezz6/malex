@@ -26,7 +26,7 @@ import {
   KNOWLEDGE_GRAPH,
   TIER_LABELS,
 } from "./graph";
-import { hasConceptLab } from "./conceptLabMath";
+import { hasConceptLab } from "./conceptLabRegistry";
 import { getTransitiveEncompassing } from "./curriculumEnrichment";
 import { getNodeLabMissionProgress } from "./labMissionRegistry";
 import { retrievability } from "./mastery";

@@ -6,7 +6,7 @@ import { handleTabListKeyDown } from "@/lib/a11y/tabKeyNav";
 import { MathText } from "@/features/stem/desk/StemMath";
 import { FireHorizon, projectRetention, type RetentionPoint } from "./FireHorizon";
 import { getFrontierNodes, getNode, KNOWLEDGE_GRAPH } from "./graph";
-import { hasConceptLab } from "./conceptLabMath";
+import { hasConceptLab } from "./conceptLabRegistry";
 import { computeFireLeverage, retrievability } from "./mastery";
 import { computeOperativeProfile } from "./operative";
 import { activeMistakeSlips } from "./storage";

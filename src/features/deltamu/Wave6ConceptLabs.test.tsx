@@ -44,11 +44,11 @@ describe("ConceptLab Wave 6B integration (8 Next-Tier Interactive Labs)", () => 
     cleanup();
   });
 
-  it("mounts every Wave 6B Concept Lab with its 30s Playable Mission bar, SVG plot, and zero KaTeX errors", () => {
+  it("mounts every Wave 6B Concept Lab with its 30s Playable Mission bar, SVG plot, and zero KaTeX errors", async () => {
     for (const nodeId of WAVE6_ANCHOR_NODES) {
       render(<ConceptLab nodeId={nodeId} />);
       expect(
-        screen.getByRole("region", { name: /interactive lab:/i }),
+        await screen.findByRole("region", { name: /interactive lab:/i }),
         `${nodeId} interactive lab`,
       ).toBeTruthy();
       expect(

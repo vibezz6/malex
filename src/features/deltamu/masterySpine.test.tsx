@@ -212,7 +212,7 @@ describe("Foundations → Calculus 1 Mastery Spine (Tiers I–IX)", () => {
     });
   });
 
-  it("modularized ConceptLab dispatcher renders extracted core Algebra/Precalc and Calculus labs cleanly", () => {
+  it("modularized ConceptLab dispatcher renders extracted core Algebra/Precalc and Calculus labs cleanly", async () => {
     for (const nodeId of [
       "slope-intercept",
       "quadratic-formula",
@@ -227,6 +227,7 @@ describe("Foundations → Calculus 1 Mastery Spine (Tiers I–IX)", () => {
       "definite-integrals",
     ]) {
       const { container, unmount } = render(<ConceptLab nodeId={nodeId} />);
+      await screen.findByRole("region", { name: /interactive lab:/i });
       expect(container.querySelector("svg"), `${nodeId} missing SVG`).toBeTruthy();
       expect(container.querySelector(".katex-error"), `${nodeId} had .katex-error`).toBeNull();
       unmount();

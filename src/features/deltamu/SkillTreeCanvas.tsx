@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Award, CheckCircle2, ChevronDown, ChevronRight, Lock, RefreshCw, Sparkles } from "lucide-react";
 import { SECTOR_NAME } from "./UniverseAtlas";
-import { hasConceptLab } from "./conceptLabMath";
+import { hasConceptLab } from "./conceptLabRegistry";
 import { hasMultistepCatalogForNode } from "./multistepRegistry";
 import { hasCalculusBridgeForNode, hasTransferCatalogForNode } from "./transferRegistry";
 import { getAncestors, getDependents, getNode, TIER_LABELS } from "./graph";

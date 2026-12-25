@@ -11,9 +11,9 @@ import {
 } from "react";
 import { handleTabListKeyDown } from "@/lib/a11y/tabKeyNav";
 import { useDialogFocus } from "@/lib/a11y/useDialogFocus";
-import { ConceptLab } from "./ConceptLab";
+import { ConceptLab, preloadConceptLab } from "./ConceptLab";
 import { ConceptLabSidePanelProvider } from "./ConceptLabShell";
-import { hasConceptLab } from "./conceptLabMath";
+import { hasConceptLab } from "./conceptLabRegistry";
 import { useOptionalDeltaMuContext } from "./DeltaMuContext";
 import { getPrerequisites } from "./graph";
 import { getNodeLabMissionProgress } from "./labMissionRegistry";
@@ -639,6 +639,9 @@ export function MathWorkbench({
     : resolveWorkbenchTab(tab, referenceAvailable, copilotAvailable, labAvailable);
   const deltaMuCtx = useOptionalDeltaMuContext();
   const [labRemainingMissions, setLabRemainingMissions] = useState(0);
+  const [labActivatedFor, setLabActivatedFor] = useState<string | null>(() =>
+    displayedTab === "lab" && resolvedLabNodeId ? resolvedLabNodeId : null,
+  );
   const [stepsPadRows, setStepsPadRows] = useState<string[]>([]);
   const startingExpression = useMemo(
     () => extractStartingMathFromPrompt(copilot?.problem.prompt),
@@ -648,6 +651,12 @@ export function MathWorkbench({
   useEffect(() => {
     setStepsPadRows([]);
   }, [problemKey]);
+
+  useEffect(() => {
+    if (displayedTab === "lab" && resolvedLabNodeId) {
+      setLabActivatedFor(resolvedLabNodeId);
+    }
+  }, [displayedTab, resolvedLabNodeId]);
 
   const enrichedCopilot = useMemo<CopilotSessionContext | null>(() => {
     if (!copilot) return null;
@@ -723,6 +732,16 @@ export function MathWorkbench({
                   ? `${labRemainingMissions} visual ${labRemainingMissions === 1 ? "check" : "checks"} ready`
                   : undefined
               }
+              onPointerEnter={() => {
+                if (item.id === "lab" && !item.disabled && resolvedLabNodeId) {
+                  preloadConceptLab(resolvedLabNodeId);
+                }
+              }}
+              onFocus={() => {
+                if (item.id === "lab" && !item.disabled && resolvedLabNodeId) {
+                  preloadConceptLab(resolvedLabNodeId);
+                }
+              }}
               onClick={() => {
                 if (item.disabled) return;
                 onTabChange(item.id);
@@ -777,7 +796,7 @@ export function MathWorkbench({
         hidden={displayedTab !== "lab"}
         className="mt-3.5 min-w-0 max-w-full overflow-x-hidden"
       >
-        {labAvailable && resolvedLabNodeId ? (
+        {labAvailable && resolvedLabNodeId && (displayedTab === "lab" || labActivatedFor === resolvedLabNodeId) ? (
           <div className="min-w-0 max-w-full overflow-x-hidden lg:max-h-[min(74vh,46rem)] lg:overflow-y-auto">
             <ConceptLabSidePanelProvider value={true}>
               <ConceptLab key={resolvedLabNodeId} nodeId={resolvedLabNodeId} />

@@ -69,24 +69,24 @@ describe("ConceptLab Wave 5 integration (all 23 interactive labs)", () => {
     cleanup();
   });
 
-  it("renders all 23 Concept Labs with their 30s Playable Mission bar and zero KaTeX errors", () => {
+  it("renders all 23 Concept Labs with their 30s Playable Mission bar and zero KaTeX errors", async () => {
     for (const nodeId of ALL_23_ANCHOR_NODES) {
       const { container, unmount } = render(<ConceptLab nodeId={nodeId} />);
-      expect(container.querySelector(".katex-error"), `${nodeId} had .katex-error`).toBeNull();
-      expect(container.textContent ?? "", `${nodeId} leaked raw $`).not.toContain("$");
       expect(
-        screen.getByRole("region", { name: "Guided visual checks" }),
+        await screen.findByRole("region", { name: "Guided visual checks" }),
         `${nodeId} missing Guided visual checks bar`,
       ).toBeTruthy();
+      expect(container.querySelector(".katex-error"), `${nodeId} had .katex-error`).toBeNull();
+      expect(container.textContent ?? "", `${nodeId} leaked raw $`).not.toContain("$");
       expect(screen.getByText("Guided Checks")).toBeTruthy();
       expect(screen.queryByRole("status", { name: "Visual check takeaway" }), `${nodeId} auto-won on initial render`).toBeNull();
       unmount();
     }
   }, 20_000);
 
-  it("switches modes and loads mission start cleanly in Wave 5B interactive labs", () => {
+  it("switches modes and loads mission start cleanly in Wave 5B interactive labs", async () => {
     render(<ConceptLab nodeId="stats-probability" />);
-    const binomBtn = screen.getByRole("button", { name: "Binomial" });
+    const binomBtn = await screen.findByRole("button", { name: "Binomial" });
     fireEvent.click(binomBtn);
     expect(screen.getByText(/Binomial Distribution/)).toBeTruthy();
 

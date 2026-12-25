@@ -1,5 +1,6 @@
 "use client";
 
+import type { ConceptLabKind } from "./conceptLabRegistry";
 import { useId, useMemo, useState } from "react";
 import { MathText } from "@/features/stem/desk/StemMath";
 import { formatLabNum } from "./conceptLabMath";
@@ -1314,4 +1315,33 @@ export function OrthogonalityProjLab({ nodeId }: { nodeId?: string }) {
       }
     />
   );
+}
+
+export function Wave6ConceptLabGroup({
+  kind,
+  nodeId,
+}: {
+  kind: ConceptLabKind;
+  nodeId: string;
+}) {
+  switch (kind) {
+    case "complex-plane":
+      return <ComplexPlaneLab nodeId={nodeId} />;
+    case "parametric-polar":
+      return <ParametricPolarLab nodeId={nodeId} />;
+    case "law-sines-cosines":
+      return <LawSinesCosinesLab nodeId={nodeId} />;
+    case "binomial-dist":
+      return <BinomialDistLab nodeId={nodeId} />;
+    case "area-volume-integral":
+      return <AreaVolumeIntegralLab nodeId={nodeId} />;
+    case "ode-slope-field":
+      return <OdeSlopeFieldLab nodeId={nodeId} />;
+    case "infinite-series":
+      return <InfiniteSeriesLab nodeId={nodeId} />;
+    case "orthogonality-proj":
+      return <OrthogonalityProjLab nodeId={nodeId} />;
+    default:
+      return null;
+  }
 }

@@ -1,5 +1,5 @@
 import { getKnowledgePoints } from "./curriculumEnrichment";
-import { hasConceptLab } from "./conceptLabMath";
+import { hasConceptLab } from "./conceptLabRegistry";
 import { getNode, getPrerequisites } from "./graph";
 import type { DeltaMuState } from "./types";
 

@@ -1,5 +1,6 @@
 "use client";
 
+import type { ConceptLabKind } from "../conceptLabRegistry";
 import { useId, useMemo, useState } from "react";
 import { MathText } from "@/features/stem/desk/StemMath";
 import {
@@ -722,3 +723,23 @@ export function RiemannLab({ nodeId }: { nodeId?: string }) {
   );
 }
 
+export function CalculusConceptLabGroup({
+  kind,
+  nodeId,
+}: {
+  kind: ConceptLabKind;
+  nodeId: string;
+}) {
+  switch (kind) {
+    case "limits":
+      return <LimitsLab nodeId={nodeId} />;
+    case "secant-tangent":
+      return <SecantTangentLab nodeId={nodeId} />;
+    case "extrema":
+      return <ExtremaLab nodeId={nodeId} />;
+    case "riemann":
+      return <RiemannLab nodeId={nodeId} />;
+    default:
+      return null;
+  }
+}

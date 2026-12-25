@@ -302,14 +302,14 @@ describe("MathWorkbench exam-locked Lab tab", () => {
     );
   }
 
-  it("enables the Lab tab for Concept Lab topics and renders <ConceptLab> inside the drawer", () => {
+  it("enables the Lab tab for Concept Lab topics and renders <ConceptLab> inside the drawer", async () => {
     render(<WorkbenchHost labNodeId="slope-intercept" examMode={false} />);
     const labTab = screen.getByRole("tab", { name: "Visual" });
     expect((labTab as HTMLButtonElement).disabled).toBe(false);
 
     fireEvent.click(labTab);
     expect(labTab.getAttribute("aria-selected")).toBe("true");
-    expect(screen.getByRole("region", { name: /interactive lab: slope/i })).toBeTruthy();
+    expect(await screen.findByRole("region", { name: /interactive lab: slope/i })).toBeTruthy();
   });
 
   it("locks the Lab tab in examMode and when the topic has no Concept Lab", () => {

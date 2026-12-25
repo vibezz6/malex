@@ -1,152 +1,115 @@
 "use client";
 
-import { getConceptLabKind } from "./conceptLabMath";
+import dynamic from "next/dynamic";
 import {
-  CompositionLab,
-  ExpLogLab,
-  ParabolaLab,
-  RadicalRationalLab,
-  RightTriangleLab,
-  SlopeLab,
-  UnitCircleLab,
-} from "./coreLabs/AlgebraPrecalcConceptLabs";
-import {
-  ExtremaLab,
-  LimitsLab,
-  RiemannLab,
-  SecantTangentLab,
-} from "./coreLabs/CalculusConceptLabs";
-import {
-  BalanceScaleLab,
-  FractionBarsLab,
-  NumberLineLab,
-  RatioTapeLab,
-  SystemsLinesLab,
-} from "./FoundationsConceptLabs";
-import {
-  AreaTileFactorLab,
-  ConicsLab,
-  ExponentPowerLab,
-  GradientFieldLab,
-  MatrixTransformLab,
-  ProbabilityTreeLab,
-  TaylorApproxLab,
-} from "./Wave5ConceptLabs";
-import {
-  AreaVolumeIntegralLab,
-  BinomialDistLab,
-  ComplexPlaneLab,
-  InfiniteSeriesLab,
-  LawSinesCosinesLab,
-  OdeSlopeFieldLab,
-  OrthogonalityProjLab,
-  ParametricPolarLab,
-} from "./Wave6ConceptLabs";
-import {
-  CoordinateGeoAngleLab,
-  ExpressionTreeLab,
-  ImplicitRatesLab,
-  InequalityIntervalLab,
-  IntegrationTechLab,
-  LinearizationLhopitalLab,
-  NumberTheoryModLab,
-  PlaceValueZoomLab,
-  PolygonCircleGeoLab,
-  PolynomialRootsLab,
-  VennInclusionLab,
-} from "./Wave7ConceptLabs";
+  getConceptLabGroup,
+  getConceptLabKind,
+  type ConceptLabGroup,
+  type ConceptLabKind,
+} from "./conceptLabRegistry";
+
+interface ConceptLabGroupProps {
+  kind: ConceptLabKind;
+  nodeId: string;
+}
+
+function ConceptLabLoadingFallback() {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      data-testid="concept-lab-loading"
+      className="mt-4 flex min-h-[340px] w-full flex-col justify-between rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-5 shadow-[var(--sheet-shadow)]"
+    >
+      <div className="space-y-2.5">
+        <div className="h-3 w-28 rounded bg-[var(--surface-2)]" />
+        <div className="h-6 w-56 rounded bg-[var(--surface-2)]" />
+      </div>
+      <div className="my-4 h-44 w-full rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--shelf)]" />
+      <p className="font-mono text-[11px] text-[var(--muted)]">Loading interactive visual…</p>
+    </div>
+  );
+}
+
+const loadFoundations = () =>
+  import("./FoundationsConceptLabs").then((m) => m.FoundationsConceptLabGroup);
+const loadAlgebraPrecalc = () =>
+  import("./coreLabs/AlgebraPrecalcConceptLabs").then((m) => m.AlgebraPrecalcConceptLabGroup);
+const loadCalculus = () =>
+  import("./coreLabs/CalculusConceptLabs").then((m) => m.CalculusConceptLabGroup);
+const loadWave5 = () =>
+  import("./Wave5ConceptLabs").then((m) => m.Wave5ConceptLabGroup);
+const loadWave6 = () =>
+  import("./Wave6ConceptLabs").then((m) => m.Wave6ConceptLabGroup);
+const loadWave7 = () =>
+  import("./Wave7ConceptLabs").then((m) => m.Wave7ConceptLabGroup);
+
+const GROUP_LOADERS: Readonly<Record<ConceptLabGroup, () => Promise<unknown>>> = {
+  foundations: loadFoundations,
+  "algebra-precalc": loadAlgebraPrecalc,
+  calculus: loadCalculus,
+  wave5: loadWave5,
+  wave6: loadWave6,
+  wave7: loadWave7,
+};
+
+const FoundationsGroup = dynamic<ConceptLabGroupProps>(loadFoundations, {
+  loading: ConceptLabLoadingFallback,
+});
+const AlgebraPrecalcGroup = dynamic<ConceptLabGroupProps>(loadAlgebraPrecalc, {
+  loading: ConceptLabLoadingFallback,
+});
+const CalculusGroup = dynamic<ConceptLabGroupProps>(loadCalculus, {
+  loading: ConceptLabLoadingFallback,
+});
+const Wave5Group = dynamic<ConceptLabGroupProps>(loadWave5, {
+  loading: ConceptLabLoadingFallback,
+});
+const Wave6Group = dynamic<ConceptLabGroupProps>(loadWave6, {
+  loading: ConceptLabLoadingFallback,
+});
+const Wave7Group = dynamic<ConceptLabGroupProps>(loadWave7, {
+  loading: ConceptLabLoadingFallback,
+});
+
+const preloadedGroups = new Set<ConceptLabGroup>();
 
 /**
- * Resolves and renders the interactive Concept Lab for a backbone DeltaMu node.
- * Returns null for nodes that use standard static diagrams.
+ * Warm the dynamic chunk for a node's interactive Concept Lab on hover/focus
+ * so opening the lab feels instantaneous while keeping initial route JS lean.
+ */
+export function preloadConceptLab(nodeId: string): void {
+  const kind = getConceptLabKind(nodeId);
+  if (!kind) return;
+  const group = getConceptLabGroup(kind);
+  if (preloadedGroups.has(group)) return;
+  preloadedGroups.add(group);
+  void GROUP_LOADERS[group]().catch(() => {
+    preloadedGroups.delete(group);
+  });
+}
+
+/**
+ * Resolves and lazily renders the interactive Concept Lab for a Malex node.
+ * Returns null for nodes without a mapped visual.
  */
 export function ConceptLab({ nodeId }: { nodeId: string }) {
   const kind = getConceptLabKind(nodeId);
-  switch (kind) {
-    case "slope":
-      return <SlopeLab nodeId={nodeId} />;
-    case "parabola":
-      return <ParabolaLab nodeId={nodeId} />;
-    case "unit-circle":
-      return <UnitCircleLab nodeId={nodeId} />;
-    case "limits":
-      return <LimitsLab nodeId={nodeId} />;
-    case "secant-tangent":
-      return <SecantTangentLab nodeId={nodeId} />;
-    case "extrema":
-      return <ExtremaLab nodeId={nodeId} />;
-    case "riemann":
-      return <RiemannLab nodeId={nodeId} />;
-    case "fraction-bars":
-      return <FractionBarsLab nodeId={nodeId} />;
-    case "number-line":
-      return <NumberLineLab nodeId={nodeId} />;
-    case "ratio-tape":
-      return <RatioTapeLab nodeId={nodeId} />;
-    case "balance-scale":
-      return <BalanceScaleLab nodeId={nodeId} />;
-    case "systems-lines":
-      return <SystemsLinesLab nodeId={nodeId} />;
-    case "right-triangle":
-      return <RightTriangleLab nodeId={nodeId} />;
-    case "exp-log":
-      return <ExpLogLab nodeId={nodeId} />;
-    case "composition":
-      return <CompositionLab nodeId={nodeId} />;
-    case "radical-rational":
-      return <RadicalRationalLab nodeId={nodeId} />;
-    case "exponent-power":
-      return <ExponentPowerLab nodeId={nodeId} />;
-    case "area-tile-factor":
-      return <AreaTileFactorLab nodeId={nodeId} />;
-    case "probability-tree":
-      return <ProbabilityTreeLab nodeId={nodeId} />;
-    case "conics":
-      return <ConicsLab nodeId={nodeId} />;
-    case "taylor-approx":
-      return <TaylorApproxLab nodeId={nodeId} />;
-    case "matrix-transform":
-      return <MatrixTransformLab nodeId={nodeId} />;
-    case "gradient-field":
-      return <GradientFieldLab nodeId={nodeId} />;
-    case "complex-plane":
-      return <ComplexPlaneLab nodeId={nodeId} />;
-    case "parametric-polar":
-      return <ParametricPolarLab nodeId={nodeId} />;
-    case "law-sines-cosines":
-      return <LawSinesCosinesLab nodeId={nodeId} />;
-    case "binomial-dist":
-      return <BinomialDistLab nodeId={nodeId} />;
-    case "area-volume-integral":
-      return <AreaVolumeIntegralLab nodeId={nodeId} />;
-    case "ode-slope-field":
-      return <OdeSlopeFieldLab nodeId={nodeId} />;
-    case "infinite-series":
-      return <InfiniteSeriesLab nodeId={nodeId} />;
-    case "orthogonality-proj":
-      return <OrthogonalityProjLab nodeId={nodeId} />;
-    case "place-value-zoom":
-      return <PlaceValueZoomLab nodeId={nodeId} />;
-    case "number-theory-mod":
-      return <NumberTheoryModLab nodeId={nodeId} />;
-    case "expression-tree":
-      return <ExpressionTreeLab nodeId={nodeId} />;
-    case "inequality-interval":
-      return <InequalityIntervalLab nodeId={nodeId} />;
-    case "polygon-circle-geo":
-      return <PolygonCircleGeoLab nodeId={nodeId} />;
-    case "coordinate-geo-angle":
-      return <CoordinateGeoAngleLab nodeId={nodeId} />;
-    case "polynomial-roots":
-      return <PolynomialRootsLab nodeId={nodeId} />;
-    case "venn-inclusion":
-      return <VennInclusionLab nodeId={nodeId} />;
-    case "linearization-lhopital":
-      return <LinearizationLhopitalLab nodeId={nodeId} />;
-    case "implicit-rates":
-      return <ImplicitRatesLab nodeId={nodeId} />;
-    case "integration-tech":
-      return <IntegrationTechLab nodeId={nodeId} />;
+  if (!kind) return null;
+
+  switch (getConceptLabGroup(kind)) {
+    case "foundations":
+      return <FoundationsGroup kind={kind} nodeId={nodeId} />;
+    case "algebra-precalc":
+      return <AlgebraPrecalcGroup kind={kind} nodeId={nodeId} />;
+    case "calculus":
+      return <CalculusGroup kind={kind} nodeId={nodeId} />;
+    case "wave5":
+      return <Wave5Group kind={kind} nodeId={nodeId} />;
+    case "wave6":
+      return <Wave6Group kind={kind} nodeId={nodeId} />;
+    case "wave7":
+      return <Wave7Group kind={kind} nodeId={nodeId} />;
     default:
       return null;
   }

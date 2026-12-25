@@ -1,5 +1,6 @@
 "use client";
 
+import type { ConceptLabKind } from "../conceptLabRegistry";
 import { useId, useMemo, useState } from "react";
 import { MathText } from "@/features/stem/desk/StemMath";
 import {
@@ -1600,3 +1601,29 @@ export function RadicalRationalLab({ nodeId }: { nodeId?: string }) {
   );
 }
 
+export function AlgebraPrecalcConceptLabGroup({
+  kind,
+  nodeId,
+}: {
+  kind: ConceptLabKind;
+  nodeId: string;
+}) {
+  switch (kind) {
+    case "slope":
+      return <SlopeLab nodeId={nodeId} />;
+    case "parabola":
+      return <ParabolaLab nodeId={nodeId} />;
+    case "unit-circle":
+      return <UnitCircleLab nodeId={nodeId} />;
+    case "right-triangle":
+      return <RightTriangleLab nodeId={nodeId} />;
+    case "exp-log":
+      return <ExpLogLab nodeId={nodeId} />;
+    case "composition":
+      return <CompositionLab nodeId={nodeId} />;
+    case "radical-rational":
+      return <RadicalRationalLab nodeId={nodeId} />;
+    default:
+      return null;
+  }
+}

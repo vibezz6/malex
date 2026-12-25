@@ -67,7 +67,7 @@ describe("Atelier Workbench Craft & Mobile Bottom-Sheet Drawer", () => {
     expect((screen.getByRole("button", { name: "Clear" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it("collapses Guided Checks inside the workbench Visual side-panel and expands on demand", () => {
+  it("collapses Guided Checks inside the workbench Visual side-panel and expands on demand", async () => {
     function Host() {
       const [tab, setTab] = useState<WorkbenchTab>("lab");
       return (
@@ -83,7 +83,7 @@ describe("Atelier Workbench Craft & Mobile Bottom-Sheet Drawer", () => {
     }
 
     render(<Host />);
-    const toggle = screen.getByTestId("lab-guided-checks-toggle");
+    const toggle = await screen.findByTestId("lab-guided-checks-toggle");
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(screen.queryByRole("region", { name: /guided visual checks/i })).toBeNull();
 

@@ -1,4 +1,4 @@
-import { hasConceptLab } from "./conceptLabMath";
+import { hasConceptLab } from "./conceptLabRegistry";
 import { getFrontierNodes, getNode, KNOWLEDGE_GRAPH } from "./graph";
 import { retrievability } from "./mastery";
 import type { DeltaMuState, MathTier } from "./types";
