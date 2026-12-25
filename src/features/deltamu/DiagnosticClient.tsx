@@ -699,7 +699,7 @@ export function DiagnosticClient() {
                       type="button"
                       aria-label={`Option ${idx + 1}: ${ch}`}
                       onClick={() => handleStep({ overrideValue: ch })}
-                      className="flex min-h-12 items-center gap-3 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-4 py-3 text-left text-base font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--surface)]"
+                      className="atelier-press select-none flex min-h-12 items-center gap-3 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-4 py-3 text-left text-base font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--surface)]"
                     >
                       <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[calc(var(--radius)-2px)] border border-[var(--hairline)] bg-[var(--surface)] font-mono text-xs text-[var(--muted)]">
                         {idx + 1}
