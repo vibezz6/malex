@@ -244,9 +244,7 @@ export function ReviewQueueClient() {
       : null;
   const eligibleBridge =
     transferSummary.recommendedBridge &&
-    (transferSummary.masteredBridges > 0 ||
-      transferSummary.completedBridges > 0 ||
-      hasReachedUpperUnits)
+    (transferSummary.completedBridges > 0 || hasReachedUpperUnits)
       ? transferSummary.recommendedBridge
       : null;
   const hasExtraSuggestions = Boolean(
@@ -285,16 +283,23 @@ export function ReviewQueueClient() {
     });
   }
 
+  const totalTracked = Math.max(1, strongCount + fadingCount + due.length);
+  const strongPct = Math.round((strongCount / totalTracked) * 100);
+  const fadingPct = Math.round((fadingCount / totalTracked) * 100);
+  const duePct = Math.max(0, 100 - strongPct - fadingPct);
+
   return (
-    <div className="mx-auto w-full max-w-3xl min-w-0 space-y-5 pb-12">
-      <section
+    <div className="mx-auto w-full max-w-3xl min-w-0 space-y-6 pb-16 sm:pb-12">
+      {/* Unboxed Editorial Review Masthead directly on stationery canvas */}
+      <header
         aria-labelledby="deltamu-review-heading"
-        className="flex min-w-0 flex-col gap-5 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-6 shadow-[var(--sheet-shadow)] sm:flex-row sm:items-center sm:justify-between sm:p-7"
+        className="flex min-w-0 flex-col gap-4 border-b border-[var(--hairline)] pb-5 sm:flex-row sm:items-end sm:justify-between"
       >
         <div className="min-w-0">
+          <p className="os-kicker text-[var(--muted)]">Smart Review</p>
           <h1
             id="deltamu-review-heading"
-            className="atelier-serif text-2xl font-normal tracking-tight text-[var(--ink)] sm:text-3xl"
+            className="atelier-serif mt-1 text-3xl font-normal tracking-tight text-[var(--ink)] sm:text-[2.25rem]"
           >
             {summaryHeading}
           </h1>
@@ -303,80 +308,106 @@ export function ReviewQueueClient() {
 
         <Link
           href={primaryCta.href}
-          className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-[var(--radius)] bg-[var(--accent)] px-6 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+          className="atelier-press inline-flex min-h-12 shrink-0 items-center justify-center rounded-[var(--radius)] bg-[var(--accent)] px-6 py-2.5 text-sm font-semibold text-[var(--accent-fg)] shadow-[var(--sheet-shadow)] transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
         >
           {primaryCta.label}
         </Link>
-      </section>
+      </header>
 
-      {profile.masteredCount > 0 ? (
-        <section
-          aria-label="Memory strength"
-          data-testid="review-memory-strength"
-          className="min-w-0 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-5 shadow-[var(--sheet-shadow)] sm:p-6"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0">
-              <h2 className="atelier-serif text-lg font-normal text-[var(--ink)]">
-                Memory Strength
-              </h2>
-              <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--muted)]">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-[var(--ok)]" aria-hidden />
-                  <span className="font-medium text-[var(--ink)]">{strongCount}</span> Strong
-                </span>
-                {fadingCount > 0 ? (
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2 w-2 rounded-full bg-[var(--ochre)]" aria-hidden />
-                    <span className="font-medium text-[var(--ink)]">{fadingCount}</span> Fading
-                  </span>
-                ) : null}
-                <span className="inline-flex items-center gap-1.5">
-                  <span
-                    className={`h-2 w-2 rounded-full ${due.length > 0 ? "bg-[var(--warn)]" : "bg-[var(--hairline)]"}`}
-                    aria-hidden
-                  />
-                  <span className="font-medium text-[var(--ink)]">{due.length}</span> Due now
-                </span>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              data-testid="review-toggle-curve"
-              aria-expanded={showCurve}
-              onClick={() => setShowCurve((open) => !open)}
-              className="inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3.5 text-xs font-medium text-[var(--muted)] outline-none transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] sm:min-h-9"
-            >
-              {showCurve ? "Hide retention curve" : "Show retention curve"}
-            </button>
-          </div>
-
-          {showCurve ? (
-            <div className="mt-4 border-t border-[var(--hairline)] pt-4">
-              <FireHorizon
-                compact
-                points={points}
-                modelStability={modelStability}
-                masteredCount={profile.masteredCount}
-                totalNodes={profile.totalNodes}
-                selectedId={activeId}
-                onSelect={setSelectedId}
-                forecastDays={forecastDays}
-                onForecastDaysChange={setForecastDays}
-                hoveredId={hoveredId}
-                onHoverChange={setHoveredId}
-              />
-            </div>
-          ) : null}
-        </section>
-      ) : null}
-
+      {/* Cohesive Review Studio Hero Sheet: Memory Strength + Queue united */}
       {profile.masteredCount > 0 || slips.length > 0 ? (
         <section
           aria-label="Review queue"
-          className="min-w-0 overflow-hidden rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] shadow-[var(--sheet-shadow)]"
+          className="atelier-hero-sheet min-w-0 overflow-hidden border-t-2 border-t-[color-mix(in_srgb,var(--accent)_52%,var(--hairline))]"
         >
+          {profile.masteredCount > 0 ? (
+            <div
+              aria-label="Memory strength"
+              data-testid="review-memory-strength"
+              className="border-b border-[var(--hairline)] bg-[var(--shelf)]/75 px-5 py-4 sm:px-6 sm:py-5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className="atelier-serif text-lg font-normal text-[var(--ink)]">
+                    Memory Strength
+                  </h2>
+                  <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--muted)]">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="h-2 w-2 rounded-full bg-[var(--ok)]" aria-hidden />
+                      <span className="tabular font-medium text-[var(--ink)]">{strongCount}</span> Strong
+                    </span>
+                    {fadingCount > 0 ? (
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="h-2 w-2 rounded-full bg-[var(--ochre)]" aria-hidden />
+                        <span className="tabular font-medium text-[var(--ink)]">{fadingCount}</span> Fading
+                      </span>
+                    ) : null}
+                    <span className="inline-flex items-center gap-1.5">
+                      <span
+                        className={`h-2 w-2 rounded-full ${due.length > 0 ? "bg-[var(--warn)]" : "bg-[var(--hairline)]"}`}
+                        aria-hidden
+                      />
+                      <span className="tabular font-medium text-[var(--ink)]">{due.length}</span> Due now
+                    </span>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  data-testid="review-toggle-curve"
+                  aria-expanded={showCurve}
+                  onClick={() => setShowCurve((open) => !open)}
+                  className="atelier-press inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3.5 text-xs font-medium text-[var(--muted)] outline-none transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] sm:min-h-9"
+                >
+                  {showCurve ? "Hide retention curve" : "Show retention curve"}
+                </button>
+              </div>
+
+              {/* Proportional 3-segment Memory Health Bar */}
+              <div
+                data-testid="review-memory-bar"
+                aria-hidden="true"
+                className="mt-3.5 flex h-2 w-full overflow-hidden rounded-full bg-[var(--sunken)]"
+              >
+                {strongCount > 0 ? (
+                  <div
+                    className="malex-progress-glide h-full bg-[var(--ok)]"
+                    style={{ width: `${strongPct}%` }}
+                  />
+                ) : null}
+                {fadingCount > 0 ? (
+                  <div
+                    className="malex-progress-glide h-full bg-[var(--ochre)]"
+                    style={{ width: `${fadingPct}%` }}
+                  />
+                ) : null}
+                {due.length > 0 ? (
+                  <div
+                    className="malex-progress-glide h-full bg-[var(--warn)]"
+                    style={{ width: `${duePct}%` }}
+                  />
+                ) : null}
+              </div>
+
+              {showCurve ? (
+                <div className="malex-step-spotlight mt-4 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] p-4">
+                  <FireHorizon
+                    compact
+                    points={points}
+                    modelStability={modelStability}
+                    masteredCount={profile.masteredCount}
+                    totalNodes={profile.totalNodes}
+                    selectedId={activeId}
+                    onSelect={setSelectedId}
+                    forecastDays={forecastDays}
+                    onForecastDaysChange={setForecastDays}
+                    hoveredId={hoveredId}
+                    onHoverChange={setHoveredId}
+                  />
+                </div>
+              ) : null}
+            </div>
+          ) : null}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--hairline)] px-5 py-3.5">
             <div
               role="tablist"
@@ -637,7 +668,7 @@ export function ReviewQueueClient() {
         <section
           aria-label="Extra practice"
           data-testid="review-depth-suggestions"
-          className="min-w-0 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] px-5 py-4 shadow-[var(--sheet-shadow)]"
+          className="atelier-ledger min-w-0 px-5 py-4 sm:px-6"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="os-kicker text-[var(--muted)]">Extra Practice</h2>
@@ -761,7 +792,7 @@ export function ReviewQueueClient() {
       {summary.upcomingReviews.length > 0 ? (
         <section
           aria-label="Coming up"
-          className="min-w-0 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] px-5 py-4"
+          className="atelier-shelf min-w-0 px-5 py-4 sm:px-6"
         >
           <h2 className="os-kicker text-[var(--muted)]">Coming up</h2>
           <ul className="mt-2 divide-y divide-[var(--hairline)]">
