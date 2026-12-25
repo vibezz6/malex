@@ -209,7 +209,7 @@ export function StudioHud({
           className="relative h-2 min-w-16 flex-1 overflow-hidden rounded-full bg-[var(--sunken)]"
         >
           <div
-            className={clampedPct > 0 ? "malex-rail-pulse h-full rounded-full bg-[var(--ok)] transition-[width] duration-300 ease-out" : "h-full rounded-full bg-[var(--ok)] transition-[width] duration-300 ease-out"}
+            className={clampedPct > 0 ? "malex-rail-pulse malex-progress-glide h-full rounded-full bg-[var(--ok)]" : "malex-progress-glide h-full rounded-full bg-[var(--ok)]"}
             style={{ width: `${Math.max(clampedPct > 0 ? 6 : 0, clampedPct)}%` }}
           />
           {segmentedKp ? (
@@ -259,7 +259,7 @@ export function StudioHud({
             {menuOpen ? (
               <div
                 role="menu"
-                className="absolute right-0 top-full z-40 mt-1.5 w-44 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-1.5 shadow-[var(--sheet-shadow)]"
+                className="malex-dialog-enter absolute right-0 top-full z-40 mt-1.5 w-44 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-1.5 shadow-[var(--sheet-hero-shadow)]"
               >
                 {mobileActions.map((action) => (
                   <button
