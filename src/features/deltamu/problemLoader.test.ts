@@ -58,6 +58,26 @@ describe("PR 2 Lazy Unit-Partitioned Loaders & Bundle Isolation", () => {
         "src/features/deltamu/session/SessionLearnStage.tsx",
         ['"../curriculumEnrichment"', "curriculumEnrichment.generated"],
       ],
+      [
+        "src/features/deltamu/session/sessionGrading.ts",
+        ['"../generators"', '"../transferExam"', '"../sentinelExam"', '"../mentor"', '"../copilotEngine"', "curriculumEnrichment"],
+      ],
+      [
+        "src/features/deltamu/session/useSessionExamController.ts",
+        ['"../generators"', '"../transferExam"', '"../sentinelExam"', "curriculumEnrichment"],
+      ],
+      [
+        "src/features/deltamu/session/useSessionRecoveryController.ts",
+        ['"../generators"', '"../transferExam"', '"../sentinelExam"', "curriculumEnrichment"],
+      ],
+      [
+        "src/features/deltamu/session/SessionDrillAnswerArea.tsx",
+        ['"../generators"', '"../mentor"', '"../copilotEngine"', "curriculumEnrichment"],
+      ],
+      [
+        "src/features/deltamu/session/SessionDrillFeedbackPanel.tsx",
+        ['"../generators"', '"../mentor"', '"../copilotEngine"', "curriculumEnrichment"],
+      ],
     ];
 
     for (const [relPath, forbidden] of guards) {
