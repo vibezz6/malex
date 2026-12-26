@@ -6,6 +6,15 @@ import { CALCULUS_TRACK_TIERS, KNOWLEDGE_GRAPH, TIER_LABELS } from "@/features/d
 
 const NODE_COUNT = KNOWLEDGE_GRAPH.length;
 
+const ATLAS = CALCULUS_TRACK_TIERS.map((tier) => ({
+  tier,
+  label: tier === 9 ? "Calculus" : TIER_LABELS[tier].title.replace(/^Tier \d+ · /, ""),
+  topicCount: KNOWLEDGE_GRAPH.filter((node) => node.tier === tier).length,
+}));
+
+const CALCULUS_TRACK_COUNT = ATLAS.reduce((sum, item) => sum + item.topicCount, 0);
+const UNIT10_COUNT = NODE_COUNT - CALCULUS_TRACK_COUNT;
+
 const PRINCIPLES = [
   {
     index: "01",
@@ -15,7 +24,7 @@ const PRINCIPLES = [
   {
     index: "02",
     title: `${NODE_COUNT} topics, one clean path`,
-    body: "Every idea builds step by step from arithmetic foundations through Calculus — never guessing what comes next.",
+    body: `${CALCULUS_TRACK_COUNT} Calculus Track topics across Units 1–9 from Foundations through Calculus, plus ${UNIT10_COUNT} optional Linear Algebra topics in Unit 10.`,
   },
   {
     index: "03",
@@ -23,12 +32,6 @@ const PRINCIPLES = [
     body: "Smart review brings concepts back right before they fade, with a calm tutor and scratchpad beside every problem.",
   },
 ] as const;
-
-const ATLAS = CALCULUS_TRACK_TIERS.map((tier) => ({
-  tier,
-  label: tier === 9 ? "Calculus" : TIER_LABELS[tier].title.replace(/^Tier \d+ · /, ""),
-  topicCount: KNOWLEDGE_GRAPH.filter((node) => node.tier === tier).length,
-}));
 
 export default function LandingPage() {
   return (
@@ -128,8 +131,11 @@ export default function LandingPage() {
           {/* Cohesive 9-unit curriculum ledger */}
           <section aria-label="Curriculum progression" className="mt-14 min-w-0 pb-10">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--muted)]">
-                Units 1–9 · Foundations to Calculus
+              <p
+                data-testid="landing-track-summary"
+                className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--muted)]"
+              >
+                Units 1–9 · {CALCULUS_TRACK_COUNT} Calculus Track topics · +{UNIT10_COUNT} Unit 10 Linear Algebra ({NODE_COUNT} total)
               </p>
               <Link
                 href="/map?view=tree"

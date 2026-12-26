@@ -121,15 +121,23 @@ export function TodayFeedClient() {
 
   // 1. Open Mistake Repair (first when recurring slips exist)
   if (openSlips.length > 0) {
+    const leadSlip = openSlips[0]!;
+    const diagnosedSlip = leadSlip.diagnosis?.trim();
     const countLabel =
       openSlips.length === 1 ? "1 recent mistake" : `${openSlips.length} recent mistakes`;
+    const slipMeta =
+      openSlips.length > 1
+        ? `${openSlips.length} slips · ~${Math.max(3, openSlips.length * 3)} min`
+        : `~${Math.max(3, openSlips.length * 3)} min`;
     deck.push({
       id: "deck-repair",
       category: firstSlipNode ? `Practice Mistakes · Unit ${firstSlipNode.tier}` : "Practice Mistakes",
       tone: "ochre",
       title: firstSlipNode ? `Fix mistakes in ${firstSlipNode.title}` : "Practice Mistakes",
-      subtitle: `Work through ${countLabel} on your own to lock in the method.`,
-      meta: `~${Math.max(3, openSlips.length * 3)} min`,
+      subtitle: diagnosedSlip
+        ? diagnosedSlip
+        : `Work through ${countLabel} on your own to lock in the method.`,
+      meta: slipMeta,
       href: "/session/slips",
       ctaLabel: "Practice Mistakes →",
       formula: firstSlipNode?.formula,
@@ -305,20 +313,23 @@ export function TodayFeedClient() {
         ]
       : [];
 
+  const dailyGoalMet = summary.todayXp >= summary.dailyGoalXp;
+  const xpRemainingToGoal = Math.max(0, summary.dailyGoalXp - summary.todayXp);
+
   return (
-    <div className="mx-auto w-full max-w-3xl min-w-0 space-y-6 pb-20 sm:space-y-7 sm:pb-12">
+    <div className="mx-auto w-full max-w-3xl min-w-0 space-y-4 pb-20 sm:space-y-7 sm:pb-12">
       {/* Unboxed Editorial Masthead directly on stationery canvas */}
       <section
         aria-label="Course progress and pace"
         data-testid="today-header"
-        className="min-w-0 border-b border-[var(--hairline)] pb-5"
+        className="min-w-0 border-b border-[var(--hairline)] pb-3.5 sm:pb-5"
       >
-        <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
           <div className="min-w-0">
-            <h1 className="atelier-serif text-3xl font-normal tracking-tight text-[var(--ink)] sm:text-[2.25rem]">
+            <h1 className="atelier-serif text-2xl font-normal tracking-tight text-[var(--ink)] sm:text-[2.25rem]">
               Today
             </h1>
-            <p className="mt-1 text-sm text-[var(--muted)]">
+            <p className="mt-0.5 text-xs text-[var(--muted)] sm:mt-1 sm:text-sm">
               <span className="font-medium text-[var(--ink)]">{unitHeading}</span>
               <span className="mx-1.5" aria-hidden="true">
                 ·
@@ -329,46 +340,47 @@ export function TodayFeedClient() {
               {eta.masteredTopics > 0 ? (
                 <span className="tabular text-[var(--muted)]"> ({eta.pct}%)</span>
               ) : null}
+              <span className="hidden text-[var(--muted)] sm:inline"> · Calculus Track</span>
             </p>
           </div>
 
           {showCompletionEta ? (
             <div
               data-testid="today-calculus-eta"
-              className="atelier-shelf min-w-0 px-3.5 py-2 text-left sm:text-right"
+              className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs sm:block sm:rounded-[var(--radius-lg)] sm:border sm:border-[var(--hairline)] sm:bg-[var(--shelf)] sm:px-3.5 sm:py-2 sm:text-right"
             >
               <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
                 Est. completion
               </p>
-              <p className="atelier-serif mt-0.5 text-lg font-normal tracking-tight text-[var(--ink)]">
+              <p className="atelier-serif whitespace-nowrap text-sm font-medium tracking-tight text-[var(--ink)] sm:mt-0.5 sm:text-lg sm:font-normal">
                 {eta.estimatedCompletionLabel}
               </p>
               <p className="tabular font-mono text-[10px] text-[var(--muted)]">
                 {eta.remainingTopics === 0
-                  ? "All 82 course topics mastered"
+                  ? "All 82 Calculus Track topics mastered"
                   : eta.usingGoalPace
-                    ? `At ${eta.paceXpPerDay} XP/day goal`
-                    : `At ${eta.paceXpPerDay} XP/day pace`}
+                    ? `${eta.paceXpPerDay} XP/day goal`
+                    : `${eta.paceXpPerDay} XP/day pace`}
               </p>
             </div>
           ) : null}
         </div>
 
-        <div className="mt-4 flex min-w-0 flex-wrap items-center gap-3">
+        <div className="mt-3 flex min-w-0 flex-wrap items-center gap-2.5 sm:mt-4 sm:gap-3">
           <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-medium text-[var(--muted)]">
             <span>Daily pace</span>
-            {summary.todayXp >= summary.dailyGoalXp ? (
+            {dailyGoalMet ? (
               <span
                 data-testid="today-daily-goal-met"
-                className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--ok)]"
+                className="inline-flex items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--ok)_12%,var(--surface))] px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--ok)]"
               >
-                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
+                <CheckCircle2 className="h-3 w-3" aria-hidden />
                 <span>Met</span>
               </span>
             ) : null}
           </span>
           <div
-            className="h-1.5 min-w-[80px] flex-1 overflow-hidden rounded-full bg-[var(--sunken)]"
+            className="h-2 min-w-[80px] flex-1 overflow-hidden rounded-full bg-[var(--sunken)]"
             role="progressbar"
             aria-valuemin={0}
             aria-valuemax={100}
@@ -377,8 +389,8 @@ export function TodayFeedClient() {
           >
             <div
               className={`malex-progress-glide h-full rounded-full ${
-                summary.todayXp >= summary.dailyGoalXp
-                  ? "bg-[var(--ok)]"
+                dailyGoalMet
+                  ? "malex-rail-pulse bg-[var(--ok)]"
                   : "bg-[var(--progress-fill)]"
               }`}
               style={{ width: `${summary.xpProgressPct}%` }}
@@ -392,13 +404,30 @@ export function TodayFeedClient() {
             }}
             title="Click to adjust daily goal"
             aria-label={`Daily goal ${summary.todayXp} of ${summary.dailyGoalXp} XP. Click to change target.`}
-            className="atelier-press tabular inline-flex min-h-11 shrink-0 items-center rounded-md border border-[var(--hairline)] bg-[var(--surface)] px-3 py-1 font-mono text-xs text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)] sm:min-h-8 sm:px-2.5"
+            className={`atelier-press tabular inline-flex min-h-11 shrink-0 items-center rounded-md border px-3 py-1 font-mono text-xs transition-colors sm:min-h-8 sm:px-2.5 ${
+              dailyGoalMet
+                ? "border-[color-mix(in_srgb,var(--ok)_40%,var(--hairline))] bg-[color-mix(in_srgb,var(--ok)_8%,var(--surface))] text-[var(--ok)] hover:border-[var(--ok)]"
+                : "border-[var(--hairline)] bg-[var(--surface)] text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--ink)]"
+            }`}
           >
-            <span className="font-semibold text-[var(--ink)]">{summary.todayXp}</span>
+            <span className={dailyGoalMet ? "font-semibold text-[var(--ok)]" : "font-semibold text-[var(--ink)]"}>
+              {summary.todayXp}
+            </span>
             <span className="mx-1">/</span>
             <span>{summary.dailyGoalXp} XP</span>
           </button>
         </div>
+
+        {summary.todayXp > 0 ? (
+          <p
+            data-testid="today-pace-momentum"
+            className="mt-1.5 text-[11px] text-[var(--muted)]"
+          >
+            {dailyGoalMet
+              ? `Daily goal reached${stats.streakDays > 1 ? ` · ${stats.streakDays}-day rhythm` : ""} — keep the flow going while you’re warm.`
+              : `${xpRemainingToGoal} XP to today’s goal — one quick session keeps your momentum rolling.`}
+          </p>
+        ) : null}
       </section>
 
       {/* ONE Unmistakable Elevated Hero Focus Sheet */}
@@ -406,7 +435,7 @@ export function TodayFeedClient() {
         <section aria-label="Next step" className="min-w-0">
           <article
             data-testid={heroCard.testId}
-            className={`atelier-hero-sheet min-w-0 overflow-hidden border-t-2 p-6 sm:p-8 ${
+            className={`atelier-hero-sheet min-w-0 overflow-hidden border-t-2 p-5 sm:p-8 ${
               heroCard.tone === "ochre"
                 ? "border-t-[color-mix(in_srgb,var(--ochre)_65%,var(--hairline))]"
                 : "border-t-[color-mix(in_srgb,var(--accent)_65%,var(--hairline))]"
@@ -592,7 +621,7 @@ export function TodayFeedClient() {
 
       <footer className="flex flex-wrap items-center justify-between gap-3 px-0.5 pt-1 text-xs text-[var(--muted)]">
         <span className="tabular">
-          {eta.masteredTopics} of {eta.totalTopics} topics mastered
+          {eta.masteredTopics} of {eta.totalTopics} Calculus Track topics mastered · +8 Unit 10 Linear Algebra
           {stats.streakDays > 0 ? ` · ${stats.streakDays}d active` : ""}
         </span>
         <div className="flex flex-wrap items-center gap-4">
