@@ -8,6 +8,11 @@ import { FireHorizon, projectRetention, type RetentionPoint } from "./FireHorizo
 import { getFrontierNodes, getNode, KNOWLEDGE_GRAPH } from "./graph";
 import { hasConceptLab } from "./conceptLabRegistry";
 import { computeFireLeverage, retrievability } from "./mastery";
+import {
+  buildReviewForecastSummary,
+  explainWhyReviewDue,
+  getRecentQuizMissSet,
+} from "./reviewTransparency";
 import { computeOperativeProfile } from "./operative";
 import { activeMistakeSlips } from "./storage";
 import {
@@ -104,6 +109,8 @@ export function ReviewQueueClient() {
 
   const dueIds = new Set(due.map((item) => item.node.id));
   const repairIds = new Set(due.filter((item) => item.needsRepair).map((item) => item.node.id));
+  const recentQuizMissIds = getRecentQuizMissSet(state);
+  const forecastSummary = buildReviewForecastSummary(state, now);
 
   const points: RetentionPoint[] = [];
   let stabilitySum = 0;
@@ -150,6 +157,8 @@ export function ReviewQueueClient() {
     dueNow: boolean;
     repair: boolean;
     fireCoveredCount: number;
+    whyDue: string;
+    implicitRefreshNote: string | null;
     diagnosis?: string;
     href: string;
   }
@@ -163,6 +172,15 @@ export function ReviewQueueClient() {
       : undefined;
     const leverage = computeFireLeverage(state, item.node.id, now);
     for (const anc of leverage.dueAncestorsCovered) fireCoveredUnion.add(anc);
+    const explanation = explainWhyReviewDue({
+      record: state.mastery[item.node.id],
+      needsRepair: item.needsRepair,
+      missedOnRecentQuiz: recentQuizMissIds.has(item.node.id),
+      retrievabilityValue: item.retrievability,
+      overdueDays: item.overdueDays,
+      coveredAncestorIds: leverage.dueAncestorsCovered,
+      now,
+    });
     return {
       id: item.node.id,
       title: item.node.title,
@@ -170,6 +188,8 @@ export function ReviewQueueClient() {
       dueNow: true,
       repair: item.needsRepair,
       fireCoveredCount: leverage.dueAncestorsCovered.length,
+      whyDue: explanation.headline,
+      implicitRefreshNote: explanation.implicitRefreshNote,
       diagnosis: slip?.diagnosis,
       href: `/session/${item.node.id}?mode=review`,
     };
@@ -180,15 +200,29 @@ export function ReviewQueueClient() {
       ? points
           .filter((point) => point.kind === "held" && projectRetention(point, forecastDays) < 0.7)
           .sort((a, b) => projectRetention(a, forecastDays) - projectRetention(b, forecastDays))
-          .map((point) => ({
-            id: point.id,
-            title: point.title,
-            projectedR: projectRetention(point, forecastDays),
-            dueNow: false,
-            repair: false,
-            fireCoveredCount: 0,
-            href: `/session/${point.id}?mode=review`,
-          }))
+          .map((point) => {
+            const projectedR = projectRetention(point, forecastDays);
+            const explanation = explainWhyReviewDue({
+              record: state.mastery[point.id],
+              needsRepair: false,
+              missedOnRecentQuiz: false,
+              retrievabilityValue: projectedR,
+              overdueDays: 0,
+              forecastDays,
+              now,
+            });
+            return {
+              id: point.id,
+              title: point.title,
+              projectedR,
+              dueNow: false,
+              repair: false,
+              fireCoveredCount: 0,
+              whyDue: explanation.headline,
+              implicitRefreshNote: null,
+              href: `/session/${point.id}?mode=review`,
+            };
+          })
       : [];
 
   const visibleDueRows = [...dueNowRows, ...forecastRows];
@@ -390,6 +424,26 @@ export function ReviewQueueClient() {
                 ) : null}
               </div>
 
+              {/* Plain-English Upcoming Review Forecast Strip */}
+              <div
+                data-testid="review-forecast-strip"
+                className="mt-3.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1.5 border-t border-[var(--hairline)] pt-3 text-xs"
+              >
+                <div className="min-w-0 space-y-0.5">
+                  <p className="font-medium text-[var(--ink)]">{forecastSummary.headline}</p>
+                  {forecastSummary.subline ? (
+                    <p className="text-[11px] leading-relaxed text-[var(--muted)]">
+                      {forecastSummary.subline}
+                    </p>
+                  ) : null}
+                </div>
+                <div className="tabular flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-[var(--muted)]">
+                  <span>{forecastSummary.dueNext7DaysCount} next 7d</span>
+                  <span aria-hidden>·</span>
+                  <span>{forecastSummary.steadyBeyond14DaysCount} steady 14d+</span>
+                </div>
+              </div>
+
               {showCurve ? (
                 <div className="malex-step-spotlight mt-4 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] p-4">
                   <FireHorizon
@@ -528,6 +582,22 @@ export function ReviewQueueClient() {
                                 {row.dueNow ? ` · ${formatQueueMinutes(2)}` : ""}
                               </span>
                             </div>
+
+                            <p
+                              data-testid="review-due-reason"
+                              className="text-xs leading-relaxed text-[var(--muted)]"
+                            >
+                              {row.whyDue}
+                            </p>
+
+                            {row.implicitRefreshNote ? (
+                              <p
+                                data-testid="review-implicit-refresh-note"
+                                className="text-[11px] leading-relaxed text-[var(--accent-text)]"
+                              >
+                                {row.implicitRefreshNote}
+                              </p>
+                            ) : null}
 
                             {row.diagnosis ? (
                               <p className="truncate text-xs text-[var(--muted)]">
