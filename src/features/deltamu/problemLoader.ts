@@ -627,6 +627,21 @@ export async function loadSentinelBossProblemAsync({
   });
 }
 
+/** True when a node's lazy generator chunk is already resident in memory (0ms sync fast-path). */
+export function isNodeGeneratorWarm(nodeId: string | null | undefined): boolean {
+  if (!nodeId) return false;
+  return loadedGenerators.has(nodeId);
+}
+
+/** Warm the node's Reverse-Transfer pack wave in the background if one exists. */
+export function preloadTransferWaveForNode(nodeId: string | null | undefined): void {
+  if (!nodeId) return;
+  const wave = TRANSFER_WAVE_BY_NODE[nodeId];
+  if (!wave || loadedTransferWaves.has(wave)) return;
+  if (getTransferPack(nodeId) || isTransferPackUnregistered(nodeId)) return;
+  void ensureTransferWaveLoaded(wave).catch(() => {});
+}
+
 /** Warm both the generator chunk and KnowledgePoints band for a node ahead of navigation. */
 export function preloadNodeBundle(nodeId: string | null | undefined): void {
   if (!nodeId) return;

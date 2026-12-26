@@ -1,8 +1,10 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { MathText } from "@/features/stem/desk/StemMath";
+import { prefetchStudyTopic, scheduleIdlePrefetch } from "./adaptivePrefetch";
 import { computeClinicSummary } from "./clinicRegistry";
 import { FormulaClauses } from "./FormulaClauses";
 import { getFrontierNodes, getNode } from "./graph";
@@ -53,6 +55,7 @@ interface StudyDeckCard {
   progressPct?: number;
   featured?: boolean;
   testId?: string;
+  prefetchNodeId?: string;
 }
 
 function nextDailyGoal(current: number): number {
@@ -65,6 +68,38 @@ export function TodayFeedClient() {
   const { state, ready, syncMode, retrySync, commitState } = useDeltaMuState();
   const now = ready ? Date.now() : 0;
 
+  const frontier = ready ? getFrontierNodes(state.mastery) : [];
+  const dueNodes = ready ? getDueReviewNodes(state, now) : [];
+  const compressedReview = ready ? buildCompressedReviewPlan(state, now) : null;
+  const openSlips = ready ? activeMistakeSlips(state) : [];
+  const firstSlipNode = openSlips[0] ? getNode(openSlips[0].nodeId) : undefined;
+  const readySentinel = ready ? getNextReadySentinel(state) : null;
+
+  const idlePrimaryNodeId =
+    firstSlipNode?.id ??
+    frontier[0]?.id ??
+    compressedReview?.nodeIds[0] ??
+    dueNodes[0]?.node.id ??
+    readySentinel?.sentinel.activeBossNodeIds[0];
+  const idleSecondaryNodeId =
+    (idlePrimaryNodeId !== frontier[0]?.id ? frontier[0]?.id : undefined) ??
+    (idlePrimaryNodeId !== dueNodes[0]?.node.id ? (compressedReview?.nodeIds[0] ?? dueNodes[0]?.node.id) : undefined) ??
+    frontier.find((n) => n.id !== idlePrimaryNodeId)?.id;
+
+  // Warm-prefetch top queued study topics during browser idle time so entering a session is instant.
+  useEffect(() => {
+    if (!ready || !idlePrimaryNodeId) return;
+    return scheduleIdlePrefetch(
+      () => {
+        prefetchStudyTopic(idlePrimaryNodeId, { includeLab: true, includeTransfer: true });
+        if (idleSecondaryNodeId && idleSecondaryNodeId !== idlePrimaryNodeId) {
+          prefetchStudyTopic(idleSecondaryNodeId, { includeLab: false });
+        }
+      },
+      { dwellMs: 800 },
+    );
+  }, [idlePrimaryNodeId, idleSecondaryNodeId, ready]);
+
   if (!ready) {
     return <div className="mx-auto min-h-[70vh] max-w-3xl" aria-busy="true" />;
   }
@@ -76,13 +111,7 @@ export function TodayFeedClient() {
   const hideFarFutureEta = eta.estimatedDaysRemaining > 210 && eta.masteredTopics < 5;
   const showCompletionEta = (eta.masteredTopics > 0 || !eta.usingGoalPace) && !hideFarFutureEta;
 
-  const frontier = getFrontierNodes(state.mastery);
-  const dueNodes = getDueReviewNodes(state, now);
-  const compressedReview = buildCompressedReviewPlan(state, now);
   const quizStatus = getCumulativeQuizStatus(state);
-  const openSlips = activeMistakeSlips(state);
-  const firstSlipNode = openSlips[0] ? getNode(openSlips[0].nodeId) : undefined;
-  const readySentinel = getNextReadySentinel(state);
   const scheduledMultistep = pickScheduledMultistepTask(state, now);
   const clinicSummary = computeClinicSummary(state);
   const multistepSummary = computeMultistepSummary(state);
@@ -106,6 +135,7 @@ export function TodayFeedClient() {
       formula: firstSlipNode?.formula,
       featured: true,
       testId: "today-task-repair",
+      prefetchNodeId: firstSlipNode?.id,
     });
   }
 
@@ -131,6 +161,7 @@ export function TodayFeedClient() {
       progressPct: progress > 0 ? progress : undefined,
       featured: deck.length === 0,
       testId: "today-task-lesson",
+      prefetchNodeId: primaryLesson.id,
     });
   }
 
@@ -156,6 +187,7 @@ export function TodayFeedClient() {
       formula: singleDue?.node.formula,
       featured: deck.length === 0,
       testId: "today-task-review",
+      prefetchNodeId: singleDue?.node.id ?? compressedReview.nodeIds[0],
     });
   }
 
@@ -172,6 +204,7 @@ export function TodayFeedClient() {
       ctaLabel: "Start Check →",
       featured: deck.length === 0,
       testId: "today-task-quiz",
+      prefetchNodeId: readySentinel.sentinel.activeBossNodeIds[0],
     });
   } else if (quizStatus.eligible && quizStatus.due) {
     deck.push({
@@ -249,6 +282,7 @@ export function TodayFeedClient() {
       meta: "~6 min",
       href: `/session/${secondLesson.id}`,
       ctaLabel: progress > 0 ? "Continue Lesson →" : "Start Lesson →",
+      prefetchNodeId: secondLesson.id,
     });
   }
 
@@ -432,6 +466,17 @@ export function TodayFeedClient() {
             <div className="mt-6">
               <Link
                 href={heroCard.href}
+                data-prefetch-node={heroCard.prefetchNodeId}
+                onPointerEnter={() => {
+                  if (heroCard.prefetchNodeId) {
+                    prefetchStudyTopic(heroCard.prefetchNodeId, { includeLab: true, includeTransfer: true });
+                  }
+                }}
+                onFocus={() => {
+                  if (heroCard.prefetchNodeId) {
+                    prefetchStudyTopic(heroCard.prefetchNodeId, { includeLab: true, includeTransfer: true });
+                  }
+                }}
                 className="atelier-press inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-6 py-2.5 text-sm font-semibold text-[var(--accent-fg)] shadow-[var(--sheet-shadow)] transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-color)] sm:w-auto"
               >
                 <span>{heroCard.ctaLabel.replace(/\s*→$/, "")}</span>
@@ -498,6 +543,17 @@ export function TodayFeedClient() {
 
                     <Link
                       href={card.href}
+                      data-prefetch-node={card.prefetchNodeId}
+                      onPointerEnter={() => {
+                        if (card.prefetchNodeId) {
+                          prefetchStudyTopic(card.prefetchNodeId, { includeLab: true });
+                        }
+                      }}
+                      onFocus={() => {
+                        if (card.prefetchNodeId) {
+                          prefetchStudyTopic(card.prefetchNodeId, { includeLab: true });
+                        }
+                      }}
                       className="atelier-press inline-flex min-h-11 shrink-0 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-4 py-2 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--surface)] hover:text-[var(--accent-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-color)] sm:min-h-10 sm:text-sm"
                     >
                       {card.ctaLabel}
