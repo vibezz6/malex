@@ -239,7 +239,7 @@ const KNOWN_MISSION_ID_SET = new Set<string>(ALL_LAB_MISSION_IDS);
 
 export const TOTAL_LAB_MISSIONS = ALL_LAB_MISSION_IDS.length;
 
-export type LabMissionStateSlice = Partial<Pick<DeltaMuState, "earnedBadges" | "events">>;
+export type LabMissionStateSlice = Partial<Pick<DeltaMuState, "earnedBadges" | "events" | "completedLabMissions">>;
 
 export interface LabMissionProgress {
   completed: number;
@@ -282,6 +282,13 @@ export function getCompletedLabMissionIdSet(
   const stored = storage === undefined ? readCompletedLabMissionIds() : readCompletedLabMissionIds(storage);
   for (const id of stored) {
     if (KNOWN_MISSION_ID_SET.has(id)) completed.add(id);
+  }
+
+  const syncedMissions = state?.completedLabMissions;
+  if (syncedMissions) {
+    for (const id of Object.keys(syncedMissions)) {
+      if (KNOWN_MISSION_ID_SET.has(id)) completed.add(id);
+    }
   }
 
   const badges = state?.earnedBadges;

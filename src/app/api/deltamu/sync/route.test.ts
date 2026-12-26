@@ -325,9 +325,9 @@ describe("GET /api/deltamu/sync", () => {
 describe("POST /api/deltamu/sync", () => {
   it("rejects an oversized UTF-8 body before parsing or touching the database", async () => {
     mocks.isSupabaseConfigured.mockReturnValue(true);
-    const raw = JSON.stringify({ note: "é".repeat(200_000) });
-    expect(raw.length).toBeLessThanOrEqual(262_144);
-    expect(Buffer.byteLength(raw, "utf8")).toBeGreaterThan(262_144);
+    const raw = JSON.stringify({ note: "é".repeat(300_000) });
+    expect(raw.length).toBeLessThanOrEqual(524_288);
+    expect(Buffer.byteLength(raw, "utf8")).toBeGreaterThan(524_288);
     const { POST } = await loadRoute();
     const parse = vi.spyOn(JSON, "parse");
     const response = await POST(postRequest(raw));
@@ -585,5 +585,193 @@ describe("POST /api/deltamu/sync", () => {
         bestAccuracyPct: 100,
       },
     });
+  });
+
+  it("composes live dm_notes and dm_lab_missions rows on GET and falls back gracefully when 0042 is not yet applied", async () => {
+    mocks.isSupabaseConfigured.mockReturnValue(true);
+    const from = vi.fn((table: string) => {
+      if (table === "dm_node_mastery" || table === "dm_study_events") {
+        return queryOf({ data: [], error: null, status: 200 });
+      }
+      if (table === "dm_notes") {
+        return queryOf({
+          data: [
+            {
+              client_id: "note-cloud-1",
+              record_kind: "note",
+              body: "Always check domain restrictions.",
+              slug: null,
+              topic_id: "domain-range",
+              pin_kind: null,
+              ref_note_id: null,
+              created_at: new Date(3000).toISOString(),
+              updated_at: new Date(3500).toISOString(),
+              deleted_at: null,
+            },
+            {
+              client_id: "pin-cloud-1",
+              record_kind: "pin",
+              body: "Always check domain restrictions.",
+              slug: null,
+              topic_id: null,
+              pin_kind: "note",
+              ref_note_id: "note-cloud-1",
+              created_at: new Date(3100).toISOString(),
+              updated_at: new Date(3600).toISOString(),
+              deleted_at: null,
+            },
+          ],
+          error: null,
+          status: 200,
+        });
+      }
+      if (table === "dm_lab_missions") {
+        return queryOf({
+          data: [
+            {
+              mission_id: "slope-warmup-intercept-2",
+              node_id: "slope-intercept",
+              completed_at: new Date(3800).toISOString(),
+              updated_at: new Date(3800).toISOString(),
+            },
+          ],
+          error: null,
+          status: 200,
+        });
+      }
+      return queryOf({
+        data: { id: "snap-1", result: snapshotState() },
+        error: null,
+        status: 200,
+      });
+    });
+    mocks.createClient.mockResolvedValue({
+      auth: { getUser: async () => ({ data: { user: { id: "user-1" } } }) },
+      from,
+    });
+    const { GET } = await loadRoute();
+    const res = await GET();
+    const body = await res.json();
+    expect(body.storage).toBe("deltamu_tables");
+    expect(body.state.notes).toHaveLength(1);
+    expect(body.state.notes[0].id).toBe("note-cloud-1");
+    expect(body.state.pins).toHaveLength(1);
+    expect(body.state.completedLabMissions).toEqual({ "slope-warmup-intercept-2": 3800 });
+
+    // Simulate production before 0042 migration is applied (404 on dm_notes)
+    const fallbackTables: string[] = [];
+    const fallbackFrom = vi.fn((table: string) => {
+      fallbackTables.push(table);
+      if (table === "dm_notes" || table === "dm_lab_missions") {
+        return queryOf({ data: null, error: { message: "relation dm_notes does not exist" }, status: 404 });
+      }
+      if (table === "dm_node_mastery" || table === "dm_study_events") {
+        return queryOf({ data: [], error: null, status: 200 });
+      }
+      return queryOf({
+        data: {
+          id: "snap-1",
+          result: snapshotState({
+            notes: [{ id: "snap-note", text: "In snapshot", slug: null, createdAt: 2000, updatedAt: 2000 }],
+            completedLabMissions: { "number-line-warm-up": 2100 },
+          }),
+        },
+        error: null,
+        status: 200,
+      });
+    });
+    mocks.createClient.mockResolvedValue({
+      auth: { getUser: async () => ({ data: { user: { id: "user-1" } } }) },
+      from: fallbackFrom,
+    });
+    const { GET: GET2 } = await loadRoute();
+    const fallbackRes = await GET2();
+    const fallbackBody = await fallbackRes.json();
+    expect(fallbackRes.status).toBe(200);
+    expect(fallbackBody.state.notes[0].id).toBe("snap-note");
+    expect(fallbackBody.state.completedLabMissions).toEqual({ "number-line-warm-up": 2100 });
+
+    // Second call skips probing missing 0042 tables
+    fallbackTables.length = 0;
+    await GET2();
+    expect(fallbackTables).not.toContain("dm_notes");
+    expect(fallbackTables).not.toContain("dm_lab_missions");
+  });
+
+  it("merges notes with tombstones and lab missions on POST and mirrors into 0042 tables or falls back safely", async () => {
+    mocks.isSupabaseConfigured.mockReturnValue(true);
+    const upsertedTables: string[] = [];
+    const from = vi.fn((table: string) => {
+      if (table === "dm_node_mastery" || table === "dm_study_events") {
+        return queryOf({ data: null, error: { message: "missing" }, status: 404 });
+      }
+      if (table === "dm_notes" || table === "dm_lab_missions") {
+        upsertedTables.push(table);
+        return queryOf({ data: [], error: null, status: 200 });
+      }
+      return queryOf({
+        data: {
+          id: "snap-1",
+          result: snapshotState({
+            notes: [
+              { id: "n-keep", text: "Device A note", slug: null, createdAt: 1000, updatedAt: 2000 },
+              { id: "n-del", text: "Old draft", slug: null, createdAt: 1000, updatedAt: 1500 },
+            ],
+            completedLabMissions: { "slope-warmup-intercept-2": 1800 },
+          }),
+        },
+        error: null,
+        status: 200,
+      });
+    });
+    mocks.createClient.mockResolvedValue({
+      auth: { getUser: async () => ({ data: { user: { id: "user-1" } } }) },
+      from,
+    });
+
+    const incoming = snapshotState({
+      notes: [
+        { id: "n-del", text: "Old draft", slug: null, createdAt: 1000, updatedAt: 3000, deletedAt: 3000 },
+        { id: "n-new", text: "Device B note", slug: null, createdAt: 3100, updatedAt: 3100 },
+      ],
+      completedLabMissions: { "number-line-warm-up": 3200 },
+      updatedAt: 3200,
+    });
+    const { POST } = await loadRoute();
+    const res = await POST(postRequest(JSON.stringify({ state: incoming })));
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.synced).toBe(true);
+    expect(upsertedTables).toContain("dm_notes");
+    expect(upsertedTables).toContain("dm_lab_missions");
+    expect(body.state.notes.find((n: { id: string }) => n.id === "n-keep")?.text).toBe("Device A note");
+    expect(body.state.notes.find((n: { id: string }) => n.id === "n-new")?.text).toBe("Device B note");
+    expect(body.state.notes.find((n: { id: string }) => n.id === "n-del")?.deletedAt).toBe(3000);
+    expect(body.state.completedLabMissions).toEqual({
+      "slope-warmup-intercept-2": 1800,
+      "number-line-warm-up": 3200,
+    });
+
+    // Now verify POST still returns 200 synced: true if dm_notes returns 404 (before 0042 applied)
+    const fallbackFrom = vi.fn((table: string) => {
+      if (table === "dm_node_mastery" || table === "dm_study_events" || table === "dm_notes" || table === "dm_lab_missions") {
+        return queryOf({ data: null, error: { message: "missing" }, status: 404 });
+      }
+      return queryOf({
+        data: { id: "snap-1", result: snapshotState() },
+        error: null,
+        status: 200,
+      });
+    });
+    mocks.createClient.mockResolvedValue({
+      auth: { getUser: async () => ({ data: { user: { id: "user-1" } } }) },
+      from: fallbackFrom,
+    });
+    const { POST: POST2 } = await loadRoute();
+    const fallbackRes = await POST2(postRequest(JSON.stringify({ state: incoming })));
+    expect(fallbackRes.status).toBe(200);
+    const fallbackBody = await fallbackRes.json();
+    expect(fallbackBody.synced).toBe(true);
+    expect(fallbackBody.state.completedLabMissions).toEqual({ "number-line-warm-up": 3200 });
   });
 });

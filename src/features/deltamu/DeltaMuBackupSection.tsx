@@ -13,6 +13,11 @@ import {
 } from "./storage";
 import { getDailyStats } from "./taskFeed";
 import { useDeltaMuState } from "./useDeltaMuState";
+import {
+  applyRestoredVaultEntries,
+  hydrateLocalVaultIntoState,
+  mirrorVaultStateToLocalStorage,
+} from "./vaultSync";
 
 function readBrowserCookies(): Record<string, string> {
   const out: Record<string, string> = {};
@@ -70,8 +75,11 @@ export function DeltaMuBackupSection() {
       const raw = JSON.parse(await file.text()) as unknown;
       const parsed = parseDeltaMuBackupJson(raw);
       if (parsed) {
-        const merged = mergeDeltaMuStates(state, parsed);
-        commitState(merged, parsed.events);
+        const currentWithVault = hydrateLocalVaultIntoState(state);
+        const merged = applyRestoredVaultEntries(
+          mergeDeltaMuStates(currentWithVault, parsed),
+          parsed,
+        );
         const notesDoc =
           raw && typeof raw === "object" && "notes" in raw
             ? parseBackup((raw as { notes?: unknown }).notes)
@@ -79,9 +87,19 @@ export function DeltaMuBackupSection() {
         if (notesDoc) {
           applyBackup(notesDoc, window.localStorage, writeBrowserCookie);
         }
+        mirrorVaultStateToLocalStorage(merged);
+        commitState(merged, parsed.events);
         const nextStats = getDailyStats(merged);
+        const liveNotes = (merged.notes ?? []).filter((n) => !n.deletedAt).length;
+        const missions = Object.keys(merged.completedLabMissions ?? {}).length;
+        const extras = [
+          liveNotes > 0 ? `${liveNotes} ${liveNotes === 1 ? "note" : "notes"}` : null,
+          missions > 0 ? `${missions} visual ${missions === 1 ? "check" : "checks"}` : null,
+        ].filter(Boolean);
         setStatusMessage(
-          `Restored backup (${nextStats.masteredCount}/${nextStats.totalNodes} topics mastered).`,
+          extras.length > 0
+            ? `Restored backup (${nextStats.masteredCount}/${nextStats.totalNodes} topics mastered · ${extras.join(" · ")}).`
+            : `Restored backup (${nextStats.masteredCount}/${nextStats.totalNodes} topics mastered).`,
         );
         return;
       }
@@ -100,8 +118,15 @@ export function DeltaMuBackupSection() {
   };
 
   const handleReset = () => {
+    const current = hydrateLocalVaultIntoState(state);
     const fresh = resetLocalDeltaMuState();
-    commitState({ ...createInitialState(), ...fresh }, [], { replace: true });
+    const preserved = {
+      ...createInitialState(),
+      ...fresh,
+      ...(current.notes && current.notes.length > 0 ? { notes: current.notes } : {}),
+      ...(current.pins && current.pins.length > 0 ? { pins: current.pins } : {}),
+    };
+    commitState(preserved, [], { replace: true });
     setConfirmReset(false);
     setErrorMessage(null);
     setStatusMessage("Progress on this device has been reset.");
