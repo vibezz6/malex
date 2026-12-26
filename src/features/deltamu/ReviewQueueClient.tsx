@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { ChevronRight, Sparkles } from "lucide-react";
 import { handleTabListKeyDown } from "@/lib/a11y/tabKeyNav";
 import { MathText } from "@/features/stem/desk/StemMath";
 import { FireHorizon, projectRetention, type RetentionPoint } from "./FireHorizon";
@@ -157,14 +158,19 @@ export function ReviewQueueClient() {
     dueNow: boolean;
     repair: boolean;
     fireCoveredCount: number;
+    recommendedFirst: boolean;
+    refreshesTotal: number;
     whyDue: string;
     implicitRefreshNote: string | null;
     diagnosis?: string;
     href: string;
   }
 
+  const compressedRootSet = new Set(
+    compressedPlan && compressedPlan.compressedCount > 0 ? compressedPlan.nodeIds : [],
+  );
   const fireCoveredUnion = new Set<string>();
-  const dueNowRows: DueRow[] = due.map((item) => {
+  const dueNowRowsRaw: DueRow[] = due.map((item) => {
     const point = pointById.get(item.node.id);
     const projectedR = point ? projectRetention(point, forecastDays) : item.retrievability;
     const slip = item.needsRepair
@@ -181,18 +187,31 @@ export function ReviewQueueClient() {
       coveredAncestorIds: leverage.dueAncestorsCovered,
       now,
     });
+    const coveredCount = leverage.dueAncestorsCovered.length;
+    const isRecommended = compressedRootSet.has(item.node.id) && coveredCount > 0;
     return {
       id: item.node.id,
       title: item.node.title,
       projectedR,
       dueNow: true,
       repair: item.needsRepair,
-      fireCoveredCount: leverage.dueAncestorsCovered.length,
+      fireCoveredCount: coveredCount,
+      recommendedFirst: isRecommended,
+      refreshesTotal: coveredCount > 0 ? coveredCount + 1 : 1,
       whyDue: explanation.headline,
       implicitRefreshNote: explanation.implicitRefreshNote,
       diagnosis: slip?.diagnosis,
       href: `/session/${item.node.id}?mode=review`,
     };
+  });
+
+  // Surface high-leverage compressed review roots first so the header summary maps 1-to-1 to the due queue.
+  const dueNowRows: DueRow[] = [...dueNowRowsRaw].sort((a, b) => {
+    if (a.recommendedFirst !== b.recommendedFirst) return a.recommendedFirst ? -1 : 1;
+    if (a.recommendedFirst && b.recommendedFirst && a.refreshesTotal !== b.refreshesTotal) {
+      return b.refreshesTotal - a.refreshesTotal;
+    }
+    return 0;
   });
 
   const forecastRows: DueRow[] =
@@ -218,6 +237,8 @@ export function ReviewQueueClient() {
               dueNow: false,
               repair: false,
               fireCoveredCount: 0,
+              recommendedFirst: false,
+              refreshesTotal: 1,
               whyDue: explanation.headline,
               implicitRefreshNote: null,
               href: `/session/${point.id}?mode=review`,
@@ -539,19 +560,37 @@ export function ReviewQueueClient() {
                       >
                         <Link
                           href={row.href}
-                          className="group flex min-h-14 items-center justify-between gap-4 px-5 py-3.5 transition-colors hover:bg-[var(--surface-2)]/70"
+                          data-testid="review-due-row"
+                          data-recommended-first={row.recommendedFirst ? "true" : undefined}
+                          className={`group flex min-h-14 items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-[var(--surface-2)]/70 sm:gap-4 sm:px-5 sm:py-3.5 ${
+                            row.recommendedFirst ? "bg-[color-mix(in_srgb,var(--accent)_4%,var(--surface))]" : ""
+                          }`}
                         >
                           <div className="min-w-0 flex-1 space-y-1.5">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="truncate text-sm font-medium text-[var(--ink)]">
+                            {row.recommendedFirst ? (
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span
+                                  data-testid="review-recommended-first-badge"
+                                  className="tabular inline-flex items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--accent)_40%,var(--hairline))] bg-[var(--accent-soft)] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--accent-text)]"
+                                >
+                                  <Sparkles className="h-3 w-3 shrink-0" aria-hidden />
+                                  <span>
+                                    Recommended first · refreshes {row.refreshesTotal} skills
+                                  </span>
+                                </span>
+                              </div>
+                            ) : null}
+
+                            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                              <span className="min-w-0 truncate text-sm font-medium text-[var(--ink)]">
                                 {row.title}
                               </span>
                               {row.repair ? (
-                                <span className="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 font-mono text-[10px] text-[var(--warn)]">
+                                <span className="shrink-0 rounded-full bg-[var(--accent-soft)] px-2 py-0.5 font-mono text-[10px] text-[var(--warn)]">
                                   Needs practice
                                 </span>
                               ) : !row.dueNow ? (
-                                <span className="rounded-full bg-[var(--surface-2)] px-2 py-0.5 font-mono text-[10px] text-[var(--ochre)]">
+                                <span className="shrink-0 rounded-full bg-[var(--surface-2)] px-2 py-0.5 font-mono text-[10px] text-[var(--ochre)]">
                                   +{forecastDays}d
                                 </span>
                               ) : null}
@@ -559,7 +598,7 @@ export function ReviewQueueClient() {
                                 <span
                                   data-testid="review-fire-badge"
                                   title="Also refreshes earlier skills automatically"
-                                  className="tabular rounded-full border border-[color-mix(in_srgb,var(--accent)_35%,var(--hairline))] bg-[var(--accent-soft)] px-2 py-0.5 font-mono text-[10px] text-[var(--accent-text)]"
+                                  className="tabular shrink-0 rounded-full border border-[color-mix(in_srgb,var(--accent)_35%,var(--hairline))] bg-[var(--accent-soft)] px-2 py-0.5 font-mono text-[10px] text-[var(--accent-text)]"
                                 >
                                   +{row.fireCoveredCount} earlier{" "}
                                   {row.fireCoveredCount === 1 ? "skill" : "skills"}
@@ -567,17 +606,20 @@ export function ReviewQueueClient() {
                               ) : null}
                             </div>
 
-                            <div className="flex items-center gap-3">
+                            <div
+                              data-testid="review-row-strength"
+                              className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3"
+                            >
                               <div
                                 aria-hidden="true"
-                                className="relative h-1.5 w-full max-w-[180px] overflow-hidden rounded-full bg-[var(--sunken)]"
+                                className="relative h-1.5 w-full max-w-[200px] overflow-hidden rounded-full bg-[var(--sunken)] sm:max-w-[160px]"
                               >
                                 <div
                                   className="h-full rounded-full transition-all"
                                   style={{ width: `${pct}%`, backgroundColor: barColor }}
                                 />
                               </div>
-                              <span className="tabular font-mono text-[11px] text-[var(--muted)]">
+                              <span className="tabular truncate font-mono text-[11px] text-[var(--muted)]">
                                 {label} · {pct}%
                                 {row.dueNow ? ` · ${formatQueueMinutes(2)}` : ""}
                               </span>
@@ -606,7 +648,11 @@ export function ReviewQueueClient() {
                             ) : null}
                           </div>
 
-                          <span className="shrink-0 text-xs font-medium text-[var(--accent-text)] transition-transform group-hover:translate-x-0.5">
+                          <ChevronRight
+                            className="h-4 w-4 shrink-0 text-[var(--muted)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--accent-text)] sm:hidden"
+                            aria-hidden
+                          />
+                          <span className="hidden shrink-0 text-xs font-medium text-[var(--accent-text)] transition-transform group-hover:translate-x-0.5 sm:inline">
                             Review →
                           </span>
                         </Link>

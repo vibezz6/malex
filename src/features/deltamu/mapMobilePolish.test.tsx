@@ -83,19 +83,15 @@ describe("Knowledge Map & Mobile Touch Ergonomics (PR 4)", () => {
     vi.unstubAllGlobals();
   });
 
-  it("defaults /map to Course Path (Tree) view with units collapsed by default and puts Start Lesson CTA above the fold in the Topic Drawer", async () => {
+  it("defaults /map to Course Path (Tree) view with Unit 1 expanded by default and puts Start Lesson CTA above the fold in the Topic Drawer", async () => {
     writeLocalDeltaMuState(createInitialState(Date.now()));
     render(<KnowledgeMapClient />);
 
     expect(await screen.findByRole("region", { name: "Skill tree" })).toBeTruthy();
 
-    // Units start automatically collapsed by default for a calm overview
-    const expandUnit1 = screen.getByRole("button", { name: /Expand Unit 1 · Foundations/i });
-    expect(expandUnit1.getAttribute("aria-expanded")).toBe("false");
-    expect(screen.queryByRole("button", { name: /Place Value/i })).toBeNull();
-
-    // Clicking the Unit 1 row expands its topics cleanly
-    fireEvent.click(expandUnit1);
+    // Unit 1 · Foundations starts expanded by default so Day-0 learners see clickable topics immediately
+    const collapseUnit1 = screen.getByRole("button", { name: /Collapse Unit 1 · Foundations/i });
+    expect(collapseUnit1.getAttribute("aria-expanded")).toBe("true");
     const pvBtn = screen.getAllByRole("button", { name: /Place Value/i })[0]!;
     fireEvent.click(pvBtn);
 
@@ -201,8 +197,10 @@ describe("Knowledge Map & Mobile Touch Ergonomics (PR 4)", () => {
     const mobileCount = screen.getByTestId("mobile-tier-count-1");
     expect(mobileCount.textContent).toBe("1/5");
 
-    // Expand Unit 1 and open Place Value drawer -> verify plain-English copy and 44px mobile targets
-    fireEvent.click(screen.getByRole("button", { name: /Expand Unit 1 · Foundations/i }));
+    // Unit 1 is already expanded by default; open Place Value drawer -> verify plain-English copy and 44px mobile targets
+    expect(
+      screen.getByRole("button", { name: /Collapse Unit 1 · Foundations/i }).getAttribute("aria-expanded"),
+    ).toBe("true");
     fireEvent.click(screen.getAllByRole("button", { name: /Place Value/i })[0]!);
     const drawer = (await screen.findAllByTestId("map-topic-drawer"))[0]!;
     expect(drawer.textContent).not.toMatch(/prereqs/i);

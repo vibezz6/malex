@@ -252,10 +252,10 @@ test.describe("Malex core UI", () => {
     await expect(page.getByRole("region", { name: "Skill tree" })).toBeVisible({ timeout: 15_000 });
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
-    // Units start collapsed by default; expand Unit 1 and click Negatives to open its drawer
-    const expandUnit1 = page.getByRole("button", { name: /Expand Unit 1 · Foundations/i });
-    await expect(expandUnit1).toBeVisible({ timeout: 10_000 });
-    await expandUnit1.click();
+    // Unit 1 · Foundations starts expanded by default so Day-0 nodes are immediately clickable
+    const collapseUnit1 = page.getByRole("button", { name: /Collapse Unit 1 · Foundations/i });
+    await expect(collapseUnit1).toBeVisible({ timeout: 10_000 });
+    await expect(collapseUnit1).toHaveAttribute("aria-expanded", "true");
     const negCard = page.getByRole("button", { name: /Negatives\. Integers/i }).first();
     await expect(negCard).toBeVisible({ timeout: 10_000 });
     await negCard.click();
