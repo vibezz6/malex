@@ -86,6 +86,9 @@ describe("POST /api/mentor/stream", () => {
     vi.stubEnv("AI_GATEWAY_API_KEY", "");
     vi.stubEnv("VERCEL_OIDC_TOKEN", "");
     vi.stubEnv("AI_GATEWAY_MODEL", "");
+  vi.stubEnv("UPSTASH_REDIS_REST_URL", "");
+  vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", "");
+  vi.stubEnv("SUPABASE_RATE_LIMIT_ENABLED", "");
     delete (globalThis as Record<symbol, unknown>)[SYMBOL_FOR_REQ_CONTEXT];
   });
 
@@ -290,6 +293,13 @@ describe("POST /api/mentor/stream", () => {
     expect(burstLimited.status).toBe(429);
     expect(burstLimited.headers.get("X-RateLimit-Policy")).toBe("8;w=10");
     expect(Number(burstLimited.headers.get("Retry-After"))).toBeGreaterThan(0);
+    const burstBody = (await burstLimited.json()) as { retryAfterSec?: number };
+    expect(burstBody.retryAfterSec).toBeGreaterThan(0);
+    expect(metricMock).toHaveBeenCalledWith("ai.rate_limit.check", 1, {
+      scope: "copilot",
+      backend: "memory",
+      outcome: "burst",
+    });
 
     vi.useFakeTimers();
     try {

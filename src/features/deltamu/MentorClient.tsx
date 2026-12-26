@@ -24,6 +24,11 @@ import { useOptionalDeltaMuContext } from "./DeltaMuContext";
 import { FormulaClauses } from "./FormulaClauses";
 import { summarizeRecurringMisconceptions } from "./misconceptionSummary";
 import { activeMistakeSlips } from "./storage";
+import {
+  formatRateLimitCountdown,
+  parseTutorRateLimit,
+  useRateLimitCooldown,
+} from "./tutorRateLimit";
 import type { DeltaMuState, KnowledgeNode } from "./types";
 import { useDeltaMuState } from "./useDeltaMuState";
 
@@ -244,7 +249,14 @@ export function MentorClient() {
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [railOpen, setRailOpen] = useState(false);
   const [showLocked, setShowLocked] = useState(false);
-  const [lastFailed, setLastFailed] = useState<{ text: string; mode: MentorStyleMode } | null>(null);
+  const [lastFailed, setLastFailed] = useState<{
+    text: string;
+    mode: MentorStyleMode;
+    rateLimited?: boolean;
+  } | null>(null);
+  const { cooldownSec, startCooldown, clearCooldown } = useRateLimitCooldown();
+  const abortRef = useRef<AbortController | null>(null);
+  const prevPinnedRef = useRef<string | null>(null);
   const threadRef = useRef<HTMLDivElement | null>(null);
   const latestTurnRef = useRef<HTMLElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -263,6 +275,24 @@ export function MentorClient() {
     setMessages(readThread());
     setHydrated(true);
   }, []);
+
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort();
+      abortRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (prevPinnedRef.current !== pinnedId) {
+      prevPinnedRef.current = pinnedId;
+      if (abortRef.current) {
+        abortRef.current.abort();
+        abortRef.current = null;
+        setPending(false);
+      }
+    }
+  }, [pinnedId]);
 
   useEffect(() => {
     const area = textareaRef.current;
@@ -351,7 +381,10 @@ export function MentorClient() {
     isRetry = false,
   ) {
     const trimmed = text.trim();
-    if (!trimmed || pending) return;
+    if (!trimmed || pending || cooldownSec > 0) return;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
     setQuestion("");
     setError("");
     setLastFailed(null);
@@ -364,6 +397,7 @@ export function MentorClient() {
       const response = await fetch("/api/mentor", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
           question: trimmed,
           state,
@@ -372,9 +406,10 @@ export function MentorClient() {
           ...mentorContext(state),
         }),
       });
-      const body = (await response.json()) as {
+      const body = (await response.json().catch(() => null)) as {
         ok?: boolean;
         error?: string;
+        retryAfterSec?: unknown;
         reply?: string;
         richReply?: string;
         formula?: string | null;
@@ -382,9 +417,16 @@ export function MentorClient() {
         mentorMode?: MentorStyleMode;
         citedNodes?: MentorCitedNode[];
         suggestedActions?: MentorSuggestedAction[];
-      };
-      if (!response.ok || !body.ok || typeof body.reply !== "string") {
-        throw new Error(typeof body.error === "string" ? body.error : "The tutor could not answer right now.");
+      } | null;
+      if (response.status === 429) {
+        const parsed = parseTutorRateLimit(response, body);
+        startCooldown(parsed.retryAfterSec);
+        setError("");
+        setLastFailed({ text: trimmed, mode, rateLimited: true });
+        return;
+      }
+      if (!response.ok || !body?.ok || typeof body.reply !== "string") {
+        throw new Error(typeof body?.error === "string" ? body.error : "The tutor could not answer right now.");
       }
       const citedNodes = (body.citedNodes ?? []).map((node) => ({
         ...node,
@@ -420,11 +462,15 @@ export function MentorClient() {
         },
       ]);
     } catch (cause) {
+      if ((cause as { name?: string })?.name === "AbortError") return;
       const message = cause instanceof Error ? cause.message : "The tutor could not answer right now.";
       setError(toPlainMath(message));
       setLastFailed({ text: trimmed, mode });
     } finally {
-      setPending(false);
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+        setPending(false);
+      }
     }
   }
 
@@ -553,9 +599,13 @@ export function MentorClient() {
                 type="button"
                 className="inline-flex min-h-11 items-center rounded-[var(--radius)] px-3 text-xs text-[var(--muted)] outline-none transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] sm:min-h-9"
                 onClick={() => {
+                  abortRef.current?.abort();
+                  abortRef.current = null;
+                  setPending(false);
                   setMessages([]);
                   setError("");
                   setLastFailed(null);
+                  clearCooldown();
                 }}
               >
                 Clear chat
@@ -975,7 +1025,45 @@ export function MentorClient() {
               </p>
             ) : null}
 
-            {error ? (
+            {cooldownSec > 0 ? (
+              <div
+                role="alert"
+                aria-live="polite"
+                data-testid="mentor-rate-limit-notice"
+                className="flex flex-wrap items-center gap-3 rounded-[var(--radius-lg)] border border-[color-mix(in_srgb,var(--ochre)_42%,var(--hairline))] bg-[var(--surface)] px-4 py-3 shadow-[var(--sheet-shadow)]"
+              >
+                <p className="min-w-0 flex-1 text-sm text-[var(--ink)]">
+                  {formatRateLimitCountdown(cooldownSec)}
+                </p>
+                {lastFailed ? (
+                  <button
+                    type="button"
+                    disabled
+                    className="tabular inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 font-mono text-xs text-[var(--muted)] disabled:cursor-not-allowed sm:min-h-9 sm:min-w-0"
+                  >
+                    Retry in {cooldownSec}s
+                  </button>
+                ) : null}
+              </div>
+            ) : lastFailed?.rateLimited && !error ? (
+              <div
+                role="status"
+                aria-live="polite"
+                data-testid="mentor-rate-limit-ready"
+                className="flex flex-wrap items-center gap-3 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] px-4 py-3 shadow-[var(--sheet-shadow)]"
+              >
+                <p className="min-w-0 flex-1 text-sm text-[var(--muted)]">
+                  {formatRateLimitCountdown(0)}
+                </p>
+                <button
+                  type="button"
+                  className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 text-xs font-medium text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:shadow-[var(--focus-ring)] sm:min-h-9 sm:min-w-0"
+                  onClick={() => void transmit(lastFailed.text, lastFailed.mode, pinnedId, true)}
+                >
+                  Retry
+                </button>
+              </div>
+            ) : error ? (
               <div
                 role="alert"
                 className="flex flex-wrap items-center gap-3 rounded-[var(--radius-lg)] border border-[var(--warn)]/40 bg-[var(--surface)] px-4 py-3 shadow-[var(--sheet-shadow)]"
@@ -1047,8 +1135,9 @@ export function MentorClient() {
             />
             <button
               type="submit"
+              disabled={pending || cooldownSec > 0}
               aria-busy={pending || undefined}
-              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-[var(--radius)] bg-[var(--accent)] px-4 text-sm font-medium text-[var(--accent-fg)] outline-none transition-colors hover:bg-[var(--accent-hover)] focus-visible:shadow-[var(--focus-ring)] sm:min-h-10"
+              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-[var(--radius)] bg-[var(--accent)] px-4 text-sm font-medium text-[var(--accent-fg)] outline-none transition-colors hover:bg-[var(--accent-hover)] focus-visible:shadow-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-55 sm:min-h-10"
             >
               Send<span aria-hidden="true">→</span>
             </button>

@@ -17,6 +17,11 @@ import {
   type CopilotWeakPrereq,
 } from "./copilotClient";
 import { playCorrectChime } from "./soundEngine";
+import {
+  formatRateLimitCountdown,
+  parseTutorRateLimit,
+  useRateLimitCooldown,
+} from "./tutorRateLimit";
 import type { GeneratedProblem, KnowledgeNode } from "./types";
 
 export interface CopilotSessionContext {
@@ -82,7 +87,10 @@ export function CopilotPad({
   const [streaming, setStreaming] = useState(false);
   const [errorText, setErrorText] = useState<string | null>(null);
   const [pinnedIds, setPinnedIds] = useState<Record<string, boolean>>({});
+  const { cooldownSec, startCooldown } = useRateLimitCooldown();
   const abortRef = useRef<AbortController | null>(null);
+  const activeContextKey = `${context.node.id}:${context.problem.id}`;
+  const prevContextKeyRef = useRef<string>(activeContextKey);
   const threadEndRef = useRef<HTMLDivElement | null>(null);
 
   const inlineActions = useMemo(
@@ -91,8 +99,22 @@ export function CopilotPad({
   );
 
   useEffect(() => {
+    if (prevContextKeyRef.current !== activeContextKey) {
+      prevContextKeyRef.current = activeContextKey;
+      abortRef.current?.abort();
+      abortRef.current = null;
+      setStreaming(false);
+      setErrorText(null);
+      setMessages((prev) =>
+        prev.filter((m) => !(m.streaming && m.text.trim().length === 0)),
+      );
+    }
+  }, [activeContextKey]);
+
+  useEffect(() => {
     return () => {
       abortRef.current?.abort();
+      abortRef.current = null;
     };
   }, []);
 
@@ -102,7 +124,7 @@ export function CopilotPad({
 
   async function askCopilot(promptText: string, hintTier: CopilotHintTier, displayLabel?: string) {
     const trimmed = promptText.trim();
-    if (!trimmed || streaming) return;
+    if (!trimmed || streaming || cooldownSec > 0) return;
 
     abortRef.current?.abort();
     const controller = new AbortController();
@@ -151,8 +173,18 @@ export function CopilotPad({
       });
 
       if (!response.ok) {
-        const errPayload = (await response.json().catch(() => null)) as { error?: string } | null;
-        throw new Error(errPayload?.error || `Request failed (${response.status})`);
+        const errPayload = (await response.json().catch(() => null)) as {
+          error?: string;
+          retryAfterSec?: unknown;
+        } | null;
+        const parsed = parseTutorRateLimit(response, errPayload);
+        if (parsed.isRateLimited) {
+          startCooldown(parsed.retryAfterSec);
+          setErrorText(null);
+          setMessages((prev) => prev.filter((m) => m.id !== assistantMsgId));
+          return;
+        }
+        throw new Error(parsed.message);
       }
 
       const modeHeader = response.headers.get("X-Malex-Copilot-Mode");
@@ -192,18 +224,26 @@ export function CopilotPad({
         ),
       );
     } catch (err) {
-      if ((err as { name?: string })?.name === "AbortError") return;
+      if ((err as { name?: string })?.name === "AbortError") {
+        setMessages((prev) =>
+          prev.filter((m) => !(m.id === assistantMsgId && m.text.trim().length === 0)),
+        );
+        return;
+      }
       setErrorText(err instanceof Error ? err.message : "Could not reach Math Tutor right now.");
       setMessages((prev) => prev.filter((m) => m.id !== assistantMsgId));
     } finally {
-      setStreaming(false);
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+        setStreaming(false);
+      }
     }
   }
 
   function handleFormSubmit(e: FormEvent) {
     e.preventDefault();
     const q = question.trim();
-    if (!q || streaming) return;
+    if (!q || streaming || cooldownSec > 0) return;
     setQuestion("");
     // Free-form questions use Tier 2 (guided coaching) and mark assisted so mastery stays honest
     void askCopilot(q, 2);
@@ -268,7 +308,7 @@ export function CopilotPad({
           <button
             key={action.tier}
             type="button"
-            disabled={streaming}
+            disabled={streaming || cooldownSec > 0}
             onClick={() => void askCopilot(action.question, action.tier, action.label)}
             className="flex min-h-11 flex-col items-start justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-2.5 py-1.5 text-left transition-colors hover:border-[var(--accent)] hover:bg-[var(--surface)] disabled:cursor-not-allowed disabled:opacity-55"
           >
@@ -425,7 +465,16 @@ export function CopilotPad({
         <div ref={threadEndRef} />
       </div>
 
-      {errorText ? (
+      {cooldownSec > 0 ? (
+        <p
+          role="alert"
+          aria-live="polite"
+          data-testid="copilot-rate-limit-notice"
+          className="rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--ochre)_42%,var(--hairline))] bg-[color-mix(in_srgb,var(--ochre)_8%,var(--surface))] px-3 py-2 text-xs leading-relaxed text-[var(--ink)]"
+        >
+          {formatRateLimitCountdown(cooldownSec)}
+        </p>
+      ) : errorText ? (
         <p role="alert" className="text-xs text-[var(--warn)]">
           {errorText}
         </p>
@@ -471,7 +520,7 @@ export function CopilotPad({
         />
         <button
           type="submit"
-          disabled={streaming || !question.trim()}
+          disabled={streaming || cooldownSec > 0 || !question.trim()}
           aria-label="Send question to Tutor"
           className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[var(--radius)] bg-[var(--accent)] px-3 text-xs font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-10 sm:min-w-10"
         >

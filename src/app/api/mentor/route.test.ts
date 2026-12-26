@@ -52,6 +52,9 @@ beforeEach(() => {
   vi.stubEnv("AI_GATEWAY_API_KEY", "");
   vi.stubEnv("VERCEL_OIDC_TOKEN", "");
   vi.stubEnv("AI_GATEWAY_MODEL", "");
+  vi.stubEnv("UPSTASH_REDIS_REST_URL", "");
+  vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", "");
+  vi.stubEnv("SUPABASE_RATE_LIMIT_ENABLED", "");
 });
 
 afterEach(() => {
@@ -228,6 +231,13 @@ describe("POST /api/mentor", () => {
     );
     expect(burstBlocked.status).toBe(429);
     expect(Number(burstBlocked.headers.get("Retry-After"))).toBeGreaterThan(0);
+    const burstBody = (await burstBlocked.json()) as { retryAfterSec?: number };
+    expect(burstBody.retryAfterSec).toBeGreaterThan(0);
+    expect(metricMock).toHaveBeenCalledWith("ai.rate_limit.check", 1, {
+      scope: "mentor",
+      backend: "memory",
+      outcome: "burst",
+    });
     expect(burstBlocked.headers.get("X-RateLimit-Policy")).toBe("8;w=10");
     expect(metricMock).toHaveBeenCalledWith(
       "mentor.requests",

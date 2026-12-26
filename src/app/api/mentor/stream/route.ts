@@ -5,11 +5,11 @@ import { z } from "zod";
 import {
   buildCopilotSystemPrompt,
   buildDeterministicCopilotReply,
-  checkCopilotRateLimit,
   encodeCopilotDirectivesFrame,
   rateLimitHeaders,
   type CopilotToolDirective,
 } from "@/features/deltamu/copilotEngine";
+import { checkDistributedAiRateLimit } from "@/lib/security/rateLimit";
 import {
   buildCopilotTools,
   buildGatewayProviderOptions,
@@ -199,7 +199,17 @@ async function openResilientGatewayStream<T extends { type: string; output?: unk
 export async function POST(request: Request) {
   const startedAt = performance.now();
   const clientKey = clientKeyFromRequest(request, "copilot");
-  const rate = checkCopilotRateLimit(clientKey);
+  const rlStartedAt = performance.now();
+  const rate = await checkDistributedAiRateLimit(clientKey);
+  metric("ai.rate_limit.check", 1, {
+    scope: "copilot",
+    backend: rate.backend,
+    outcome: rate.allowed ? "allowed" : rate.policy,
+  });
+  metric("ai.rate_limit.duration_ms", Math.round(performance.now() - rlStartedAt), {
+    scope: "copilot",
+    backend: rate.backend,
+  });
   const rlHeaders = rateLimitHeaders(rate);
   if (!rate.allowed) {
     metric("copilot.requests", 1, {
@@ -213,7 +223,11 @@ export async function POST(request: Request) {
       outcome: "rate_limited",
     });
     return NextResponse.json(
-      { ok: false, error: "Too many Math Tutor requests. Pause a moment and try again." },
+      {
+        ok: false,
+        error: "Too many Math Tutor requests. Pause a moment and try again.",
+        retryAfterSec: rate.retryAfterSec,
+      },
       { status: 429, headers: rlHeaders },
     );
   }
