@@ -3,6 +3,7 @@ import type { DeltaMuState, StudyEvent } from "./types";
 
 export const LAB_MISSION_DEFAULT_XP = 15;
 export const LAB_MISSIONS_STORAGE_KEY = "malex_lab_missions_v1";
+const VAULT_CHANGED_EVENT = "malex:vault-changed";
 
 /**
  * Playable 30-second Concept Lab Mission contract shared with Wave 5 mission packs.
@@ -71,11 +72,15 @@ export function readCompletedLabMissionIds(
 export function writeCompletedLabMissionIds(
   ids: readonly string[],
   storage: LabMissionStorage | null = defaultStorage(),
+  options?: { silent?: boolean },
 ): void {
   if (!storage) return;
   try {
     const unique = Array.from(new Set(ids.map((id) => id.trim()).filter(Boolean)));
     storage.setItem(LAB_MISSIONS_STORAGE_KEY, JSON.stringify(unique));
+    if (!options?.silent && typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent(VAULT_CHANGED_EVENT));
+    }
   } catch {
     // Ignore private-mode or quota errors cleanly
   }
@@ -140,6 +145,10 @@ export function bankLabMissionXp(
     earnedBadges: {
       ...(state.earnedBadges ?? {}),
       [badgeKey]: now,
+    },
+    completedLabMissions: {
+      ...(state.completedLabMissions ?? {}),
+      [params.missionId.trim()]: now,
     },
     updatedAt: now,
   };

@@ -1,6 +1,28 @@
 import { KNOWLEDGE_GRAPH, NODE_BY_ID } from "./graph";
 import { createInitialState } from "./mastery";
-import type { DeltaMuState, DepthCompletionRecord, MistakeSlip, NodeMastery, StudyEvent } from "./types";
+import type {
+  DeltaMuState,
+  DepthCompletionRecord,
+  MistakeSlip,
+  NodeMastery,
+  StudyEvent,
+  VaultNoteRecord,
+  VaultPinRecord,
+} from "./types";
+import {
+  clearLocalVaultKeys,
+  completedLabMissionsNeedUpload,
+  hydrateLocalVaultIntoState,
+  mergeCompletedLabMissions,
+  mergeVaultNotes,
+  mergeVaultPins,
+  mirrorVaultStateToLocalStorage,
+  sanitizeCompletedLabMissions,
+  sanitizeVaultNotes,
+  sanitizeVaultPins,
+  vaultNotesNeedUpload,
+  vaultPinsNeedUpload,
+} from "./vaultSync";
 
 const VALID_NODE_IDS = new Set<string>(KNOWLEDGE_GRAPH.map((n) => n.id));
 const VALID_EVENT_KINDS = new Set<StudyEvent["kind"]>([
@@ -55,14 +77,17 @@ export function readLocalDeltaMuState(): DeltaMuState {
   if (!isBrowser()) return createInitialState();
   try {
     const raw = window.localStorage.getItem(DELTAMU_STORAGE_KEY);
-    if (!raw) return createInitialState();
+    if (!raw) return hydrateLocalVaultIntoState(createInitialState());
     const parsed = JSON.parse(raw) as Partial<DeltaMuState>;
     if (!parsed || parsed.version !== 1 || typeof parsed.mastery !== "object") {
-      return createInitialState();
+      return hydrateLocalVaultIntoState(createInitialState());
     }
     const events = Array.isArray(parsed.events) ? (parsed.events as StudyEvent[]) : [];
     const eventsXp = events.reduce((s, ev) => s + (typeof ev.xpEarned === "number" ? ev.xpEarned : 0), 0);
-    return {
+    const notes = sanitizeVaultNotes(parsed.notes);
+    const pins = sanitizeVaultPins(parsed.pins);
+    const completedLabMissions = sanitizeCompletedLabMissions(parsed.completedLabMissions);
+    return hydrateLocalVaultIntoState({
       version: 1,
       dailyGoalXp: typeof parsed.dailyGoalXp === "number" ? parsed.dailyGoalXp : 50,
       diagnosticCompletedAt:
@@ -81,10 +106,13 @@ export function readLocalDeltaMuState(): DeltaMuState {
       completedBridges: sanitizeCompletedBridges(parsed.completedBridges),
       completedMultisteps: sanitizeCompletedMultisteps(parsed.completedMultisteps),
       completedClinics: sanitizeCompletedClinics(parsed.completedClinics),
+      ...(notes.length > 0 ? { notes } : {}),
+      ...(pins.length > 0 ? { pins } : {}),
+      ...(Object.keys(completedLabMissions).length > 0 ? { completedLabMissions } : {}),
       updatedAt: typeof parsed.updatedAt === "number" ? parsed.updatedAt : Date.now(),
-    };
+    });
   } catch {
-    return createInitialState();
+    return hydrateLocalVaultIntoState(createInitialState());
   }
 }
 
@@ -111,15 +139,17 @@ export function clearLocalDeltaMuStorage(): void {
   } catch {
     // Ignore storage errors
   }
+  clearLocalVaultKeys();
 }
 
 export function exportDeltaMuBackupJson(state: DeltaMuState): string {
+  const hydrated = hydrateLocalVaultIntoState(state);
   return JSON.stringify(
     {
       app: "Malex",
       version: 1,
       exportedAt: new Date().toISOString(),
-      state,
+      state: hydrated,
     },
     null,
     2,
@@ -664,6 +694,9 @@ export function recordMistakeSlip(
 export interface DeltaMuCloudTables {
   mastery: Record<string, NodeMastery>;
   events: StudyEvent[];
+  notes?: VaultNoteRecord[];
+  pins?: VaultPinRecord[];
+  completedLabMissions?: Record<string, number>;
 }
 
 /**
@@ -677,7 +710,18 @@ export function composeDeltaMuCloudState(
 ): DeltaMuState | null {
   if (dm === null) return snapshot;
   const masteryCount = Object.keys(dm.mastery).length;
-  if (masteryCount === 0 && dm.events.length === 0) return snapshot;
+  const notesCount = dm.notes?.length ?? 0;
+  const pinsCount = dm.pins?.length ?? 0;
+  const missionsCount = Object.keys(dm.completedLabMissions ?? {}).length;
+  if (
+    masteryCount === 0 &&
+    dm.events.length === 0 &&
+    notesCount === 0 &&
+    pinsCount === 0 &&
+    missionsCount === 0
+  ) {
+    return snapshot;
+  }
 
   const base: DeltaMuState = snapshot ?? {
     version: 1,
@@ -711,10 +755,20 @@ export function composeDeltaMuCloudState(
     Array.from(eventMap.values()).sort((a, b) => b.createdAt - a.createdAt),
   );
 
+  const notes = mergeVaultNotes(base.notes, dm.notes);
+  const pins = mergeVaultPins(base.pins, dm.pins);
+  const completedLabMissions = mergeCompletedLabMissions(
+    base.completedLabMissions,
+    dm.completedLabMissions,
+  );
+
   const stamps = [
     base.updatedAt,
     ...Object.values(mastery).map((node) => node.updatedAt),
     ...events.map((ev) => ev.createdAt),
+    ...notes.map((n) => Math.max(n.updatedAt, n.deletedAt ?? 0)),
+    ...pins.map((p) => Math.max(p.updatedAt, p.deletedAt ?? 0)),
+    ...Object.values(completedLabMissions),
   ];
   let updatedAt = 0;
   for (const stamp of stamps) {
@@ -737,6 +791,9 @@ export function composeDeltaMuCloudState(
     completedBridges: sanitizeCompletedBridges(snapshot?.completedBridges),
     completedMultisteps: sanitizeCompletedMultisteps(snapshot?.completedMultisteps),
     completedClinics: sanitizeCompletedClinics(snapshot?.completedClinics),
+    ...(notes.length > 0 ? { notes } : {}),
+    ...(pins.length > 0 ? { pins } : {}),
+    ...(Object.keys(completedLabMissions).length > 0 ? { completedLabMissions } : {}),
     updatedAt,
   };
 }
@@ -766,6 +823,49 @@ export function parseDeltaMuBackupJson(raw: unknown): DeltaMuState | null {
   const events = sanitizeStudyEvents(candidate.events);
   const eventsXp = events.reduce((s, ev) => s + ev.xpEarned, 0);
 
+  // Salvage legacy top-level notes envelope (`{ notes: { localStorage: { prep_notebook, prep_pins } } }`)
+  let legacyNotes: VaultNoteRecord[] = [];
+  let legacyPins: VaultPinRecord[] = [];
+  let legacyMissions: Record<string, number> = {};
+  if (
+    obj.notes &&
+    typeof obj.notes === "object" &&
+    !Array.isArray(obj.notes) &&
+    "localStorage" in obj.notes &&
+    obj.notes.localStorage &&
+    typeof obj.notes.localStorage === "object"
+  ) {
+    const ls = obj.notes.localStorage as Record<string, unknown>;
+    if (typeof ls.prep_notebook === "string") {
+      try {
+        legacyNotes = sanitizeVaultNotes(JSON.parse(ls.prep_notebook));
+      } catch {
+        /* ignore malformed legacy notes */
+      }
+    }
+    if (typeof ls.prep_pins === "string") {
+      try {
+        legacyPins = sanitizeVaultPins(JSON.parse(ls.prep_pins));
+      } catch {
+        /* ignore malformed legacy pins */
+      }
+    }
+    if (typeof ls.malex_lab_missions_v1 === "string") {
+      try {
+        legacyMissions = sanitizeCompletedLabMissions(JSON.parse(ls.malex_lab_missions_v1));
+      } catch {
+        /* ignore malformed legacy lab missions */
+      }
+    }
+  }
+
+  const notes = mergeVaultNotes(sanitizeVaultNotes(candidate.notes), legacyNotes);
+  const pins = mergeVaultPins(sanitizeVaultPins(candidate.pins), legacyPins);
+  const completedLabMissions = mergeCompletedLabMissions(
+    sanitizeCompletedLabMissions(candidate.completedLabMissions),
+    legacyMissions,
+  );
+
   return {
     version: 1,
     dailyGoalXp:
@@ -792,6 +892,9 @@ export function parseDeltaMuBackupJson(raw: unknown): DeltaMuState | null {
     completedBridges: sanitizeCompletedBridges(candidate.completedBridges),
     completedMultisteps: sanitizeCompletedMultisteps(candidate.completedMultisteps),
     completedClinics: sanitizeCompletedClinics(candidate.completedClinics),
+    ...(notes.length > 0 ? { notes } : {}),
+    ...(pins.length > 0 ? { pins } : {}),
+    ...(Object.keys(completedLabMissions).length > 0 ? { completedLabMissions } : {}),
     updatedAt:
       typeof candidate.updatedAt === "number" &&
       Number.isFinite(candidate.updatedAt) &&
@@ -805,10 +908,12 @@ export function mergeDeltaMuStates(
   local: DeltaMuState,
   remote: Partial<DeltaMuState> | null | undefined,
 ): DeltaMuState {
-  if (!remote || typeof remote.mastery !== "object") return local;
+  if (!remote || typeof remote !== "object") return local;
 
+  const remoteMastery =
+    remote.mastery && typeof remote.mastery === "object" ? remote.mastery : {};
   const mergedMastery: Record<string, NodeMastery> = { ...local.mastery };
-  for (const [nodeId, rNode] of Object.entries(remote.mastery ?? {})) {
+  for (const [nodeId, rNode] of Object.entries(remoteMastery)) {
     const lNode = mergedMastery[nodeId];
     if (!lNode) {
       mergedMastery[nodeId] = rNode;
@@ -841,6 +946,13 @@ export function mergeDeltaMuStates(
     mergedEventsXp,
   );
 
+  const mergedNotes = mergeVaultNotes(local.notes, remote.notes);
+  const mergedPins = mergeVaultPins(local.pins, remote.pins);
+  const mergedLabMissions = mergeCompletedLabMissions(
+    local.completedLabMissions,
+    remote.completedLabMissions,
+  );
+
   return {
     version: 1,
     dailyGoalXp: pickDailyGoalXp(local, remote),
@@ -870,6 +982,11 @@ export function mergeDeltaMuStates(
       remote.completedClinics,
       isValidBridgeSlug,
     ),
+    ...(mergedNotes.length > 0 ? { notes: mergedNotes } : {}),
+    ...(mergedPins.length > 0 ? { pins: mergedPins } : {}),
+    ...(Object.keys(mergedLabMissions).length > 0
+      ? { completedLabMissions: mergedLabMissions }
+      : {}),
     updatedAt: Math.max(local.updatedAt, remote.updatedAt ?? 0),
   };
 }
@@ -937,7 +1054,10 @@ function hasAnyProgress(s: DeltaMuState): boolean {
     Object.keys(s.completedTransfers ?? {}).length > 0 ||
     Object.keys(s.completedBridges ?? {}).length > 0 ||
     Object.keys(s.completedMultisteps ?? {}).length > 0 ||
-    Object.keys(s.completedClinics ?? {}).length > 0
+    Object.keys(s.completedClinics ?? {}).length > 0 ||
+    (s.notes?.length ?? 0) > 0 ||
+    (s.pins?.length ?? 0) > 0 ||
+    Object.keys(s.completedLabMissions ?? {}).length > 0
   );
 }
 
@@ -978,6 +1098,11 @@ function needsCloudUpload(
   if (depthCompletionsNeedUpload(merged.completedBridges, remote.completedBridges)) return true;
   if (depthCompletionsNeedUpload(merged.completedMultisteps, remote.completedMultisteps)) return true;
   if (depthCompletionsNeedUpload(merged.completedClinics, remote.completedClinics)) return true;
+  if (vaultNotesNeedUpload(merged.notes, remote.notes)) return true;
+  if (vaultPinsNeedUpload(merged.pins, remote.pins)) return true;
+  if (completedLabMissionsNeedUpload(merged.completedLabMissions, remote.completedLabMissions)) {
+    return true;
+  }
   if (
     typeof remote.dailyGoalXp === "number" &&
     merged.dailyGoalXp !== remote.dailyGoalXp
@@ -1019,8 +1144,10 @@ export async function pullDeltaMuFromCloud(): Promise<{
       const cleanRemote = remoteState
         ? mergeDeltaMuStates(createInitialState(), remoteState)
         : createInitialState();
+      clearLocalVaultKeys();
       writeStoredOwner(data.userId);
       writeLocalDeltaMuState(cleanRemote);
+      mirrorVaultStateToLocalStorage(cleanRemote);
       return { authenticated: true, state: cleanRemote };
     }
 
@@ -1030,6 +1157,7 @@ export async function pullDeltaMuFromCloud(): Promise<{
       : local;
     writeStoredOwner(data.userId);
     writeLocalDeltaMuState(merged);
+    mirrorVaultStateToLocalStorage(merged);
 
     let pushResult: PushSyncResult | undefined;
     if (needsCloudUpload(merged, remoteState)) {
@@ -1049,19 +1177,23 @@ export async function pushDeltaMuToCloud(
 ): Promise<PushSyncResult> {
   if (!isBrowser()) return "anonymous";
   try {
+    const payloadState = options.replace ? state : hydrateLocalVaultIntoState(state);
     const res = await fetch("/api/deltamu/sync", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        state,
-        diagnosticCompletedAt: state.diagnosticCompletedAt,
-        dailyGoalXp: state.dailyGoalXp,
-        mistakeHistory: state.mistakeHistory ?? [],
-        completedTransfers: state.completedTransfers ?? {},
-        completedBridges: state.completedBridges ?? {},
-        completedMultisteps: state.completedMultisteps ?? {},
-        completedClinics: state.completedClinics ?? {},
-        mastery: Object.values(state.mastery),
+        state: payloadState,
+        diagnosticCompletedAt: payloadState.diagnosticCompletedAt,
+        dailyGoalXp: payloadState.dailyGoalXp,
+        mistakeHistory: payloadState.mistakeHistory ?? [],
+        completedTransfers: payloadState.completedTransfers ?? {},
+        completedBridges: payloadState.completedBridges ?? {},
+        completedMultisteps: payloadState.completedMultisteps ?? {},
+        completedClinics: payloadState.completedClinics ?? {},
+        notes: payloadState.notes ?? [],
+        pins: payloadState.pins ?? [],
+        completedLabMissions: payloadState.completedLabMissions ?? {},
+        mastery: Object.values(payloadState.mastery),
         events: newEvents,
         replace: Boolean(options.replace),
       }),

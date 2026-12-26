@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
+import { VAULT_SYNCED_EVENT } from "@/features/deltamu/vaultSync";
 import { readPins, unpin, type StudyPin } from "@/features/prep/study";
 
 /**
@@ -15,6 +16,9 @@ export function PinsClient() {
   useEffect(() => {
     setPins(readPins());
     setReady(true);
+    const onVaultSynced = () => setPins(readPins());
+    window.addEventListener(VAULT_SYNCED_EVENT, onVaultSynced);
+    return () => window.removeEventListener(VAULT_SYNCED_EVENT, onVaultSynced);
   }, []);
 
   if (!ready) {

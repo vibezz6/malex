@@ -18,6 +18,7 @@ import {
   type PushSyncResult,
 } from "./storage";
 import type { DeltaMuState, StudyEvent } from "./types";
+import { hydrateLocalVaultIntoState, VAULT_CHANGED_EVENT } from "./vaultSync";
 
 export type CloudSyncState = "checking" | "local" | "cloud" | "syncing" | "error";
 
@@ -145,25 +146,54 @@ export function useProvideDeltaMuState(disabled = false): DeltaMuContextValue {
     return () => window.removeEventListener("online", onOnline);
   }, [disabled, pushFullState]);
 
+  useEffect(() => {
+    if (disabled || typeof window === "undefined") return;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const onVaultChanged = () => {
+      const hydrated = {
+        ...hydrateLocalVaultIntoState(latestRef.current),
+        updatedAt: Math.max(Date.now(), (latestRef.current.updatedAt || 0) + 1),
+      };
+      latestRef.current = hydrated;
+      setState(hydrated);
+      writeLocalDeltaMuState(hydrated);
+      if (!isAuthenticatedRef.current) return;
+      pendingRef.current = hydrated;
+      pendingOptionsRef.current = {};
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        timer = null;
+        if (!isAuthenticatedRef.current) return;
+        void pushFullState(latestRef.current, {});
+      }, 350);
+    };
+    window.addEventListener(VAULT_CHANGED_EVENT, onVaultChanged);
+    return () => {
+      window.removeEventListener(VAULT_CHANGED_EVENT, onVaultChanged);
+      if (timer) clearTimeout(timer);
+    };
+  }, [disabled, pushFullState]);
+
   const commitState = useCallback(
     (
       next: DeltaMuState,
       newEvents: StudyEvent[] = [],
       options: { replace?: boolean } = {},
     ) => {
-      latestRef.current = next;
-      setState(next);
-      writeLocalDeltaMuState(next);
+      const mergedNext = options.replace ? next : hydrateLocalVaultIntoState(next);
+      latestRef.current = mergedNext;
+      setState(mergedNext);
+      writeLocalDeltaMuState(mergedNext);
       if (!isAuthenticatedRef.current) return;
       pendingOptionsRef.current = options;
       inFlightRef.current = true;
       setSyncMode("syncing");
-      pushDeltaMuToCloud(next, newEvents, options)
+      pushDeltaMuToCloud(mergedNext, newEvents, options)
         .then((result) => {
-          applyPushResult(result, next);
+          applyPushResult(result, mergedNext);
         })
         .catch(() => {
-          pendingRef.current = next;
+          pendingRef.current = mergedNext;
           setSyncMode("error");
         })
         .finally(() => {

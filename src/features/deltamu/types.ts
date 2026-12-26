@@ -228,6 +228,32 @@ export interface DepthCompletionRecord {
   bestAccuracyPct: number;
 }
 
+
+/** Cloud-synced personal study note with LWW timestamp and tombstone delete support. */
+export interface VaultNoteRecord {
+  id: string;
+  text: string;
+  slug: string | null;
+  topicId?: string | null;
+  createdAt: number;
+  updatedAt: number;
+  /** Non-null epoch ms when deleted (tombstone prevents cross-device resurrection). */
+  deletedAt?: number | null;
+}
+
+/** Cloud-synced pin (pinned note or lesson sitting) with tombstone delete support. */
+export interface VaultPinRecord {
+  id: string;
+  kind: "sitting" | "note";
+  slug: string | null;
+  noteId: string | null;
+  title: string;
+  createdAt: number;
+  updatedAt: number;
+  /** Non-null epoch ms when unpinned (tombstone prevents cross-device resurrection). */
+  deletedAt?: number | null;
+}
+
 export interface DeltaMuState {
   version: 1;
   dailyGoalXp: number;
@@ -248,5 +274,11 @@ export interface DeltaMuState {
   completedMultisteps?: Record<string, DepthCompletionRecord>;
   /** Completed Algebraic Flaw Clinics keyed by clinic slug (local + cloud synced). */
   completedClinics?: Record<string, DepthCompletionRecord>;
+  /** Personal Math Vault notes (including tombstones for conflict-safe cross-device delete). */
+  notes?: VaultNoteRecord[];
+  /** Personal Math Vault pins (including tombstones for conflict-safe cross-device unpin). */
+  pins?: VaultPinRecord[];
+  /** Completed Concept Lab 30s Missions keyed by missionId -> completion epoch ms. */
+  completedLabMissions?: Record<string, number>;
   updatedAt: number;
 }

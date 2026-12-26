@@ -15,6 +15,7 @@ import {
 } from "./labMission";
 import { playMasteryArpeggio } from "./soundEngine";
 import { readLocalDeltaMuState, writeLocalDeltaMuState } from "./storage";
+import { VAULT_SYNCED_EVENT } from "./vaultSync";
 
 export type { LabMission };
 
@@ -117,21 +118,28 @@ export function ConceptLabShell<P = unknown>({
 
   useEffect(() => {
     if (!hasMissions) return;
-    const stored = readCompletedLabMissionIds();
-    const fromState = new Set(stored);
-    if (deltaMuCtx?.state) {
-      for (const m of missions!) {
-        const evId = labMissionEventId(m.id);
-        const badgeKey = labMissionBadgeKey(m.id);
-        if (
-          deltaMuCtx.state.earnedBadges?.[badgeKey] ||
-          deltaMuCtx.state.events.some((ev) => ev.id === evId)
-        ) {
-          fromState.add(m.id);
+    const refresh = () => {
+      const stored = readCompletedLabMissionIds();
+      const fromState = new Set(stored);
+      if (deltaMuCtx?.state) {
+        for (const m of missions!) {
+          const evId = labMissionEventId(m.id);
+          const badgeKey = labMissionBadgeKey(m.id);
+          if (
+            deltaMuCtx.state.completedLabMissions?.[m.id] ||
+            deltaMuCtx.state.earnedBadges?.[badgeKey] ||
+            deltaMuCtx.state.events.some((ev) => ev.id === evId)
+          ) {
+            fromState.add(m.id);
+          }
         }
       }
-    }
-    setCompletedIds(Array.from(fromState));
+      setCompletedIds(Array.from(fromState));
+    };
+    refresh();
+    if (typeof window === "undefined") return;
+    window.addEventListener(VAULT_SYNCED_EVENT, refresh);
+    return () => window.removeEventListener(VAULT_SYNCED_EVENT, refresh);
   }, [deltaMuCtx?.state, hasMissions, missions]);
 
   const isLiveWin =

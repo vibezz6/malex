@@ -49,6 +49,8 @@ const PER_USER_TABLES = [
   "activity_days",
   "dm_node_mastery",
   "dm_study_events",
+  "dm_notes",
+  "dm_lab_missions",
 ];
 const ALL_TABLES = [...CONTENT_TABLES, ...PER_USER_TABLES];
 
@@ -315,6 +317,17 @@ try {
     }
     if (problemInsertDenied) ok("anon is DENIED insert on public.problems");
     else bad("anon was able to INSERT into public.problems (RLS/grant hole)");
+
+    for (const privTable of ["dm_notes", "dm_lab_missions"]) {
+      let selectDenied = false;
+      try {
+        await client.query(`select count(*)::int as n from public.${privTable}`);
+      } catch {
+        selectDenied = true;
+      }
+      if (selectDenied) ok(`anon is DENIED select on public.${privTable}`);
+      else bad(`anon was able to SELECT from public.${privTable}`);
+    }
   } finally {
     await client.query("reset role");
   }

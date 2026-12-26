@@ -30,6 +30,7 @@ import {
   type NodeVisibility,
 } from "@/features/deltamu/unlocks";
 import { useDeltaMuState } from "@/features/deltamu/useDeltaMuState";
+import { VAULT_SYNCED_EVENT } from "@/features/deltamu/vaultSync";
 
 type NotesTab = "guide" | "notes";
 
@@ -136,6 +137,12 @@ export function NotebookClient() {
       setFocusDraft(true);
     }
     setReady(true);
+    const onVaultSynced = () => {
+      setNotes(readNotes());
+      setPins(readPins());
+    };
+    window.addEventListener(VAULT_SYNCED_EVENT, onVaultSynced);
+    return () => window.removeEventListener(VAULT_SYNCED_EVENT, onVaultSynced);
   }, []);
 
   useEffect(() => {
