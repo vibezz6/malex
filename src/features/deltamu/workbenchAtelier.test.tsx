@@ -47,7 +47,7 @@ describe("Atelier Workbench Craft & Mobile Bottom-Sheet Drawer", () => {
     }
   });
 
-  it("renders a true blank paper canvas without permanent crosshair SVG or forced dot-grid class", () => {
+  it("renders a true blank paper canvas without permanent crosshair SVG or forced dot-grid class", async () => {
     render(
       <MathWorkbench
         paper="blank"
@@ -58,7 +58,7 @@ describe("Atelier Workbench Craft & Mobile Bottom-Sheet Drawer", () => {
       />,
     );
 
-    const surface = screen.getByTestId("scratchpad-paper-surface");
+    const surface = await screen.findByTestId("scratchpad-paper-surface");
     expect(surface.getAttribute("data-paper")).toBe("blank");
     expect(surface.className).not.toContain("os-workbench-grid");
     expect(surface.querySelector("svg")).toBeNull();

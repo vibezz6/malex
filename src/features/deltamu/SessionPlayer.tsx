@@ -813,17 +813,25 @@ export function SessionPlayer({
           <p className="font-mono text-[11px] text-[var(--muted)]">Preparing problem…</p>
         </section>
       ) : (
-        <section className="atelier-hero-sheet malex-card-enter mx-auto w-full min-w-0 max-w-[660px] border-t-2 border-t-[color-mix(in_srgb,var(--accent)_45%,var(--hairline))] p-4 sm:p-8">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <h1 className="min-w-0 text-sm font-medium text-[var(--muted)]">{drillHeading}</h1>
+        <section className="atelier-hero-sheet malex-card-enter mx-auto w-full min-w-0 max-w-[660px] border-t-2 border-t-[color-mix(in_srgb,var(--accent)_45%,var(--hairline))] p-3.5 sm:p-8">
+          <div
+            data-testid="session-drill-header"
+            className="flex flex-nowrap items-center justify-between gap-2"
+          >
+            <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 sm:flex-row sm:items-center sm:gap-2">
+              <h1
+                title={drillHeading}
+                className="min-w-0 truncate text-xs font-medium text-[var(--muted)] sm:text-sm"
+              >
+                {drillHeading}
+              </h1>
               {mode === "lesson" && currentMastery?.status !== "mastered" ? (
                 <span
                   data-testid="session-kp-gate-status"
                   className={
                     kpGate.needsRecovery
-                      ? "shrink-0 rounded-full border border-[color-mix(in_srgb,var(--ochre)_40%,var(--hairline))] bg-[var(--surface-2)] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[var(--ochre)]"
-                      : "shrink-0 rounded-full border border-[var(--hairline)] bg-[var(--surface-2)] px-2.5 py-0.5 font-mono text-[11px] text-[var(--muted)]"
+                      ? "w-fit shrink-0 rounded-full border border-[color-mix(in_srgb,var(--ochre)_40%,var(--hairline))] bg-[var(--surface-2)] px-2 py-0.5 font-mono text-[10px] font-medium leading-tight text-[var(--ochre)] sm:px-2.5 sm:text-[11px]"
+                      : "w-fit shrink-0 rounded-full border border-[var(--hairline)] bg-[var(--surface-2)] px-2 py-0.5 font-mono text-[10px] leading-tight text-[var(--muted)] sm:px-2.5 sm:text-[11px]"
                   }
                 >
                   {kpGateStatusLabel(kpGate)}
@@ -855,8 +863,8 @@ export function SessionPlayer({
                   onClick={() => setAnswerMode("type")}
                   className={
                     answerMode === "type"
-                      ? "inline-flex min-h-11 items-center rounded-[calc(var(--radius)-2px)] bg-[var(--surface)] px-3 font-medium text-[var(--ink)] shadow-2xs sm:min-h-9"
-                      : "inline-flex min-h-11 items-center rounded-[calc(var(--radius)-2px)] px-3 text-[var(--muted)] hover:text-[var(--ink)] sm:min-h-9"
+                      ? "inline-flex min-h-11 items-center rounded-[calc(var(--radius)-2px)] bg-[var(--surface)] px-2.5 font-medium text-[var(--ink)] shadow-2xs sm:min-h-9 sm:px-3"
+                      : "inline-flex min-h-11 items-center rounded-[calc(var(--radius)-2px)] px-2.5 text-[var(--muted)] hover:text-[var(--ink)] sm:min-h-9 sm:px-3"
                   }
                 >
                   Type
@@ -870,8 +878,8 @@ export function SessionPlayer({
                   onClick={() => setAnswerMode("choice")}
                   className={
                     answerMode === "choice"
-                      ? "inline-flex min-h-11 items-center rounded-[calc(var(--radius)-2px)] bg-[var(--surface)] px-3 font-medium text-[var(--ink)] shadow-2xs sm:min-h-9"
-                      : "inline-flex min-h-11 items-center rounded-[calc(var(--radius)-2px)] px-3 text-[var(--muted)] hover:text-[var(--ink)] sm:min-h-9"
+                      ? "inline-flex min-h-11 items-center rounded-[calc(var(--radius)-2px)] bg-[var(--surface)] px-2.5 font-medium text-[var(--ink)] shadow-2xs sm:min-h-9 sm:px-3"
+                      : "inline-flex min-h-11 items-center rounded-[calc(var(--radius)-2px)] px-2.5 text-[var(--muted)] hover:text-[var(--ink)] sm:min-h-9 sm:px-3"
                   }
                 >
                   Choices

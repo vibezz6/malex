@@ -648,7 +648,7 @@ export function DiagnosticClient() {
               </div>
             </div>
 
-            <div className="mt-6 text-center text-xl font-medium leading-snug tracking-tight text-[var(--ink)] sm:mt-7 sm:text-2xl">
+            <div className="malex-problem-stem mt-5 text-center text-xl font-medium leading-snug tracking-tight text-[var(--ink)] sm:mt-7 sm:text-2xl">
               <MathText text={problem.prompt} />
             </div>
 

@@ -39,9 +39,10 @@ function Harness({
   );
 }
 
-function openGraph() {
+async function openGraph() {
   fireEvent.click(screen.getByRole("tab", { name: "Tools" }));
-  fireEvent.click(screen.getByRole("tab", { name: "Graph" }));
+  const graphTab = await screen.findByRole("tab", { name: "Graph" });
+  fireEvent.click(graphTab);
 }
 
 function field(name: "f(x)" | "g(x)"): HTMLInputElement {
@@ -49,11 +50,11 @@ function field(name: "f(x)" | "g(x)"): HTMLInputElement {
 }
 
 describe("problem graph presets", () => {
-  it("loads a preset, keeps an edit, then resets only when the problem changes", () => {
+  it("loads a preset, keeps an edit, then resets only when the problem changes", async () => {
     const view = render(
       <Harness problemKey="systems-1" graphPreset={{ f: "x+1", g: "-x+3" }} />,
     );
-    openGraph();
+    await openGraph();
     expect(field("f(x)").value).toBe("x+1");
     expect(field("g(x)").value).toBe("-x+3");
 
@@ -65,19 +66,19 @@ describe("problem graph presets", () => {
     expect(field("g(x)").value).toBe("-x+3");
 
     view.rerender(<Harness problemKey="systems-2" graphPreset={{ f: "2x+1", g: "-x+4" }} />);
-    openGraph();
+    await openGraph();
     expect(field("f(x)").value).toBe("2x+1");
     expect(field("g(x)").value).toBe("-x+4");
 
     view.rerender(<Harness problemKey="plain" />);
-    openGraph();
+    await openGraph();
     expect(field("f(x)").value).toBe("");
     expect(field("g(x)").value).toBe("");
   });
 });
 
 describe("smart calculator, graph intersections, and StepsPad bridge", () => {
-  it("shows live numeric preview, supports Ans reuse, and renders graph intersection readouts", () => {
+  it("shows live numeric preview, supports Ans reuse, and renders graph intersection readouts", async () => {
     const onUseAnswer = (val: string) => { used = val; };
     let used = "";
     function SmartHost() {
@@ -96,7 +97,7 @@ describe("smart calculator, graph intersections, and StepsPad bridge", () => {
     }
 
     render(<SmartHost />);
-    const expr = screen.getByRole("textbox", { name: "Expression" }) as HTMLInputElement;
+    const expr = (await screen.findByRole("textbox", { name: "Expression" })) as HTMLInputElement;
     fireEvent.change(expr, { target: { value: "3/4" } });
     expect(screen.getByTestId("calc-live-preview").textContent).toContain("= 0.75");
 
@@ -116,7 +117,7 @@ describe("smart calculator, graph intersections, and StepsPad bridge", () => {
     expect(screen.getAllByTestId("graph-intersection-dot")).toHaveLength(1);
   });
 
-  it("seeds StepsPad from the active problem and bridges a mismatched step directly to Tutor", () => {
+  it("seeds StepsPad from the active problem and bridges a mismatched step directly to Tutor", async () => {
     const node = getNode("two-step-equations")!;
     function StepsHost() {
       const [tab, setTab] = useState<WorkbenchTab>("steps");
@@ -149,7 +150,7 @@ describe("smart calculator, graph intersections, and StepsPad bridge", () => {
     }
 
     render(<StepsHost />);
-    const seedBtn = screen.getByTestId("steps-seed-problem-btn");
+    const seedBtn = await screen.findByTestId("steps-seed-problem-btn");
     expect(seedBtn.textContent).toContain("2x + 6 = 14");
     fireEvent.click(seedBtn);
 

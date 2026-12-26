@@ -193,7 +193,8 @@ export function SessionDrillAnswerArea({
 
       <div
         key={`prompt-${problem.id}-${questionIndex}`}
-        className="malex-sheet-swap mt-5 mb-5 min-w-0 max-w-full overflow-x-auto text-center text-2xl font-medium leading-snug tracking-tight text-[var(--ink)] sm:mt-9 sm:mb-8 sm:text-3xl"
+        data-testid="session-problem-stem"
+        className="malex-sheet-swap malex-problem-stem mt-3 mb-3.5 min-w-0 max-w-full overflow-x-auto text-center text-[1.4rem] font-medium leading-snug tracking-tight text-[var(--ink)] sm:mt-8 sm:mb-7 sm:text-[1.8rem]"
       >
         <MathText text={problem.prompt} />
       </div>
@@ -280,7 +281,7 @@ export function SessionDrillAnswerArea({
               e.preventDefault();
               if (typed.trim()) onSubmitAnswer(typed);
             }}
-            className="mx-auto w-full min-w-0 max-w-md space-y-3.5"
+            className="mx-auto w-full min-w-0 max-w-md space-y-2.5 sm:space-y-3.5"
           >
             <div className="space-y-2">
               <MathInputBox
@@ -358,8 +359,9 @@ export function SessionDrillAnswerArea({
               </div>
               <button
                 type="submit"
+                data-testid="session-check-btn"
                 disabled={!typed.trim()}
-                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-6 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:bg-[var(--disabled-bg)] disabled:text-[var(--disabled-fg)] sm:w-auto"
+                className="atelier-press inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-[var(--radius)] border border-transparent bg-[var(--accent)] px-6 py-2.5 text-sm font-semibold text-[var(--accent-fg)] shadow-[0_1px_2px_rgba(27,21,24,0.12),0_4px_12px_-4px_color-mix(in_srgb,var(--accent)_45%,transparent)] transition-[background-color,border-color,color,box-shadow] hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:border-[var(--hairline)] disabled:bg-[var(--disabled-bg)] disabled:text-[var(--disabled-fg)] disabled:shadow-none sm:w-auto"
               >
                 <span>Check</span>
                 <ArrowRight className="h-4 w-4" aria-hidden />

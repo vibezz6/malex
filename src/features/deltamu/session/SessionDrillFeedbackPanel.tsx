@@ -12,6 +12,7 @@ import { MathText } from "@/features/stem/desk/StemMath";
 import { checkMathAnswer } from "../answerCheck";
 import type { FlowComboState } from "../flowCombo";
 import { LessonDiagram } from "../LessonDiagram";
+import { preloadCopilotPad } from "../MathWorkbench";
 import { formatChoiceToMath } from "../MathFormat";
 import { diagnoseMistakeOrFallback } from "../mistakeDiagnosis";
 import { PrereqRescueCard } from "../PrereqRescueCard";
@@ -132,16 +133,17 @@ export function SessionDrillFeedbackPanel({
       <div
         role="status"
         aria-live="polite"
+        data-testid="session-feedback-panel"
         className={[
-          "rounded-[var(--radius-lg)] border p-5",
+          "rounded-[var(--radius-lg)] border border-l-[3px] px-4 py-4 sm:px-5 sm:py-5",
           feedback.reclaimed
             ? "malex-reclaim-pop"
             : feedback.shieldAbsorbed
               ? "malex-shield-absorb"
               : "",
           feedback.correct
-            ? "border-[color-mix(in_srgb,var(--ok)_32%,var(--hairline))] bg-[color-mix(in_srgb,var(--ok)_5%,var(--surface))]"
-            : "border-[color-mix(in_srgb,var(--ochre)_35%,var(--hairline))] bg-[var(--surface-2)]",
+            ? "border-[color-mix(in_srgb,var(--ok)_26%,var(--hairline))] border-l-[var(--ok)] bg-[color-mix(in_srgb,var(--ok)_4.5%,var(--surface))]"
+            : "border-[var(--hairline)] border-l-[var(--ochre)] bg-[var(--shelf)]",
         ].join(" ")}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -212,13 +214,13 @@ export function SessionDrillFeedbackPanel({
         {!feedback.correct ? (
           <div
             data-testid="session-wrong-comparison"
-            className="mt-3.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] p-3.5"
+            className="mt-3.5 border-t border-[var(--hairline)] pt-3.5"
           >
             <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--ochre)]">
               Where it slipped
             </p>
             {feedback.userAnswer.trim() ? (
-              <div className="mt-2 grid grid-cols-2 divide-x divide-[var(--hairline)] rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--shelf)] py-2 text-xs">
+              <div className="mt-2 grid grid-cols-2 divide-x divide-[var(--hairline)] rounded-[var(--radius)] bg-[var(--surface)]/85 py-2 text-xs">
                 <div className="min-w-0 px-3">
                   <span className="block font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--muted)]">
                     Your answer
@@ -257,7 +259,7 @@ export function SessionDrillFeedbackPanel({
         ) : null}
 
         {!feedback.correct ? (
-          <div className="mt-4 flex items-baseline justify-between gap-2">
+          <div className="mt-3.5 flex items-baseline justify-between gap-2 border-t border-[var(--hairline)] pt-3.5">
             <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
               Clean method
             </p>
@@ -267,7 +269,7 @@ export function SessionDrillFeedbackPanel({
           </div>
         ) : null}
 
-        <ol className="mt-2.5 space-y-2 text-sm text-[var(--ink)]">
+        <ol className="mt-2.5 space-y-1.5 text-sm text-[var(--ink)]">
           {(feedback.correct ? problem.steps : problem.steps.slice(0, stepCursor)).map(
             (step, i) => {
               const isNewest = !feedback.correct && i === stepCursor - 1;
@@ -276,7 +278,7 @@ export function SessionDrillFeedbackPanel({
                   key={i}
                   className={
                     isNewest
-                      ? "malex-step-spotlight flex items-start gap-2.5 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--accent)_28%,var(--hairline))] bg-[var(--surface)] px-3 py-2 text-[var(--ink)] shadow-[var(--sheet-shadow)]"
+                      ? "malex-step-spotlight flex items-start gap-2.5 rounded-r-[var(--radius)] border-l-2 border-[var(--accent)] bg-[var(--surface)]/85 py-2 pr-3 pl-3 text-[var(--ink)]"
                       : "flex items-start gap-2.5 px-2 py-1 text-[var(--ink)]"
                   }
                 >
@@ -335,6 +337,8 @@ export function SessionDrillFeedbackPanel({
               <button
                 type="button"
                 data-testid="session-feedback-ask-tutor-btn"
+                onPointerEnter={preloadCopilotPad}
+                onFocus={preloadCopilotPad}
                 onClick={onOpenCopilot}
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] sm:min-h-9"
               >

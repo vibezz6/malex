@@ -126,11 +126,12 @@ export function MathInputBox({
             focusInput();
             onDocChange(setMathCursor(doc, { path, offset: 0 }));
           }}
+          data-active-slot={isActiveSeq && focused ? "true" : undefined}
           className={[
-            "pointer-events-auto inline-flex min-h-[1.1em] min-w-[1.05em] items-center justify-center rounded-[3px] px-1 transition-colors",
+            "pointer-events-auto inline-flex min-h-[1.1em] min-w-[1.05em] items-center justify-center rounded-[4px] px-1 transition-colors",
             isActiveSeq && focused
-              ? "border border-dashed border-[var(--accent)] bg-[var(--accent-soft)]/55"
-              : "border border-dashed border-[var(--hairline)] bg-[var(--surface)]/70",
+              ? "border border-[var(--focus-color)] bg-[var(--accent-soft)] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--focus-color)_20%,transparent)]"
+              : "border border-dashed border-[color-mix(in_srgb,var(--muted)_45%,var(--hairline))] bg-[var(--surface)]/80",
           ].join(" ")}
         >
           {isActiveSeq ? renderCaret(`${keyPrefix}-slot-caret`) : (
@@ -192,6 +193,7 @@ export function MathInputBox({
                 >
                   <span
                     data-math-slot="num"
+                    data-active-slot={numActive ? "true" : undefined}
                     onMouseDown={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
@@ -202,8 +204,10 @@ export function MathInputBox({
                       );
                     }}
                     className={[
-                      "flex min-h-[1.3em] min-w-[1.2em] items-center justify-center rounded-[3px] px-1.5 pb-0.5 text-[0.88em] transition-colors",
-                      numActive ? "bg-[var(--accent-soft)]/50" : "",
+                      "flex min-h-[1.3em] min-w-[1.2em] items-center justify-center rounded-[4px] px-1.5 pb-0.5 text-[0.88em] transition-colors",
+                      numActive
+                        ? "bg-[var(--accent-soft)] ring-1 ring-[color-mix(in_srgb,var(--focus-color)_55%,transparent)]"
+                        : "",
                     ].join(" ")}
                   >
                     {renderSequence(node.num, numPath, true)}
@@ -214,6 +218,7 @@ export function MathInputBox({
                   />
                   <span
                     data-math-slot="den"
+                    data-active-slot={denActive ? "true" : undefined}
                     onMouseDown={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
@@ -224,8 +229,10 @@ export function MathInputBox({
                       );
                     }}
                     className={[
-                      "flex min-h-[1.3em] min-w-[1.2em] items-center justify-center rounded-[3px] px-1.5 pt-0.5 text-[0.88em] transition-colors",
-                      denActive ? "bg-[var(--accent-soft)]/50" : "",
+                      "flex min-h-[1.3em] min-w-[1.2em] items-center justify-center rounded-[4px] px-1.5 pt-0.5 text-[0.88em] transition-colors",
+                      denActive
+                        ? "bg-[var(--accent-soft)] ring-1 ring-[color-mix(in_srgb,var(--focus-color)_55%,transparent)]"
+                        : "",
                     ].join(" ")}
                   >
                     {renderSequence(node.den, denPath, true)}
@@ -244,6 +251,7 @@ export function MathInputBox({
                 <sup
                   data-math-node="sup"
                   data-math-slot="exp"
+                  data-active-slot={expActive ? "true" : undefined}
                   onMouseDown={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
@@ -254,8 +262,10 @@ export function MathInputBox({
                     );
                   }}
                   className={[
-                    "pointer-events-auto relative -top-[0.48em] ml-[1px] mr-[2px] inline-flex min-h-[1.05em] min-w-[0.75em] items-center rounded-[3px] px-0.5 align-baseline text-[0.72em] leading-none transition-colors",
-                    expActive ? "bg-[var(--accent-soft)]/50" : "",
+                    "pointer-events-auto relative -top-[0.48em] ml-[1px] mr-[2px] inline-flex min-h-[1.05em] min-w-[0.75em] items-center rounded-[4px] px-1 align-baseline text-[0.72em] leading-none transition-colors",
+                    expActive
+                      ? "bg-[var(--accent-soft)] ring-1 ring-[color-mix(in_srgb,var(--focus-color)_55%,transparent)]"
+                      : "",
                   ].join(" ")}
                 >
                   {renderSequence(node.exp, expPath, true)}
@@ -289,6 +299,7 @@ export function MathInputBox({
                 </svg>
                 <span
                   data-math-slot="body"
+                  data-active-slot={bodyActive ? "true" : undefined}
                   onMouseDown={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
@@ -299,8 +310,10 @@ export function MathInputBox({
                     );
                   }}
                   className={[
-                    "inline-flex min-h-[1.25em] min-w-[1.05em] items-center rounded-r-[3px] border-t-[1.5px] border-current px-1 pt-[1px] leading-tight transition-colors",
-                    bodyActive ? "bg-[var(--accent-soft)]/50" : "",
+                    "inline-flex min-h-[1.25em] min-w-[1.05em] items-center rounded-r-[4px] border-t-[1.5px] border-current px-1 pt-[1px] leading-tight transition-colors",
+                    bodyActive
+                      ? "bg-[var(--accent-soft)] ring-1 ring-[color-mix(in_srgb,var(--focus-color)_55%,transparent)]"
+                      : "",
                   ].join(" ")}
                 >
                   {renderSequence(node.body, bodyPath, true)}
@@ -317,10 +330,11 @@ export function MathInputBox({
   return (
     <div
       data-testid="math-input-box"
+      data-focused={focused ? "true" : "false"}
       className={[
-        "relative flex min-h-14 w-full cursor-text items-center justify-center overflow-x-auto rounded-[var(--radius)] border px-4 py-2.5 transition-colors",
+        "relative flex min-h-12 w-full cursor-text items-center justify-center overflow-x-auto rounded-[var(--radius)] border px-4 py-2 transition-[border-color,background-color,box-shadow] duration-150 sm:min-h-14 sm:py-2.5",
         focused
-          ? "border-[var(--focus-color)] bg-[var(--surface)] shadow-[var(--focus-ring)]"
+          ? "border-[var(--focus-color)] bg-[var(--surface)] shadow-[var(--input-focus-ring)]"
           : "border-[var(--hairline)] bg-[var(--surface-2)]/70 hover:border-[color-mix(in_srgb,var(--accent)_45%,var(--hairline))]",
       ].join(" ")}
     >

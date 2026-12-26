@@ -26,7 +26,10 @@ interface KeySpec {
 }
 
 const KEY_CLASS =
-  "tabular select-none touch-manipulation inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 font-mono text-sm text-[var(--ink)] transition-[background-color,border-color,color] duration-75 hover:border-[var(--accent)] hover:bg-[var(--surface-2)] active:border-[var(--focus-color)] active:bg-[var(--accent-soft)] focus-visible:shadow-[var(--focus-ring)]";
+  "tabular select-none touch-manipulation inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2 font-mono text-sm text-[var(--ink)] transition-[background-color,border-color,color] duration-75 hover:border-[var(--accent)] hover:bg-[var(--surface-2)] active:border-[var(--focus-color)] active:bg-[var(--accent-soft)] focus-visible:shadow-[var(--focus-ring)] sm:px-2.5";
+
+const BACKSPACE_KEY_CLASS =
+  "tabular select-none touch-manipulation inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)]/80 px-2 font-mono text-sm text-[var(--muted)] transition-[background-color,border-color,color] duration-75 hover:border-[var(--accent)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)] active:border-[var(--focus-color)] active:bg-[var(--accent-soft)] focus-visible:shadow-[var(--focus-ring)] sm:px-2.5";
 
 const DIGIT_KEYS: readonly KeySpec[] = [
   { label: "1", token: "1", ariaLabel: "Insert 1" },
@@ -214,8 +217,8 @@ export function MathKeypad({
             aria-label="Backspace"
             className={
               mode === "arithmetic"
-                ? "tabular select-none touch-manipulation col-span-2 inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-1 font-mono text-sm text-[var(--ink)] transition-[background-color,border-color,color] duration-75 hover:border-[var(--accent)] hover:bg-[var(--surface-2)] active:border-[var(--focus-color)] active:bg-[var(--accent-soft)] focus-visible:shadow-[var(--focus-ring)] sm:col-span-1"
-                : "tabular select-none touch-manipulation inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-1 font-mono text-sm text-[var(--ink)] transition-[background-color,border-color,color] duration-75 hover:border-[var(--accent)] hover:bg-[var(--surface-2)] active:border-[var(--focus-color)] active:bg-[var(--accent-soft)] focus-visible:shadow-[var(--focus-ring)]"
+                ? `${BACKSPACE_KEY_CLASS} col-span-2 w-full sm:col-span-1`
+                : `${BACKSPACE_KEY_CLASS} w-full`
             }
           >
             ⌫
@@ -245,15 +248,18 @@ export function MathKeypad({
             aria-label="Backspace"
             className={
               mode === "arithmetic"
-                ? `${KEY_CLASS} col-span-2 w-full sm:col-span-1 sm:w-auto`
-                : `${KEY_CLASS} w-full sm:w-auto`
+                ? `${BACKSPACE_KEY_CLASS} col-span-2 w-full sm:col-span-1 sm:w-auto`
+                : `${BACKSPACE_KEY_CLASS} w-full sm:w-auto`
             }
           >
             ⌫
           </button>
         </div>
       ) : (
-        <>
+        <div
+          data-testid="math-keypad-algebra-grid"
+          className="grid w-full grid-cols-5 gap-1.5 sm:flex sm:w-auto sm:flex-wrap sm:items-center"
+        >
           {keys.map((key) => (
             <button
               key={key.ariaLabel}
@@ -261,7 +267,7 @@ export function MathKeypad({
               onMouseDown={preventFocusLoss}
               onClick={() => insertKey(onInsert, key)}
               aria-label={key.ariaLabel}
-              className={KEY_CLASS}
+              className={`${KEY_CLASS} w-full sm:w-auto`}
             >
               {key.visual ?? key.label}
             </button>
@@ -271,11 +277,11 @@ export function MathKeypad({
             onMouseDown={preventFocusLoss}
             onClick={onBackspace}
             aria-label="Backspace"
-            className={KEY_CLASS}
+            className={`${BACKSPACE_KEY_CLASS} w-full sm:w-auto`}
           >
             ⌫
           </button>
-        </>
+        </div>
       )}
       {!isCompactMode ? (
         <button
@@ -285,15 +291,19 @@ export function MathKeypad({
           aria-expanded={open}
           className={
             open
-              ? "inline-flex min-h-11 items-center justify-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent-soft)] px-3 font-mono text-xs font-semibold text-[var(--accent-text)] transition-colors focus-visible:shadow-[var(--focus-ring)]"
-              : "inline-flex min-h-11 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-xs text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
+              ? "inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent-soft)] px-3 font-mono text-xs font-semibold text-[var(--accent-text)] transition-colors focus-visible:shadow-[var(--focus-ring)] sm:w-auto"
+              : "inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-xs text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] sm:w-auto"
           }
         >
           Functions
         </button>
       ) : null}
       {open ? (
-        <div role="group" aria-label="Function symbols" className="flex w-full flex-wrap items-center gap-1.5">
+        <div
+          role="group"
+          aria-label="Function symbols"
+          className="grid w-full grid-cols-4 gap-1.5 sm:flex sm:flex-wrap sm:items-center"
+        >
           {FUNCTION_KEYS.map((key) => (
             <button
               key={key.ariaLabel}
@@ -301,7 +311,7 @@ export function MathKeypad({
               onMouseDown={preventFocusLoss}
               onClick={() => insertKey(onInsert, key)}
               aria-label={key.ariaLabel}
-              className={KEY_CLASS}
+              className={`${KEY_CLASS} w-full sm:w-auto`}
             >
               {key.visual ?? key.label}
             </button>
