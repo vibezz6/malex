@@ -10,6 +10,7 @@ import {
   computeOperativeProfile,
   getNextProgressRecommendation,
 } from "./operative";
+import { buildReviewForecastSummary } from "./reviewTransparency";
 import { ScoreboardCard } from "./ScoreboardCard";
 import { computeCourseProgressAndEta } from "./taskFeed";
 import { computeClinicSummary } from "./clinicRegistry";
@@ -70,6 +71,7 @@ export function CharacterClient() {
 
   const profile = computeOperativeProfile(state, now);
   const eta = computeCourseProgressAndEta(state, now);
+  const reviewForecast = buildReviewForecastSummary(state, now);
   const nextStep = getNextProgressRecommendation(state, now);
   const labChecks = getTotalLabMissionProgress(state);
   const labChecksPct =
@@ -515,6 +517,40 @@ export function CharacterClient() {
             </span>
           </div>
         </div>
+
+        {/* Upcoming Review Forecast Strip (only once at least 1 topic is mastered) */}
+        {reviewForecast.masteredCount > 0 ? (
+          <div
+            aria-label="Upcoming review forecast"
+            data-testid="character-review-forecast"
+            className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-[var(--hairline)] pt-4"
+          >
+            <div className="min-w-0 flex-1 space-y-0.5">
+              <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                <h2 className="os-kicker text-[var(--muted)]">Review Schedule</h2>
+                <span className="text-xs font-medium text-[var(--ink)]">
+                  {reviewForecast.headline}
+                </span>
+              </div>
+              {reviewForecast.subline ? (
+                <p className="text-[11px] leading-relaxed text-[var(--muted)]">
+                  {reviewForecast.subline}
+                </p>
+              ) : null}
+            </div>
+            <div className="flex shrink-0 items-center gap-3 text-xs">
+              <span className="tabular hidden font-mono text-[11px] text-[var(--muted)] sm:inline">
+                {reviewForecast.dueNext7DaysCount} next 7d · {reviewForecast.steadyBeyond14DaysCount} steady 14d+
+              </span>
+              <Link
+                href="/review"
+                className="inline-flex min-h-11 items-center font-medium text-[var(--accent-text)] underline-offset-4 outline-none hover:underline focus-visible:shadow-[var(--focus-ring)] sm:min-h-9"
+              >
+                Smart Review →
+              </Link>
+            </div>
+          </div>
+        ) : null}
 
         {/* Up Next Continuation Shelf */}
         <div
