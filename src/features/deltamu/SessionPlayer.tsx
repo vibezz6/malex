@@ -7,7 +7,7 @@ import { formatAnswerGuidance } from "./answerFormat";
 import type { CopilotHintTier } from "./copilotClient";
 import { difficultyForMastery } from "./difficulty";
 import { INITIAL_FLOW_COMBO, type FlowComboState } from "./flowCombo";
-import { DOMAIN_LABELS, getNode, getNodeStatus } from "./graph";
+import { DOMAIN_LABELS, getFrontierNodes, getNode, getNodeStatus } from "./graph";
 import {
   createKpGateState,
   kpGateStatusLabel,
@@ -629,9 +629,13 @@ export function SessionPlayer({
 
   // PHASE 1: LEARN CARD & INTERLUDES
   if (phase === "learn" && node) {
+    const nextLearnNodeId =
+      getFrontierNodes(state.mastery).find((candidate) => candidate.id !== node.id)?.id ??
+      nextQueuedNodeId;
     return (
       <SessionLearnStage
         node={node}
+        nextNodeId={nextLearnNodeId}
         masteryPct={masteryPct}
         scratchpadOpen={scratchpadOpen}
         scratchpadPaper={scratchpadPaper}

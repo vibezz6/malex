@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, ChevronDown, PenTool } from "lucide-react";
 import { MathText } from "@/features/stem/desk/StemMath";
+import { prefetchStudyTopic, scheduleIdlePrefetch } from "../adaptivePrefetch";
 import { FormulaClauses } from "../FormulaClauses";
 import { ConceptLab, preloadConceptLab } from "../ConceptLab";
 import { ConceptLabCompactProvider } from "../ConceptLabShell";
@@ -43,9 +44,23 @@ export function SessionLearnStage({
   onCloseScratchpad,
   onApplyStepAnswer,
   onStartPractice,
-}: SharedStageProps & { onStartPractice: () => void }) {
+  nextNodeId,
+}: SharedStageProps & { onStartPractice: () => void; nextNodeId?: string }) {
   const [visualExpanded, setVisualExpanded] = useState(false);
   const kps = useKnowledgePoints(node.id);
+
+  // Warm current topic (generator + enrichment + Concept Lab + transfer) & next queued topic while reading Learn card.
+  useEffect(() => {
+    return scheduleIdlePrefetch(
+      () => {
+        prefetchStudyTopic(node.id, { includeLab: true, includeTransfer: true });
+        if (nextNodeId && nextNodeId !== node.id) {
+          prefetchStudyTopic(nextNodeId, { includeLab: true });
+        }
+      },
+      { dwellMs: 350 },
+    );
+  }, [nextNodeId, node.id]);
   const kp1 = kps?.[0];
   const learnMobileActions: StudioMobileAction[] = [
     {
@@ -125,6 +140,12 @@ export function SessionLearnStage({
           <button
             type="button"
             onClick={onStartPractice}
+            onPointerEnter={() =>
+              prefetchStudyTopic(node.id, { includeLab: true, includeTransfer: true })
+            }
+            onFocus={() =>
+              prefetchStudyTopic(node.id, { includeLab: true, includeTransfer: true })
+            }
             className="atelier-press inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-6 py-2.5 text-sm font-semibold text-[var(--accent-fg)] shadow-[var(--sheet-shadow)] transition-colors hover:bg-[var(--accent-hover)] sm:w-auto"
           >
             <span>Start Practice</span>
