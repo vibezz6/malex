@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Download, RotateCcw, Upload } from "lucide-react";
+import { Cloud, CloudOff, Download, RefreshCw, RotateCcw, Upload } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { applyBackup, collectBackup, parseBackup } from "@/features/prep/backup";
+import { formatRelativeTime } from "@/lib/relativeTime";
 import { createInitialState } from "./mastery";
 import {
   exportDeltaMuBackupJson,
@@ -43,7 +44,8 @@ function writeBrowserCookie(name: string, value: string): void {
  * Includes both math progress and local study notes in a single file.
  */
 export function DeltaMuBackupSection() {
-  const { state, ready, commitState } = useDeltaMuState();
+  const { state, ready, syncMode, isOnline, hasPendingSync, lastSyncedAt, commitState, retrySync } =
+    useDeltaMuState();
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -134,15 +136,79 @@ export function DeltaMuBackupSection() {
 
   return (
     <div className="os-frame space-y-4 p-4">
-      <div>
+      <div className="space-y-2">
         <p className="text-sm font-medium text-[var(--ink)]">
           This device
         </p>
-        <p className="tabular mt-1 text-sm leading-relaxed text-[var(--muted)]">
+        <p className="tabular text-sm leading-relaxed text-[var(--muted)]">
           {ready
-            ? `${stats.masteredCount} of ${stats.totalNodes} topics mastered · ${state.events.length} ${state.events.length === 1 ? "problem" : "problems"} logged.`
+            ? (() => {
+                const liveNotes = (state.notes ?? []).filter((n) => !n.deletedAt).length;
+                const missions = Object.keys(state.completedLabMissions ?? {}).length;
+                const parts = [
+                  `${stats.masteredCount} of ${stats.totalNodes} topics mastered`,
+                  `${state.events.length} ${state.events.length === 1 ? "problem" : "problems"} logged`,
+                  liveNotes > 0 ? `${liveNotes} ${liveNotes === 1 ? "note" : "notes"}` : null,
+                  missions > 0 ? `${missions} visual ${missions === 1 ? "check" : "checks"}` : null,
+                ].filter(Boolean);
+                return `${parts.join(" · ")}.`;
+              })()
             : "Loading your progress…"}
         </p>
+
+        {ready ? (
+          <div
+            data-testid="settings-sync-status"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)]/70 px-3 py-2 text-xs text-[var(--muted)]"
+          >
+            <span className="inline-flex min-w-0 items-center gap-2">
+              {!isOnline ? (
+                <CloudOff className="h-3.5 w-3.5 shrink-0 text-[var(--muted)]" aria-hidden />
+              ) : (
+                <Cloud
+                  className={
+                    syncMode === "cloud"
+                      ? "h-3.5 w-3.5 shrink-0 text-[var(--ok)]"
+                      : syncMode === "error"
+                        ? "h-3.5 w-3.5 shrink-0 text-[var(--warn)]"
+                        : "h-3.5 w-3.5 shrink-0 text-[var(--muted)]"
+                  }
+                  aria-hidden
+                />
+              )}
+              <span className="min-w-0 leading-relaxed">
+                {!isOnline
+                  ? hasPendingSync
+                    ? "Offline · changes saved on this device and queued to sync when back online."
+                    : "Offline · changes are saved on this device."
+                  : syncMode === "syncing"
+                    ? "Syncing your vault across devices…"
+                    : syncMode === "cloud"
+                      ? (() => {
+                          const ago = lastSyncedAt
+                            ? formatRelativeTime(new Date(lastSyncedAt).toISOString())
+                            : null;
+                          return ago ? `Synced across devices · ${ago}` : "Synced across devices";
+                        })()
+                      : syncMode === "error" || hasPendingSync
+                        ? "Changes saved on this device · waiting to sync."
+                        : "Saved on this device · sign in above to sync across devices."}
+              </span>
+            </span>
+
+            {syncMode === "cloud" || syncMode === "error" || hasPendingSync ? (
+              <button
+                type="button"
+                onClick={retrySync}
+                disabled={!isOnline}
+                className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--ink)] outline-none transition-colors hover:border-[var(--accent)] focus-visible:shadow-[var(--focus-ring)] disabled:opacity-50 sm:min-h-8"
+              >
+                <RefreshCw className="h-3 w-3" aria-hidden />
+                <span>Sync now</span>
+              </button>
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
