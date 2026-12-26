@@ -265,11 +265,18 @@ describe("PR 4 — WCAG 2.2 AA Contrast, WAI-ARIA Tablists, Landmarks & Live Reg
     expect(multistepSrc).toContain("Now on Part (");
     expect(multistepSrc).toContain('data-testid="multistep-feedback"');
 
-    const mentorSrc = readFileSync(
-      join(process.cwd(), "src/features/deltamu/MentorClient.tsx"),
+    const mentorMessageSrc = readFileSync(
+      join(process.cwd(), "src/features/deltamu/mentor/MentorMessageCard.tsx"),
       "utf8",
     );
-    expect(mentorSrc).toContain("Formula copied to clipboard.");
-    expect(mentorSrc).toContain("Saved to My Notes.");
+    expect(mentorMessageSrc).toContain("Formula copied to clipboard.");
+    expect(mentorMessageSrc).toContain("Saved to My Notes.");
+
+    const settingsTabsSrc = readFileSync(
+      join(process.cwd(), "src/app/(app)/settings/SettingsTabs.tsx"),
+      "utf8",
+    );
+    expect(settingsTabsSrc).toContain("role=\"tablist\"");
+    expect(settingsTabsSrc).toContain("role=\"tabpanel\"");
   });
 });

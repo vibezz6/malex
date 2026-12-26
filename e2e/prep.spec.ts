@@ -165,7 +165,7 @@ test.describe("Prep", () => {
     await page.getByRole("button", { name: /save note/i }).click();
     await expect(page.getByText(/round-trip note/i)).toBeVisible();
 
-    await page.goto("/settings");
+    await page.goto("/settings#data");
     const downloadPromise = page.waitForEvent("download");
     await page.getByRole("button", { name: /export malex backup/i }).click();
     const download = await downloadPromise;
@@ -181,7 +181,7 @@ test.describe("Prep", () => {
     await page.getByRole("button", { name: /^delete$/i }).click();
     await expect(page.getByText(/round-trip note/i)).toHaveCount(0);
 
-    await page.goto("/settings");
+    await page.goto("/settings#data");
     await page.getByRole("button", { name: /export malex backup/i }).waitFor({ timeout: 10_000 });
     await page.locator("#deltamu-import-file").setInputFiles(path);
     await expect(page.getByText(/restored backup/i)).toBeVisible();
@@ -191,7 +191,7 @@ test.describe("Prep", () => {
 
     const bad = join(mkdtempSync(join(tmpdir(), "malex-")), "bad.json");
     writeFileSync(bad, "{nope");
-    await page.goto("/settings");
+    await page.goto("/settings#data");
     await page.locator("#deltamu-import-file").setInputFiles(bad);
     await expect(page.getByText(/not a valid malex backup|could not read/i)).toBeVisible();
   });

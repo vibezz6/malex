@@ -9,6 +9,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 import { AccountSection } from "./AccountSection";
 import { DataPrivacySection } from "./DataPrivacySection";
+import { SettingsTabs } from "./SettingsTabs";
 
 export const metadata: Metadata = {
   title: "Settings",
@@ -71,32 +72,8 @@ export default async function SettingsPage() {
         Choose how Malex looks, manage your account, or back up your progress.
       </p>
 
-      <nav
-        aria-label="Settings sections"
-        className="mt-6 flex flex-wrap gap-2 border-b border-[var(--hairline)] pb-4 text-sm text-[var(--muted)]"
-      >
-        <a
-          href="#appearance"
-          className="atelier-press inline-flex min-h-11 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3.5 text-sm font-medium text-[var(--ink)] shadow-[var(--sheet-shadow)] outline-none transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] focus-visible:shadow-[var(--focus-ring)] sm:min-h-10"
-        >
-          Appearance
-        </a>
-        <a
-          href="#account"
-          className="atelier-press inline-flex min-h-11 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3.5 text-sm font-medium text-[var(--ink)] shadow-[var(--sheet-shadow)] outline-none transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] focus-visible:shadow-[var(--focus-ring)] sm:min-h-10"
-        >
-          Account
-        </a>
-        <a
-          href="#data"
-          className="atelier-press inline-flex min-h-11 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3.5 text-sm font-medium text-[var(--ink)] shadow-[var(--sheet-shadow)] outline-none transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] focus-visible:shadow-[var(--focus-ring)] sm:min-h-10"
-        >
-          Data &amp; Reset
-        </a>
-      </nav>
-
-      <div className="mt-8 space-y-6">
-        <div id="appearance" className="scroll-mt-20">
+      <SettingsTabs
+        appearancePanel={
           <Section
             title="Appearance"
             description="Choose your light or dark mode and color palette."
@@ -123,9 +100,8 @@ export default async function SettingsPage() {
               </div>
             </div>
           </Section>
-        </div>
-
-        <div id="account" className="scroll-mt-20">
+        }
+        accountPanel={
           <Section
             title="Account"
             description="Sync your progress across devices whenever you’re ready."
@@ -137,22 +113,22 @@ export default async function SettingsPage() {
               email={viewer.email}
             />
           </Section>
-        </div>
-
-        <div id="data" className="scroll-mt-20">
-          <Section
-            title="Data & Reset"
-            description="Back up your progress and notes to a file, restore from a backup, or start fresh."
-          >
-            <DataPrivacySection
-              configured={viewer.configured}
-              signedIn={viewer.signedIn}
-            />
-          </Section>
-        </div>
-
-        <FlaggedProblemsSection />
-      </div>
+        }
+        dataPanel={
+          <div className="space-y-6">
+            <Section
+              title="Data & Reset"
+              description="Back up your progress and notes to a file, restore from a backup, or start fresh."
+            >
+              <DataPrivacySection
+                configured={viewer.configured}
+                signedIn={viewer.signedIn}
+              />
+            </Section>
+            <FlaggedProblemsSection />
+          </div>
+        }
+      />
 
       <p className="mt-8 text-center font-mono text-[11px] text-[var(--muted)]">
         Malex v{APP_VERSION}
