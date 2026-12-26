@@ -1,10 +1,8 @@
 import { metric } from "@vercel/functions";
 import { generateText } from "ai";
 import { NextResponse } from "next/server";
-import {
-  checkCopilotRateLimit,
-  rateLimitHeaders,
-} from "@/features/deltamu/copilotEngine";
+import { rateLimitHeaders } from "@/features/deltamu/copilotEngine";
+import { checkDistributedAiRateLimit } from "@/lib/security/rateLimit";
 import {
   buildGatewayProviderOptions,
   clientKeyFromRequest,
@@ -75,6 +73,10 @@ async function maybeEnhance(
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), GATEWAY_TIMEOUT_MS);
+  const combinedSignal =
+    typeof AbortSignal.any === "function" && request.signal
+      ? AbortSignal.any([request.signal, controller.signal])
+      : controller.signal;
   try {
     const generated = await generateText({
       model: gatewayTarget.model,
@@ -87,7 +89,7 @@ async function maybeEnhance(
       }),
       maxOutputTokens: 240,
       maxRetries: 1,
-      abortSignal: controller.signal,
+      abortSignal: combinedSignal,
       providerOptions: {
         gateway: buildGatewayProviderOptions({
           clientKey,
@@ -111,7 +113,17 @@ async function maybeEnhance(
 export async function POST(request: Request) {
   const startedAt = performance.now();
   const clientKey = clientKeyFromRequest(request, "mentor");
-  const rate = checkCopilotRateLimit(clientKey);
+  const rlStartedAt = performance.now();
+  const rate = await checkDistributedAiRateLimit(clientKey);
+  metric("ai.rate_limit.check", 1, {
+    scope: "mentor",
+    backend: rate.backend,
+    outcome: rate.allowed ? "allowed" : rate.policy,
+  });
+  metric("ai.rate_limit.duration_ms", Math.round(performance.now() - rlStartedAt), {
+    scope: "mentor",
+    backend: rate.backend,
+  });
   const rlHeaders = rateLimitHeaders(rate);
   if (!rate.allowed) {
     metric("mentor.requests", 1, {
@@ -125,7 +137,11 @@ export async function POST(request: Request) {
       outcome: "rate_limited",
     });
     return NextResponse.json(
-      { ok: false, error: "Too many mentor requests. Pause a moment and try again." },
+      {
+        ok: false,
+        error: "Too many mentor requests. Pause a moment and try again.",
+        retryAfterSec: rate.retryAfterSec,
+      },
       { status: 429, headers: rlHeaders },
     );
   }
