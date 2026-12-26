@@ -51,9 +51,19 @@ describe("PR 7 Course Map Polish & Cross-Theme Atelier Harmony", () => {
       path.join(process.cwd(), "src/features/deltamu/KnowledgeMapClient.tsx"),
       "utf8",
     );
-    expect(mapSrc).toContain("malex-sheet-swap");
-    expect(mapSrc).not.toContain("./generators");
-    expect(mapSrc).not.toContain("./upperGenerators");
+    const mapDrawerSrc = fs.readFileSync(
+      path.join(process.cwd(), "src/features/deltamu/map/MapInspectorDrawer.tsx"),
+      "utf8",
+    );
+    const mapToolbarSrc = fs.readFileSync(
+      path.join(process.cwd(), "src/features/deltamu/map/MapToolbar.tsx"),
+      "utf8",
+    );
+    expect(mapDrawerSrc).toContain("malex-sheet-swap");
+    for (const src of [mapSrc, mapDrawerSrc, mapToolbarSrc]) {
+      expect(src).not.toContain("./generators");
+      expect(src).not.toContain("./upperGenerators");
+    }
 
     const diagnosticSrc = fs.readFileSync(
       path.join(process.cwd(), "src/features/deltamu/DiagnosticClient.tsx"),
