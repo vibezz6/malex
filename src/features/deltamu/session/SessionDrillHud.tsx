@@ -9,7 +9,7 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
-import { ScratchpadToggle } from "../MathWorkbench";
+import { preloadCopilotPad, ScratchpadToggle } from "../MathWorkbench";
 import { formatQuizCountdown, type WholeQuizClock } from "../quizClock";
 import { StudioHud, type StudioMobileAction } from "./SessionChrome";
 
@@ -131,6 +131,8 @@ export function SessionDrillHud({
           {canUseCopilot ? (
             <button
               type="button"
+              onPointerEnter={preloadCopilotPad}
+              onFocus={preloadCopilotPad}
               onClick={onToggleTutor}
               aria-label="Open Tutor"
               aria-pressed={tutorDrawerOpen}

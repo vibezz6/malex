@@ -1,6 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import {
   createScratchpadState,
   resolveScratchPalette,
@@ -24,9 +30,16 @@ export interface ScratchpadCanvasProps {
 
 const ERASER_MASK = "rgba(0, 0, 0, 1)";
 
+const INK_LABELS: Record<ScratchInk, string> = {
+  ink: "Black",
+  accent: "Rose",
+  ok: "Green",
+};
+
 function pointerPoints(canvas: HTMLCanvasElement, event: PointerEvent): ScratchPoint[] {
   const rect = canvas.getBoundingClientRect();
-  const coalesced = typeof event.getCoalescedEvents === "function" ? event.getCoalescedEvents() : [];
+  const coalesced =
+    typeof event.getCoalescedEvents === "function" ? event.getCoalescedEvents() : [];
   const samples = coalesced.length > 0 ? coalesced : [event];
   return samples.map((sample) => ({
     x: sample.clientX - rect.left,
@@ -47,7 +60,11 @@ function inkColor(ink: ScratchInk, palette: ScratchPalette): string {
   return palette.ink;
 }
 
-function drawStroke(ctx: CanvasRenderingContext2D, stroke: ScratchStroke, palette: ScratchPalette) {
+function drawStroke(
+  ctx: CanvasRenderingContext2D,
+  stroke: ScratchStroke,
+  palette: ScratchPalette,
+) {
   const erasing = stroke.tool === "eraser";
   const color = erasing ? ERASER_MASK : inkColor(stroke.ink, palette);
   if (!color) return;
@@ -97,12 +114,13 @@ function drawPaper(
     const color = palette.muted || palette.hairline;
     if (!color) return;
     ctx.save();
+    ctx.globalAlpha = 0.36;
     ctx.fillStyle = color;
-    const step = 16;
+    const step = 18;
     for (let y = step; y < height; y += step) {
       for (let x = step; x < width; x += step) {
         ctx.beginPath();
-        ctx.arc(x, y, 1.15, 0, Math.PI * 2);
+        ctx.arc(x, y, 1, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -110,27 +128,55 @@ function drawPaper(
     return;
   }
 
-  const color = palette.hairline || palette.ink || palette.muted;
-  if (!color) return;
+  const gridColor = palette.hairline || palette.muted;
+  const axisColor = palette.muted || palette.ink || palette.hairline;
+  if (!axisColor) return;
   ctx.save();
-  ctx.strokeStyle = color;
-  ctx.fillStyle = color;
-  ctx.lineWidth = 1;
+  const midX = Math.round(width / 2) + 0.5;
+  const midY = Math.round(height / 2) + 0.5;
+  const tick = 24;
+  if (gridColor) {
+    ctx.strokeStyle = gridColor;
+    ctx.globalAlpha = 0.55;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = midX + tick; x < width - 8; x += tick) {
+      ctx.moveTo(x, 8);
+      ctx.lineTo(x, height - 8);
+    }
+    for (let x = midX - tick; x > 8; x -= tick) {
+      ctx.moveTo(x, 8);
+      ctx.lineTo(x, height - 8);
+    }
+    for (let y = midY + tick; y < height - 8; y += tick) {
+      ctx.moveTo(8, y);
+      ctx.lineTo(width - 8, y);
+    }
+    for (let y = midY - tick; y > 8; y -= tick) {
+      ctx.moveTo(8, y);
+      ctx.lineTo(width - 8, y);
+    }
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 0.75;
+  ctx.strokeStyle = axisColor;
+  ctx.fillStyle = axisColor;
+  ctx.lineWidth = 1.2;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
-  const midX = width / 2;
-  const midY = height / 2;
   ctx.beginPath();
   ctx.moveTo(midX, 10);
   ctx.lineTo(midX, height - 10);
   ctx.moveTo(10, midY);
   ctx.lineTo(width - 10, midY);
   ctx.stroke();
-  const tick = 24;
-  for (let x = midX + tick; x < width - 12; x += tick) ctx.fillRect(x, midY - 3, 1, 6);
-  for (let x = midX - tick; x > 12; x -= tick) ctx.fillRect(x, midY - 3, 1, 6);
-  for (let y = midY + tick; y < height - 12; y += tick) ctx.fillRect(midX - 3, y, 6, 1);
-  for (let y = midY - tick; y > 12; y -= tick) ctx.fillRect(midX - 3, y, 6, 1);
+  for (let x = midX + tick; x < width - 12; x += tick) ctx.fillRect(x - 0.5, midY - 3, 1, 6);
+  for (let x = midX - tick; x > 12; x -= tick) ctx.fillRect(x - 0.5, midY - 3, 1, 6);
+  for (let y = midY + tick; y < height - 12; y += tick) ctx.fillRect(midX - 3, y - 0.5, 6, 1);
+  for (let y = midY - tick; y > 12; y -= tick) ctx.fillRect(midX - 3, y - 0.5, 6, 1);
+  ctx.font = "10px ui-monospace, monospace";
+  ctx.fillText("x", width - 18, midY - 6);
+  ctx.fillText("y", midX + 6, 18);
   ctx.restore();
 }
 
@@ -178,20 +224,24 @@ function paintCanvas(
   ctx.drawImage(buffer, 0, 0, cssWidth, cssHeight);
 }
 
-function toggleClass(pressed: boolean): string {
+function drawButtonClass(pressed: boolean): string {
   return [
-    "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 border px-2.5 font-mono text-[11px] uppercase tracking-[0.06em]",
-    "outline-none focus-visible:shadow-[var(--focus-ring)]",
+    "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-[var(--radius)] border px-2.5 text-xs font-medium transition-colors sm:min-h-9 sm:min-w-9",
+    "outline-none focus-visible:shadow-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-45",
     pressed
-      ? "border-[var(--hairline)] bg-[var(--surface)] text-[var(--cyan)]"
-      : "border-[var(--hairline)] bg-[var(--sunken)] text-[var(--muted)] hover:border-[var(--ink)] hover:text-[var(--ink)]",
+      ? "border-[color-mix(in_srgb,var(--accent)_45%,var(--hairline))] bg-[var(--accent-soft)] text-[var(--accent-text)]"
+      : "border-[var(--hairline)] bg-[var(--surface)] text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--ink)] disabled:hover:border-[var(--hairline)] disabled:hover:text-[var(--muted)]",
   ].join(" ");
 }
 
-function Swatch({ token }: { token: ScratchInk }) {
+function PenSwatch({ token }: { token: ScratchInk }) {
   const tone =
-    token === "accent" ? "bg-[var(--accent)]" : token === "ok" ? "bg-[var(--ok)]" : "bg-[var(--ink)]";
-  return <span className={`inline-block h-2 w-2 rounded-full ${tone}`} aria-hidden />;
+    token === "accent"
+      ? "bg-[var(--accent)]"
+      : token === "ok"
+        ? "bg-[var(--ok)]"
+        : "bg-[var(--ink)]";
+  return <span className={`inline-block h-2.5 w-2.5 rounded-full ${tone}`} aria-hidden />;
 }
 
 export function ScratchpadCanvas({ paper, onPaperChange, problemKey }: ScratchpadCanvasProps) {
@@ -210,7 +260,14 @@ export function ScratchpadCanvas({ paper, onPaperChange, problemKey }: Scratchpa
     const frame = frameRef.current;
     const canvas = canvasRef.current;
     if (!frame || !canvas) return;
-    paintCanvas(canvas, frame.clientWidth, frame.clientHeight, modelRef.current, paperRef.current, bufferRef);
+    paintCanvas(
+      canvas,
+      frame.clientWidth,
+      frame.clientHeight,
+      modelRef.current,
+      paperRef.current,
+      bufferRef,
+    );
   };
 
   const commit = useCallback((action: ScratchAction) => {
@@ -241,7 +298,10 @@ export function ScratchpadCanvas({ paper, onPaperChange, problemKey }: Scratchpa
 
     const root = document.documentElement;
     const theme = new MutationObserver(redraw);
-    theme.observe(root, { attributes: true, attributeFilter: ["class", "style"] });
+    theme.observe(root, {
+      attributes: true,
+      attributeFilter: ["class", "style", "data-theme", "data-palette"],
+    });
 
     let media: MediaQueryList | null = null;
     try {
@@ -270,13 +330,13 @@ export function ScratchpadCanvas({ paper, onPaperChange, problemKey }: Scratchpa
   };
 
   return (
-    <div className="min-w-0 max-w-full space-y-2">
-      <div className="flex max-w-full flex-wrap items-center gap-1.5 border border-[var(--hairline)] bg-[var(--surface)] p-1.5">
+    <div className="min-w-0 max-w-full space-y-2.5">
+      <div className="flex max-w-full flex-wrap items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-1.5">
         <button
           type="button"
           aria-pressed={model.tool === "pen"}
           onClick={() => commit({ type: "tool", tool: "pen" })}
-          className={toggleClass(model.tool === "pen")}
+          className={drawButtonClass(model.tool === "pen")}
         >
           Pen
         </button>
@@ -284,7 +344,7 @@ export function ScratchpadCanvas({ paper, onPaperChange, problemKey }: Scratchpa
           type="button"
           aria-pressed={model.tool === "eraser"}
           onClick={() => commit({ type: "tool", tool: "eraser" })}
-          className={toggleClass(model.tool === "eraser")}
+          className={drawButtonClass(model.tool === "eraser")}
         >
           Eraser
         </button>
@@ -294,10 +354,10 @@ export function ScratchpadCanvas({ paper, onPaperChange, problemKey }: Scratchpa
             type="button"
             aria-pressed={model.ink === token}
             onClick={() => commit({ type: "ink", ink: token })}
-            className={toggleClass(model.ink === token)}
+            className={drawButtonClass(model.ink === token)}
           >
-            <Swatch token={token} />
-            {token === "ok" ? "Ok" : token === "accent" ? "Accent" : "Ink"}
+            <PenSwatch token={token} />
+            <span>{INK_LABELS[token]}</span>
           </button>
         ))}
         {(
@@ -312,40 +372,43 @@ export function ScratchpadCanvas({ paper, onPaperChange, problemKey }: Scratchpa
             type="button"
             aria-pressed={paper === value}
             onClick={() => onPaperChange(value)}
-            className={toggleClass(paper === value)}
+            className={drawButtonClass(paper === value)}
           >
             {label}
           </button>
         ))}
-        <button type="button" onClick={() => commit({ type: "undo" })} className={toggleClass(false)}>
+        <button
+          type="button"
+          disabled={model.undo.length === 0}
+          onClick={() => commit({ type: "undo" })}
+          className={drawButtonClass(false)}
+        >
           Undo
         </button>
-        <button type="button" onClick={() => commit({ type: "redo" })} className={toggleClass(false)}>
+        <button
+          type="button"
+          disabled={model.redo.length === 0}
+          onClick={() => commit({ type: "redo" })}
+          className={drawButtonClass(false)}
+        >
           Redo
         </button>
-        <button type="button" onClick={() => commit({ type: "clear" })} className={toggleClass(false)}>
+        <button
+          type="button"
+          disabled={model.strokes.length === 0 && !model.draft}
+          onClick={() => commit({ type: "clear" })}
+          className={drawButtonClass(false)}
+        >
           Clear
         </button>
       </div>
 
       <div
         ref={frameRef}
-        className="os-workbench-grid relative h-72 w-full max-w-full overflow-hidden border border-[var(--hairline)]"
+        data-testid="scratchpad-paper-surface"
+        data-paper={paper}
+        className="relative h-64 w-full max-w-full overflow-hidden rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] sm:h-72"
       >
-        <svg
-          className="pointer-events-none absolute inset-0 h-full w-full"
-          viewBox="0 0 100 100"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-        >
-          <path
-            d="M50 6 V94 M6 50 H94"
-            fill="none"
-            stroke="var(--hairline)"
-            strokeWidth="0.35"
-            vectorEffect="non-scaling-stroke"
-          />
-        </svg>
         <canvas
           ref={canvasRef}
           aria-label="Scratchpad drawing canvas"

@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AnswerPreview } from "./AnswerPreview";
-import { checkStep, extractAnswerFromStep } from "./stepCheck";
+import { checkStep, extractAnswerFromStep, extractStartingMathFromPrompt } from "./stepCheck";
 
 interface StepRow {
   id: number;
@@ -20,12 +20,14 @@ export function StepsPad({
   onUseAnswer,
   onRowsChange,
   startingExpression,
+  problemPrompt,
   onAskTutor,
 }: {
   active: boolean;
   onUseAnswer?: (value: string) => void;
   onRowsChange?: (nonEmptyRows: string[]) => void;
   startingExpression?: string | null;
+  problemPrompt?: string;
   onAskTutor?: () => void;
 }) {
   const seq = useRef(1);
@@ -113,7 +115,14 @@ export function StepsPad({
   }
 
   const hasContent = rows.some((row) => row.text.trim());
-  const normalizedStart = startingExpression?.trim() || "";
+  const resolvedStart = useMemo(
+    () =>
+      startingExpression !== undefined
+        ? startingExpression
+        : extractStartingMathFromPrompt(problemPrompt),
+    [startingExpression, problemPrompt],
+  );
+  const normalizedStart = resolvedStart?.trim() || "";
   const alreadyHasStart =
     normalizedStart.length > 0 &&
     rows.some((row) => row.text.trim() === normalizedStart);
