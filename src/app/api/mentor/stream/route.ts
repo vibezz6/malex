@@ -7,19 +7,21 @@ import {
   buildDeterministicCopilotReply,
   checkCopilotRateLimit,
   encodeCopilotDirectivesFrame,
+  rateLimitHeaders,
   type CopilotToolDirective,
 } from "@/features/deltamu/copilotEngine";
 import {
   buildCopilotTools,
+  buildGatewayProviderOptions,
   clientKeyFromRequest,
   dedupeDirectives,
   extractDirectiveFromToolResultPart,
-  FALLBACK_MODELS,
   resolveMalexGatewayModel,
 } from "@/features/deltamu/copilotTools";
 import { getNode } from "@/features/deltamu/graph";
 
 export const dynamic = "force-dynamic";
+const MAX_STREAM_BODY_BYTES = 16_384;
 
 const CopilotRequestSchema = z.object({
   nodeId: z.string().min(1).max(80),
@@ -196,29 +198,70 @@ async function openResilientGatewayStream<T extends { type: string; output?: unk
 
 export async function POST(request: Request) {
   const startedAt = performance.now();
-  const rate = checkCopilotRateLimit(clientKeyFromRequest(request, "copilot"));
+  const clientKey = clientKeyFromRequest(request, "copilot");
+  const rate = checkCopilotRateLimit(clientKey);
+  const rlHeaders = rateLimitHeaders(rate);
   if (!rate.allowed) {
-    metric("copilot.requests", 1, { mode: "rejected", outcome: "rate_limited", hint_tier: "unknown" });
+    metric("copilot.requests", 1, {
+      mode: "rejected",
+      outcome: "rate_limited",
+      reason: rate.policy,
+      hint_tier: "unknown",
+    });
     metric("copilot.duration_ms", Math.round(performance.now() - startedAt), {
       mode: "rejected",
       outcome: "rate_limited",
     });
     return NextResponse.json(
       { ok: false, error: "Too many Math Tutor requests. Pause a moment and try again." },
-      { status: 429, headers: { "Retry-After": String(rate.retryAfterSec) } },
+      { status: 429, headers: rlHeaders },
     );
   }
 
-  let rawBody: unknown;
+  let rawText = "";
   try {
-    rawBody = await request.json();
+    rawText = await request.text();
   } catch {
     metric("copilot.requests", 1, { mode: "rejected", outcome: "bad_request", hint_tier: "unknown" });
     metric("copilot.duration_ms", Math.round(performance.now() - startedAt), {
       mode: "rejected",
       outcome: "bad_request",
     });
-    return NextResponse.json({ ok: false, error: "Expected a JSON body." }, { status: 400 });
+    return NextResponse.json(
+      { ok: false, error: "Expected a JSON body." },
+      { status: 400, headers: rlHeaders },
+    );
+  }
+
+  if (Buffer.byteLength(rawText, "utf8") > MAX_STREAM_BODY_BYTES) {
+    metric("copilot.requests", 1, {
+      mode: "rejected",
+      outcome: "payload_too_large",
+      hint_tier: "unknown",
+    });
+    metric("copilot.duration_ms", Math.round(performance.now() - startedAt), {
+      mode: "rejected",
+      outcome: "payload_too_large",
+    });
+    return NextResponse.json(
+      { ok: false, error: "Math Tutor request payload is too large." },
+      { status: 413, headers: rlHeaders },
+    );
+  }
+
+  let rawBody: unknown;
+  try {
+    rawBody = JSON.parse(rawText);
+  } catch {
+    metric("copilot.requests", 1, { mode: "rejected", outcome: "bad_request", hint_tier: "unknown" });
+    metric("copilot.duration_ms", Math.round(performance.now() - startedAt), {
+      mode: "rejected",
+      outcome: "bad_request",
+    });
+    return NextResponse.json(
+      { ok: false, error: "Expected a JSON body." },
+      { status: 400, headers: rlHeaders },
+    );
   }
 
   const parsed = CopilotRequestSchema.safeParse(rawBody);
@@ -230,7 +273,7 @@ export async function POST(request: Request) {
     });
     return NextResponse.json(
       { ok: false, error: "Invalid Math Tutor request payload." },
-      { status: 400 },
+      { status: 400, headers: rlHeaders },
     );
   }
 
@@ -251,7 +294,7 @@ export async function POST(request: Request) {
     });
     return createTextStreamResponse({
       stream: deterministicTextStream(deterministicReply),
-      headers: { "X-Malex-Copilot-Mode": "deterministic" },
+      headers: { ...rlHeaders, "X-Malex-Copilot-Mode": "deterministic" },
     });
   }
 
@@ -290,10 +333,15 @@ export async function POST(request: Request) {
       abortSignal: request.signal,
       onError: () => {},
       providerOptions: {
-        gateway: {
-          models: FALLBACK_MODELS,
-          caching: "auto",
-        },
+        gateway: buildGatewayProviderOptions({
+          clientKey,
+          tags: [
+            "app:malex",
+            "feature:tutor",
+            `persona:${input.persona}`,
+            `hint:t${input.hintTier}`,
+          ],
+        }),
       },
     });
 
@@ -307,7 +355,7 @@ export async function POST(request: Request) {
 
     return createTextStreamResponse({
       stream,
-      headers: { "X-Malex-Copilot-Mode": mode },
+      headers: { ...rlHeaders, "X-Malex-Copilot-Mode": mode },
     });
   } catch {
     metric("copilot.requests", 1, {
@@ -321,7 +369,7 @@ export async function POST(request: Request) {
     });
     return createTextStreamResponse({
       stream: deterministicTextStream(deterministicReply),
-      headers: { "X-Malex-Copilot-Mode": "deterministic" },
+      headers: { ...rlHeaders, "X-Malex-Copilot-Mode": "deterministic" },
     });
   }
 }

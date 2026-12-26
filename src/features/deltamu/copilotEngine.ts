@@ -166,9 +166,23 @@ export function buildDeterministicCopilotReply(input: CopilotRequestInput): stri
   return `${hint ?? coreIdea}${formula ? ` Keep ${formula} in view as your anchor.` : ""} What does Step 1 look like?`;
 }
 
-/** Lightweight sliding-window rate limiter for POST /api/mentor/stream (20 req / 60s per key). */
-const RATE_WINDOW_MS = 60_000;
-const RATE_LIMIT_MAX = 20;
+/** Dual-window (burst + sliding window) rate limiter for AI mentor/tutor endpoints. */
+export const RATE_WINDOW_MS = 60_000;
+export const RATE_LIMIT_MAX = 20;
+export const BURST_WINDOW_MS = 10_000;
+export const BURST_LIMIT_MAX = 8;
+
+export interface CopilotRateLimitResult {
+  allowed: boolean;
+  retryAfterSec: number;
+  limit: number;
+  remaining: number;
+  resetAtSec: number;
+  policy: "burst" | "window";
+  burstLimit: number;
+  burstRemaining: number;
+}
+
 const rateBuckets = new Map<string, number[]>();
 
 export function checkCopilotRateLimit(
@@ -176,15 +190,51 @@ export function checkCopilotRateLimit(
   now = Date.now(),
   limit = RATE_LIMIT_MAX,
   windowMs = RATE_WINDOW_MS,
-): { allowed: boolean; retryAfterSec: number } {
+  burstLimit = BURST_LIMIT_MAX,
+  burstWindowMs = BURST_WINDOW_MS,
+): CopilotRateLimitResult {
+  const effectiveBurstLimit = Math.max(1, Math.min(limit, burstLimit));
+  const effectiveBurstWindow = Math.min(windowMs, burstWindowMs);
   const cutoff = now - windowMs;
+  const burstCutoff = now - effectiveBurstWindow;
+
   const prev = (rateBuckets.get(clientKey) ?? []).filter((ts) => ts > cutoff);
+  const burstHits = prev.filter((ts) => ts > burstCutoff);
+
   if (prev.length >= limit) {
     const oldest = prev[0] ?? now;
-    const retryAfterSec = Math.max(1, Math.ceil((oldest + windowMs - now) / 1000));
+    const resetAtMs = oldest + windowMs;
+    const retryAfterSec = Math.max(1, Math.ceil((resetAtMs - now) / 1000));
     rateBuckets.set(clientKey, prev);
-    return { allowed: false, retryAfterSec };
+    return {
+      allowed: false,
+      retryAfterSec,
+      limit,
+      remaining: 0,
+      resetAtSec: Math.ceil(resetAtMs / 1000),
+      policy: "window",
+      burstLimit: effectiveBurstLimit,
+      burstRemaining: Math.max(0, effectiveBurstLimit - burstHits.length),
+    };
   }
+
+  if (burstHits.length >= effectiveBurstLimit) {
+    const oldestBurst = burstHits[0] ?? now;
+    const resetAtMs = oldestBurst + effectiveBurstWindow;
+    const retryAfterSec = Math.max(1, Math.ceil((resetAtMs - now) / 1000));
+    rateBuckets.set(clientKey, prev);
+    return {
+      allowed: false,
+      retryAfterSec,
+      limit: effectiveBurstLimit,
+      remaining: 0,
+      resetAtSec: Math.ceil(resetAtMs / 1000),
+      policy: "burst",
+      burstLimit: effectiveBurstLimit,
+      burstRemaining: 0,
+    };
+  }
+
   prev.push(now);
   rateBuckets.set(clientKey, prev);
 
@@ -194,7 +244,35 @@ export function checkCopilotRateLimit(
       if (list.every((ts) => ts <= cutoff)) rateBuckets.delete(k);
     }
   }
-  return { allowed: true, retryAfterSec: 0 };
+
+  const oldest = prev[0] ?? now;
+  const nextBurstCount = burstHits.length + 1;
+  return {
+    allowed: true,
+    retryAfterSec: 0,
+    limit,
+    remaining: Math.max(0, limit - prev.length),
+    resetAtSec: Math.ceil((oldest + windowMs) / 1000),
+    policy: "window",
+    burstLimit: effectiveBurstLimit,
+    burstRemaining: Math.max(0, effectiveBurstLimit - nextBurstCount),
+  };
+}
+
+export function rateLimitHeaders(rate: CopilotRateLimitResult): Record<string, string> {
+  const headers: Record<string, string> = {
+    "X-RateLimit-Limit": String(rate.limit),
+    "X-RateLimit-Remaining": String(rate.remaining),
+    "X-RateLimit-Reset": String(rate.resetAtSec),
+    "X-RateLimit-Policy":
+      rate.policy === "burst"
+        ? `${rate.burstLimit};w=${Math.round(BURST_WINDOW_MS / 1000)}`
+        : `${rate.limit};w=${Math.round(RATE_WINDOW_MS / 1000)}`,
+  };
+  if (!rate.allowed) {
+    headers["Retry-After"] = String(rate.retryAfterSec);
+  }
+  return headers;
 }
 
 export function resetCopilotRateLimitForTests(): void {

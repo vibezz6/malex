@@ -1,14 +1,16 @@
 import path from "node:path";
 import type { NextConfig } from "next";
+import { buildSecurityHeaders } from "./src/lib/security/csp";
 
 // PREP_LOOK=1 uses .next-look so 8081 can stay open while Patrick uses 8080.
 const look = process.env.PREP_LOOK === "1";
 
-const SECURITY_HEADERS = [
-  { key: "X-Content-Type-Options", value: "nosniff" },
-  { key: "X-Frame-Options", value: "DENY" },
-  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-];
+const SECURITY_HEADERS = buildSecurityHeaders({
+  isDev: process.env.NODE_ENV !== "production",
+  isPreview: process.env.VERCEL_ENV === "preview",
+  isVercel: process.env.VERCEL === "1",
+  supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
+});
 
 const nextConfig: NextConfig = {
   outputFileTracingRoot: path.join(__dirname),

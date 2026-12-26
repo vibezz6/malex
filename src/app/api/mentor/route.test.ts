@@ -148,10 +148,12 @@ describe("POST /api/mentor", () => {
     expect(generateTextMock).toHaveBeenCalledWith(
       expect.objectContaining({
         providerOptions: {
-          gateway: {
+          gateway: expect.objectContaining({
             models: ["google/gemini-2.5-flash"],
             caching: "auto",
-          },
+            tags: ["app:malex", "feature:mentor", "style:default"],
+            safetyIdentifier: expect.stringMatching(/^malex_[a-f0-9]{32}$/),
+          }),
         },
       }),
     );
@@ -195,21 +197,66 @@ describe("POST /api/mentor", () => {
     expect(ignored.reply.includes("$")).toBe(false);
   });
 
-  it("rate limits excessive mentor requests per IP with 429 and Retry-After", async () => {
-    for (let i = 0; i < 20; i += 1) {
-      const ok = await post({ question: "Explain place value" }, { "x-forwarded-for": "10.1.0.99" });
-      expect(ok.status).toBe(200);
-    }
-    const blocked = await post(
-      { question: "Explain place value" },
-      { "x-forwarded-for": "10.1.0.99" },
+  it("rejects oversized request bodies with 413 before JSON parsing", async () => {
+    const huge = await POST(
+      new Request("http://127.0.0.1/api/mentor", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-forwarded-for": "10.1.0.77" },
+        body: JSON.stringify({ question: "x".repeat(270_000) }),
+      }),
     );
-    expect(blocked.status).toBe(429);
-    expect(Number(blocked.headers.get("Retry-After"))).toBeGreaterThan(0);
+    expect(huge.status).toBe(413);
+    expect(huge.headers.get("X-RateLimit-Limit")).toBe("20");
     expect(metricMock).toHaveBeenCalledWith(
       "mentor.requests",
       1,
-      expect.objectContaining({ mode: "rejected", outcome: "rate_limited" }),
+      expect.objectContaining({ mode: "rejected", outcome: "payload_too_large" }),
     );
+  });
+
+  it("enforces burst and sliding-window rate limits per IP with consistent X-RateLimit-* headers", async () => {
+    // 1. Burst window: 8 rapid requests pass, 9th returns 429 with burst policy
+    for (let i = 0; i < 8; i += 1) {
+      const ok = await post({ question: "Explain place value" }, { "x-forwarded-for": "10.1.0.99" });
+      expect(ok.status).toBe(200);
+      expect(ok.headers.get("X-RateLimit-Limit")).toBe("20");
+      expect(ok.headers.get("X-RateLimit-Remaining")).toBe(String(20 - (i + 1)));
+    }
+    const burstBlocked = await post(
+      { question: "Explain place value" },
+      { "x-forwarded-for": "10.1.0.99" },
+    );
+    expect(burstBlocked.status).toBe(429);
+    expect(Number(burstBlocked.headers.get("Retry-After"))).toBeGreaterThan(0);
+    expect(burstBlocked.headers.get("X-RateLimit-Policy")).toBe("8;w=10");
+    expect(metricMock).toHaveBeenCalledWith(
+      "mentor.requests",
+      1,
+      expect.objectContaining({ mode: "rejected", outcome: "rate_limited", reason: "burst" }),
+    );
+
+    // 2. Sliding 60s window across spaced bursts: 20 pass, 21st returns 429 with window policy
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
+      for (let i = 0; i < 20; i += 1) {
+        if (i === 8 || i === 16) vi.advanceTimersByTime(11_000);
+        const ok = await post({ question: "Explain place value" }, { "x-forwarded-for": "10.1.0.98" });
+        expect(ok.status).toBe(200);
+      }
+      const windowBlocked = await post(
+        { question: "Explain place value" },
+        { "x-forwarded-for": "10.1.0.98" },
+      );
+      expect(windowBlocked.status).toBe(429);
+      expect(windowBlocked.headers.get("X-RateLimit-Policy")).toBe("20;w=60");
+      expect(metricMock).toHaveBeenCalledWith(
+        "mentor.requests",
+        1,
+        expect.objectContaining({ mode: "rejected", outcome: "rate_limited", reason: "window" }),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
