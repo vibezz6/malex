@@ -1217,12 +1217,25 @@ export function KnowledgeMapClient() {
 
         {/* Desktop Right Controls: quiet count + Continue */}
         <div className="hidden shrink-0 items-center gap-3 md:flex">
-          <span
-            data-testid="map-mastery-count"
-            className="tabular font-mono text-[11px] text-[var(--muted)]"
-          >
-            {activeMasteredCount}/{activeGraphNodes.length} Mastered
-          </span>
+          <div className="flex flex-col items-end leading-tight">
+            <span
+              data-testid="map-mastery-count"
+              title={
+                spineFocus
+                  ? "82 Calculus Track topics (Units 1–9)"
+                  : "82 Calculus Track topics (Units 1–9) + 8 Unit 10 Linear Algebra (90 total)"
+              }
+              className="tabular font-mono text-[11px] text-[var(--muted)]"
+            >
+              {activeMasteredCount}/{activeGraphNodes.length} Mastered
+            </span>
+            <span
+              data-testid="map-track-scope"
+              className="font-mono text-[9.5px] text-[var(--muted)]/80"
+            >
+              {spineFocus ? "Units 1–9 Calculus Track" : "82 Calculus + 8 Unit 10"}
+            </span>
+          </div>
           <Link
             href={`/session/${frontierTargetId}`}
             className="atelier-press inline-flex h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-[var(--radius)] bg-[var(--accent)] px-4 text-xs font-semibold text-[var(--accent-fg)] shadow-[var(--sheet-shadow)] transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-color)]"

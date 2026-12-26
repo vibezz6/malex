@@ -716,3 +716,31 @@ export function recordClinicRepair(
     event,
   };
 }
+
+/**
+ * Lightweight due-review count selector matching `getDueReviewNodes(state, now).length`
+ * without allocating sorted arrays or pulling `operative.ts` / `taskFeed.ts` into AppShell.
+ */
+export function selectDueReviewCount(state: DeltaMuState, now = Date.now()): number {
+  const latestByNode = new Map<string, StudyEvent>();
+  for (const event of state.events) {
+    const prev = latestByNode.get(event.nodeId);
+    if (!prev || event.createdAt > prev.createdAt) {
+      latestByNode.set(event.nodeId, event);
+    }
+  }
+
+  let count = 0;
+  for (const [nodeId, rec] of Object.entries(state.mastery)) {
+    if (!rec || rec.status !== "mastered") continue;
+    if (!getNode(nodeId)) continue;
+    const latest = latestByNode.get(nodeId);
+    const quizMissed = Boolean(latest && latest.kind === "quiz" && latest.correct === false);
+    const needsRepair = Boolean(rec.needsRepair || quizMissed);
+    const isDueByTime = rec.dueAt !== null && rec.dueAt <= now;
+    if (needsRepair || isDueByTime || retrievability(rec, now) < REVIEW_RETRIEVABILITY_FLOOR) {
+      count += 1;
+    }
+  }
+  return count;
+}

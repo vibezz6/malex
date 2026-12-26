@@ -357,7 +357,7 @@ export function CharacterClient() {
       <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--hairline)] pb-5">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="os-kicker text-[var(--muted)]">Units 1–9</p>
+            <p className="os-kicker text-[var(--muted)]">Units 1–9 · Calculus Track</p>
             <span className="text-[var(--hairline)]" aria-hidden>
               ·
             </span>
@@ -391,23 +391,23 @@ export function CharacterClient() {
         <dl
           className={`grid grid-cols-2 gap-y-4 sm:gap-y-0 sm:divide-x sm:divide-[var(--hairline)] ${showEta ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}
         >
-          <div className="pr-3 sm:pl-0 sm:pr-5">
+          <div className="min-w-0 pr-3 sm:pl-0 sm:pr-5">
             <dt className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
               Topics Mastered
             </dt>
-            <dd className="atelier-serif tabular mt-1 text-2xl font-normal text-[var(--ink)] sm:text-[1.65rem]">
+            <dd className="atelier-serif tabular mt-1 whitespace-nowrap text-[1.2rem] leading-tight font-normal text-[var(--ink)] sm:text-[1.65rem]">
               {eta.masteredTopics} / {eta.totalTopics}
             </dd>
             <p className="tabular mt-0.5 font-mono text-[10px] text-[var(--muted)]">
-              {eta.pct}% complete
+              {eta.pct}% · Calculus Track
             </p>
           </div>
 
-          <div className="border-l border-[var(--hairline)] pl-4 sm:px-5">
+          <div className="min-w-0 border-l border-[var(--hairline)] pl-3.5 sm:px-5">
             <dt className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
               Daily Pace
             </dt>
-            <dd className="atelier-serif tabular mt-1 text-2xl font-normal text-[var(--ink)] sm:text-[1.65rem]">
+            <dd className="atelier-serif tabular mt-1 whitespace-nowrap text-[1.2rem] leading-tight font-normal text-[var(--ink)] sm:text-[1.65rem]">
               {eta.paceXpPerDay} XP/day
             </dd>
             <p className="tabular mt-0.5 font-mono text-[10px] text-[var(--muted)]">
@@ -416,12 +416,12 @@ export function CharacterClient() {
           </div>
 
           <div
-            className={`pt-3 border-t border-[var(--hairline)] sm:border-t-0 sm:pt-0 sm:px-5 ${showEta ? "pr-3" : "col-span-2 sm:col-span-1 sm:pr-0"}`}
+            className={`min-w-0 pt-3 border-t border-[var(--hairline)] sm:border-t-0 sm:pt-0 sm:px-5 ${showEta ? "pr-3" : "col-span-2 sm:col-span-1 sm:pr-0"}`}
           >
             <dt className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
               Active Streak
             </dt>
-            <dd className="atelier-serif tabular mt-1 text-2xl font-normal text-[var(--ink)] sm:text-[1.65rem]">
+            <dd className="atelier-serif tabular mt-1 whitespace-nowrap text-[1.2rem] leading-tight font-normal text-[var(--ink)] sm:text-[1.65rem]">
               {profile.streakDays} {profile.streakDays === 1 ? "day" : "days"}
             </dd>
             <p className="tabular mt-0.5 font-mono text-[10px] text-[var(--muted)]">
@@ -436,12 +436,12 @@ export function CharacterClient() {
           {showEta ? (
             <div
               data-testid="progress-calculus-eta"
-              className="border-l border-t border-[var(--hairline)] pl-4 pt-3 sm:border-t-0 sm:pl-5 sm:pt-0"
+              className="min-w-0 border-l border-t border-[var(--hairline)] pl-3.5 pt-3 sm:border-t-0 sm:pl-5 sm:pt-0"
             >
               <dt className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
                 Est. Completion
               </dt>
-              <dd className="atelier-serif mt-1 text-2xl font-normal text-[var(--ink)] sm:text-[1.65rem]">
+              <dd className="atelier-serif tabular mt-1 whitespace-nowrap text-[1.2rem] leading-tight font-normal text-[var(--ink)] sm:text-[1.65rem]">
                 {eta.estimatedCompletionLabel}
               </dd>
               <p className="tabular mt-0.5 font-mono text-[10px] text-[var(--muted)]">
@@ -704,16 +704,17 @@ export function CharacterClient() {
           </div>
         </div>
 
-        <p className="mt-2.5 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-[var(--muted)]">
+        <p
+          data-testid="character-track-breakdown"
+          className="mt-2.5 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-[var(--muted)]"
+        >
           <span>
-            {masterySpine.completedTiers} / {masterySpine.totalTiers} units complete
+            {masterySpine.completedTiers} / {masterySpine.totalTiers} Calculus Track units complete ({masterySpine.totalNodes} core topics)
           </span>
-          {masterySpine.bonusMasteredCount > 0 || masterySpine.completedTiers >= 8 ? (
-            <span className="tabular">
-              Optional · Unit 10 (Linear Algebra): {masterySpine.bonusMasteredCount}/
-              {masterySpine.bonusNodesCount} mastered
-            </span>
-          ) : null}
+          <span className="tabular">
+            +{masterySpine.bonusNodesCount} optional Unit 10 Linear Algebra ({masterySpine.totalNodes + masterySpine.bonusNodesCount} total
+            {masterySpine.bonusMasteredCount > 0 ? ` · ${masterySpine.bonusMasteredCount}/${masterySpine.bonusNodesCount} mastered` : ""})
+          </span>
         </p>
       </section>
 

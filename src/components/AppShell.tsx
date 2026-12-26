@@ -27,8 +27,7 @@ import {
 } from "@/components/osNav";
 import { QuickThemeButton } from "@/lib/theme/QuickThemeButton";
 import { DeltaMuProvider, useOptionalDeltaMuContext } from "@/features/deltamu/DeltaMuContext";
-import { createInitialState } from "@/features/deltamu/mastery";
-import { computeOperativeProfile } from "@/features/deltamu/operative";
+import { selectDueReviewCount } from "@/features/deltamu/mastery";
 import { clearLocalDeltaMuStorage } from "@/features/deltamu/storage";
 import { cn } from "@/lib/cn";
 
@@ -69,7 +68,7 @@ function mainClassName(pathname: string): string {
     return "w-full min-w-0 flex-1 px-0 py-0 pb-20 md:pb-0 md:flex md:flex-none md:h-[calc(100dvh-var(--nav-h))] md:min-h-0 md:flex-col md:overflow-hidden";
   }
   if (pathname === "/today") {
-    return "mx-auto w-full min-w-0 max-w-5xl flex-1 px-4 py-6 pb-24 sm:px-6 md:py-10 md:pb-14";
+    return "mx-auto w-full min-w-0 max-w-5xl flex-1 px-4 py-4 pb-24 sm:px-6 sm:py-6 md:py-10 md:pb-14";
   }
   if (pathname === "/review") {
     return "mx-auto flex w-full min-w-0 max-w-5xl flex-1 flex-col px-4 py-6 pb-24 sm:px-6 md:py-8 md:pb-12";
@@ -125,12 +124,8 @@ function AppShellInner({
   const pendingFocusIndexRef = useRef<number | null>(null);
   const prevPathRef = useRef<string>(pathname);
   const ready = deltaMu?.ready ?? false;
-  const profile = useMemo(
-    () =>
-      computeOperativeProfile(
-        deltaMu?.state ?? createInitialState(0),
-        ready ? Date.now() : 0,
-      ),
+  const dueReviewCount = useMemo(
+    () => (ready && deltaMu?.state ? selectDueReviewCount(deltaMu.state, Date.now()) : 0),
     [deltaMu?.state, ready],
   );
 
@@ -330,7 +325,7 @@ function AppShellInner({
                 key={link.code}
                 link={link}
                 active={active(link)}
-                dueReviewCount={profile.dueReviewCount}
+                dueReviewCount={dueReviewCount}
                 onNavigate={beginNavigation}
               />
             ))}
@@ -539,7 +534,7 @@ function AppShellInner({
             links={APP_NAV_LINKS}
             pathname={pathname}
             isActive={active}
-            dueReviewCount={profile.dueReviewCount}
+            dueReviewCount={dueReviewCount}
             viewer={viewer}
             supabaseConfigured={supabaseConfigured}
             signOutAction={signOutAction}
@@ -563,7 +558,7 @@ function AppShellInner({
         <div className="flex">
           {tabs.map((link) => {
             const isCurrent = active(link);
-            const showDue = link.code === "04" && profile.dueReviewCount > 0;
+            const showDue = link.code === "04" && dueReviewCount > 0;
             return (
               <Link
                 key={link.code}
@@ -584,7 +579,7 @@ function AppShellInner({
                       className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]"
                       aria-hidden="true"
                     />
-                    <span className="sr-only">{profile.dueReviewCount} due</span>
+                    <span className="sr-only">{dueReviewCount} due</span>
                   </>
                 ) : null}
               </Link>
