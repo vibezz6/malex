@@ -97,12 +97,13 @@ test.describe("Malex core UI", () => {
 
   test("settings exposes Malex backup export and persists theme", async ({ page }) => {
     await page.goto("/settings");
-    await expect(page.getByRole("button", { name: "Export Malex backup" })).toBeVisible();
-
     await page.getByRole("radio", { name: "Dark" }).click();
     await expect.poll(() => page.evaluate(() => localStorage.getItem("theme"))).toBe("dark");
     await page.reload();
     await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+
+    await page.getByRole("tab", { name: /data & reset/i }).click();
+    await expect(page.getByRole("button", { name: "Export Malex backup" })).toBeVisible();
   });
 
   test("mentor, labs, notebook, and diagnostic render cleanly", async ({ page }) => {
@@ -608,6 +609,10 @@ test.describe("Malex core UI", () => {
     const misconceptions = page.getByTestId("mentor-recurring-misconceptions");
     await expect(misconceptions).toBeVisible({ timeout: 15_000 });
     await expect(misconceptions).toContainText("Recurring Mistakes");
+    const recurringToggle = page.getByTestId("mentor-recurring-toggle");
+    await expect(recurringToggle).toHaveAttribute("aria-expanded", "false");
+    await recurringToggle.click();
+    await expect(recurringToggle).toHaveAttribute("aria-expanded", "true");
     await expect(misconceptions).toContainText("2× open");
     await expect(
       misconceptions.getByRole("link", { name: /Practice Topic/i }),

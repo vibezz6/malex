@@ -282,7 +282,7 @@ export function NotebookClient() {
 
       <div className="grid min-h-0 items-start gap-5 lg:grid-cols-[minmax(250px,0.32fr)_minmax(0,0.68fr)]">
         {/* Left Topic Index */}
-        <aside className="atelier-shelf flex min-h-0 min-w-0 flex-col p-4 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-7rem)]">
+        <aside className="atelier-shelf flex min-h-0 min-w-0 flex-col overflow-hidden p-4 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-7rem)]">
           <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--hairline)] pb-3">
             <button
               type="button"
@@ -325,8 +325,8 @@ export function NotebookClient() {
             />
           </div>
 
-          <div className="relative flex min-h-0 flex-1 flex-col">
-            <div className="max-h-[220px] min-h-0 flex-1 overflow-y-auto pr-1 pb-2 lg:max-h-[calc(100dvh-16rem)]">
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            <div className="max-h-[220px] min-h-0 flex-1 overflow-y-auto pr-1 pb-2 lg:max-h-none">
               {topics.length === 0 ? (
                 <p className="py-4 text-sm text-[var(--muted)]">No matching topics.</p>
               ) : (
@@ -368,7 +368,7 @@ export function NotebookClient() {
             {!showAllTopics && !needle && KNOWLEDGE_GRAPH.length > unlockedCount ? (
               <p
                 data-testid="notebook-unlocked-hint"
-                className="mt-2 border-t border-[var(--hairline)] pt-2 font-mono text-[10px] text-[var(--muted)]"
+                className="mt-2.5 shrink-0 border-t border-[var(--hairline)] pt-2.5 font-mono text-[10px] leading-relaxed text-[var(--muted)]"
               >
                 Showing {unlockedCount} unlocked · toggle above for all {KNOWLEDGE_GRAPH.length}
               </p>
@@ -378,7 +378,7 @@ export function NotebookClient() {
 
         {/* Right Concept Guide & My Notes Card (flows naturally without bottom clipping) */}
         <section
-          className="atelier-hero-sheet flex min-h-0 min-w-0 flex-col p-5 sm:p-7"
+          className="atelier-hero-sheet flex min-h-0 min-w-0 flex-col px-5 pt-5 pb-8 sm:px-7 sm:pt-7 sm:pb-10"
           aria-label="Concept guide and notes"
         >
           <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
@@ -611,7 +611,10 @@ function ConceptGuideCard({
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-2.5 pt-1">
+      <div
+        data-testid="notebook-primary-actions"
+        className="flex flex-wrap items-center gap-2.5 pt-2 pb-2"
+      >
         <Link
           href={`/session/${node.id}`}
           className="inline-flex min-h-11 items-center rounded-[var(--radius)] bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-[var(--accent-fg)] outline-none transition-colors hover:bg-[var(--accent-hover)] focus-visible:shadow-[var(--focus-ring)] sm:min-h-10"

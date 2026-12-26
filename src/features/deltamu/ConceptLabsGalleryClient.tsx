@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Search, X } from "lucide-react";
 import { DOMAIN_LABELS, getNode } from "./graph";
 import { getConceptLabKind, type ConceptLabKind } from "./conceptLabRegistry";
 import {
@@ -80,6 +81,7 @@ const LAB_IDS = [
 interface LabCard {
   nodeId: string;
   title: string;
+  searchText: string;
   tier: MathTier;
   domainLabel: string;
   kind: ConceptLabKind;
@@ -89,12 +91,14 @@ const LABS: readonly LabCard[] = LAB_IDS.flatMap((nodeId) => {
   const node = getNode(nodeId);
   const kind = getConceptLabKind(nodeId);
   if (!node || !kind) return [];
+  const domainLabel = DOMAIN_LABELS[node.domain];
   return [
     {
       nodeId,
       title: node.shortTitle,
+      searchText: `${node.shortTitle} ${node.title} ${domainLabel} unit ${node.tier} ${nodeId.replace(/-/g, " ")}`.toLowerCase(),
       tier: node.tier,
-      domainLabel: DOMAIN_LABELS[node.domain],
+      domainLabel,
       kind,
     },
   ];
@@ -108,11 +112,13 @@ export function ConceptLabsGalleryClient() {
   const paramId = searchParams.get("lab");
   const paramPeek = searchParams.get("peek") === "1";
   const [showUpcoming, setShowUpcoming] = useState(paramPeek);
+  const [searchQuery, setSearchQuery] = useState("");
   const [unitBand, setUnitBand] = useState<UnitBand>("all");
   const [page, setPage] = useState(0);
   const [openId, setOpenId] = useState<string | null>(null);
   const closedParamRef = useRef<string | null>(null);
   const pendingOpenRef = useRef<string | null>(null);
+  const galleryTopRef = useRef<HTMLDivElement | null>(null);
 
   const unlockedIds = useMemo(() => {
     const open = new Set<string>();
@@ -124,12 +130,15 @@ export function ConceptLabsGalleryClient() {
     return open;
   }, [state.mastery]);
 
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const isSearching = normalizedQuery.length > 0;
+
   const orderedLabs = useMemo(() => {
     const unlockedList = LABS.filter((lab) => unlockedIds.has(lab.nodeId));
-    if (!showUpcoming) return unlockedList;
+    if (!showUpcoming && !isSearching) return unlockedList;
     const upcomingList = LABS.filter((lab) => !unlockedIds.has(lab.nodeId));
     return [...unlockedList, ...upcomingList];
-  }, [showUpcoming, unlockedIds]);
+  }, [showUpcoming, isSearching, unlockedIds]);
 
   const availableBands = useMemo(
     () =>
@@ -141,8 +150,12 @@ export function ConceptLabsGalleryClient() {
   const activeBand: UnitBand = availableBands.some((b) => b.id === unitBand) ? unitBand : "all";
   const filteredLabs = useMemo(() => {
     const band = UNIT_BANDS.find((b) => b.id === activeBand) ?? UNIT_BANDS[0]!;
-    return orderedLabs.filter((lab) => band.match(lab.tier));
-  }, [activeBand, orderedLabs]);
+    return orderedLabs.filter((lab) => {
+      if (!band.match(lab.tier)) return false;
+      if (!isSearching) return true;
+      return lab.searchText.includes(normalizedQuery);
+    });
+  }, [activeBand, orderedLabs, isSearching, normalizedQuery]);
 
   const activePageSize = activeBand === "all" ? PAGE_SIZE : 24;
   const pageCount = Math.max(1, Math.ceil(filteredLabs.length / activePageSize));
@@ -179,8 +192,23 @@ export function ConceptLabsGalleryClient() {
   function openLabById(nodeId: string) {
     closedParamRef.current = null;
     pendingOpenRef.current = nodeId;
+    const needsPeek = !unlockedIds.has(nodeId);
+    if (needsPeek && !showUpcoming) setShowUpcoming(true);
     setOpenId(nodeId);
-    router.replace(`${pathname}?lab=${encodeURIComponent(nodeId)}`, { scroll: false });
+    const suffix = needsPeek ? "&peek=1" : "";
+    router.replace(`${pathname}?lab=${encodeURIComponent(nodeId)}${suffix}`, { scroll: false });
+  }
+
+  function goToPage(nextPage: number, scrollToGrid = false) {
+    const clamped = Math.max(0, Math.min(pageCount - 1, nextPage));
+    setPage(clamped);
+    if (scrollToGrid && typeof window !== "undefined") {
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      galleryTopRef.current?.scrollIntoView({
+        behavior: reduceMotion ? "auto" : "smooth",
+        block: "start",
+      });
+    }
   }
 
   function closeLab() {
@@ -266,8 +294,55 @@ export function ConceptLabsGalleryClient() {
         </div>
       </header>
 
+      {/* Instant Search across all 42 Interactive Visuals */}
+      <div ref={galleryTopRef} className="mt-5 space-y-3 scroll-mt-20">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="atelier-focus-host relative flex min-w-0 flex-1 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] shadow-[var(--sheet-shadow)] sm:max-w-md">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none ml-3 h-4 w-4 shrink-0 text-[var(--muted)]"
+            />
+            <input
+              type="search"
+              data-testid="labs-search-input"
+              aria-label="Search interactive visuals"
+              value={searchQuery}
+              onChange={(event) => {
+                setSearchQuery(event.target.value);
+                setPage(0);
+              }}
+              placeholder={`Search ${LABS.length} interactive visuals…`}
+              data-focus-host="true"
+              className="atelier-field min-h-11 w-full min-w-0 bg-transparent px-2.5 text-sm text-[var(--ink)] outline-none placeholder:text-[var(--muted)] sm:min-h-10"
+            />
+            {isSearching ? (
+              <button
+                type="button"
+                aria-label="Clear visual search"
+                onClick={() => {
+                  setSearchQuery("");
+                  setPage(0);
+                }}
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center text-[var(--muted)] outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] sm:h-9 sm:w-9"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            ) : null}
+          </div>
+          {isSearching ? (
+            <p
+              role="status"
+              aria-live="polite"
+              data-testid="labs-search-count"
+              className="tabular font-mono text-[11px] text-[var(--muted)]"
+            >
+              {filteredLabs.length} {filteredLabs.length === 1 ? "match" : "matches"} across {LABS.length} visuals
+            </p>
+          ) : null}
+        </div>
+
       {/* Toolbar: Unit Band Filters + Show Upcoming Switch + Clean Pagination */}
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           {availableBands.length > 2 ? (
             <div
@@ -326,11 +401,11 @@ export function ConceptLabsGalleryClient() {
         </div>
 
         {pageCount > 1 ? (
-          <div className="flex items-center gap-1.5">
+          <nav aria-label="Visuals pagination" data-testid="labs-top-pagination" className="flex items-center gap-1.5">
             <button
               type="button"
               disabled={safePage === 0}
-              onClick={() => setPage((value) => Math.max(0, Math.min(value, pageCount - 1) - 1))}
+              onClick={() => goToPage(safePage - 1)}
               className="atelier-press inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus-color)] disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-9"
             >
               Previous
@@ -341,19 +416,42 @@ export function ConceptLabsGalleryClient() {
             <button
               type="button"
               disabled={safePage >= pageCount - 1}
-              onClick={() =>
-                setPage((value) => Math.min(pageCount - 1, Math.min(value, pageCount - 1) + 1))
-              }
+              onClick={() => goToPage(safePage + 1)}
               className="atelier-press inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus-color)] disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-9"
             >
               Next
             </button>
-          </div>
+          </nav>
         ) : null}
       </div>
+      </div>
 
+      {visible.length === 0 ? (
+        <div
+          data-testid="labs-empty-search"
+          className="atelier-shelf mt-5 flex flex-col items-start gap-3 p-6"
+        >
+          <p className="text-sm font-medium text-[var(--ink)]">
+            No interactive visuals match “{searchQuery.trim()}”.
+          </p>
+          <p className="text-xs leading-relaxed text-[var(--muted)]">
+            Try a topic name like “fraction”, “slope”, “unit circle”, “derivative”, or “matrix”.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setSearchQuery("");
+              setUnitBand("all");
+              setPage(0);
+            }}
+            className="atelier-press inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3.5 text-xs font-medium text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:shadow-[var(--focus-ring)] sm:min-h-9"
+          >
+            Clear search
+          </button>
+        </div>
+      ) : (
       <ul
-        key={`labs-grid-${activeBand}-${safePage}`}
+        key={`labs-grid-${activeBand}-${safePage}-${normalizedQuery}`}
         className="malex-sheet-swap mt-5 grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
       >
         {visible.map((lab) => {
@@ -444,6 +542,42 @@ export function ConceptLabsGalleryClient() {
           );
         })}
       </ul>
+      )}
+
+      {pageCount > 1 ? (
+        <nav
+          aria-label="Bottom pagination"
+          data-testid="labs-bottom-pagination"
+          className="mt-6 flex items-center justify-between gap-3 border-t border-[var(--hairline)] pt-4"
+        >
+          <p className="tabular font-mono text-[11px] text-[var(--muted)]">
+            Page {safePage + 1} of {pageCount} · {filteredLabs.length} visuals
+          </p>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              aria-label="Previous page"
+              disabled={safePage === 0}
+              onClick={() => goToPage(safePage - 1, true)}
+              className="atelier-press inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus-color)] disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-9"
+            >
+              Previous
+            </button>
+            <span className="tabular px-1.5 font-mono text-[11px] text-[var(--muted)]">
+              {safePage + 1} / {pageCount}
+            </span>
+            <button
+              type="button"
+              aria-label="Next page"
+              disabled={safePage >= pageCount - 1}
+              onClick={() => goToPage(safePage + 1, true)}
+              className="atelier-press inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus-color)] disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-9"
+            >
+              Next
+            </button>
+          </div>
+        </nav>
+      ) : null}
     </div>
   );
 }

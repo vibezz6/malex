@@ -133,8 +133,8 @@ test.describe("Wave 1 — Platform Architecture, Speed & Cross-Device Vault", ()
     await page.getByRole("button", { name: /save note/i }).click();
     await expect(page.getByText(/Wave 1 unified vault note/i)).toBeVisible();
 
-    // Export unified backup from /settings
-    await page.goto("/settings");
+    // Export unified backup from /settings#data
+    await page.goto("/settings#data");
     await expect(page.getByTestId("settings-sync-status")).toContainText("Saved on this device");
     const downloadPromise = page.waitForEvent("download");
     await page.getByRole("button", { name: /export malex backup/i }).click();
@@ -159,7 +159,7 @@ test.describe("Wave 1 — Platform Architecture, Speed & Cross-Device Vault", ()
     const deviceB = await browser.newContext({ baseURL });
     const pageB = await deviceB.newPage();
     try {
-      await pageB.goto("/settings");
+      await pageB.goto("/settings#data");
       await pageB.getByRole("button", { name: /export malex backup/i }).waitFor({ timeout: 15_000 });
       await pageB.locator("#deltamu-import-file").setInputFiles(backupPath);
       await expect(pageB.getByText(/restored backup/i)).toBeVisible({ timeout: 10_000 });
@@ -195,7 +195,7 @@ test.describe("Wave 1 — Platform Architecture, Speed & Cross-Device Vault", ()
       consoleErrors.push(text);
     });
 
-    await page.goto("/settings");
+    await page.goto("/settings#data");
     const syncStatus = page.getByTestId("settings-sync-status");
     await expect(syncStatus).toBeVisible({ timeout: 15_000 });
     await expect(syncStatus).toContainText("Saved on this device");
