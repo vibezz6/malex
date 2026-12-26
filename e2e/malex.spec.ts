@@ -1,12 +1,28 @@
 import { expect, test } from "@playwright/test";
 
 test.describe("Malex core UI", () => {
-  test("branding, primary nav active state, and zero console errors", async ({ page }) => {
+  test("branding, primary nav active state, security headers, and zero console/CSP errors", async ({
+    page,
+  }) => {
     test.setTimeout(60_000);
     const pageErrors: string[] = [];
+    const consoleErrors: string[] = [];
     page.on("pageerror", (err) => pageErrors.push(err.message));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") consoleErrors.push(msg.text());
+    });
+    await page.addInitScript(() => {
+      const w = window as unknown as { __cspViolations?: string[] };
+      w.__cspViolations = [];
+      document.addEventListener("securitypolicyviolation", (event) => {
+        w.__cspViolations?.push(`${event.effectiveDirective}: ${event.blockedURI}`);
+      });
+    });
 
-    await page.goto("/");
+    const homeRes = await page.goto("/");
+    expect(homeRes?.headers()["content-security-policy"]).toContain("default-src 'self'");
+    expect(homeRes?.headers()["permissions-policy"]).toContain("camera=()");
+    expect(homeRes?.headers()["x-frame-options"]).toBe("DENY");
     await expect(page).toHaveTitle(/Malex/);
 
     await page.goto("/today");
@@ -21,6 +37,11 @@ test.describe("Malex core UI", () => {
     await expect(page).toHaveURL(/\/review/, { timeout: 15_000 });
     await expect(primaryNav.locator('a[aria-current="page"]')).toContainText("Review", { timeout: 15_000 });
 
+    const cspViolations = await page.evaluate(
+      () => (window as unknown as { __cspViolations?: string[] }).__cspViolations ?? [],
+    );
+    expect(cspViolations).toEqual([]);
+    expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
   });
 

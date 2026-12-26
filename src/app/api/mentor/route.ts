@@ -1,10 +1,13 @@
 import { metric } from "@vercel/functions";
 import { generateText } from "ai";
 import { NextResponse } from "next/server";
-import { checkCopilotRateLimit } from "@/features/deltamu/copilotEngine";
 import {
+  checkCopilotRateLimit,
+  rateLimitHeaders,
+} from "@/features/deltamu/copilotEngine";
+import {
+  buildGatewayProviderOptions,
   clientKeyFromRequest,
-  FALLBACK_MODELS,
   resolveMalexGatewayModel,
 } from "@/features/deltamu/copilotTools";
 import {
@@ -20,6 +23,7 @@ import type { DeltaMuState } from "@/features/deltamu/types";
 
 export const dynamic = "force-dynamic";
 const GATEWAY_TIMEOUT_MS = 6000;
+const MAX_MENTOR_BODY_BYTES = 262_144;
 
 type MentorResponse = Omit<MentorQueryResult, "mode"> & {
   mode: "deterministic" | "gateway";
@@ -59,6 +63,7 @@ function gatewaySystemPrompt(mentorMode?: MentorStyleMode): string {
 
 async function maybeEnhance(
   request: Request,
+  clientKey: string,
   result: MentorQueryResult,
   question: string,
   mentorMode?: MentorStyleMode,
@@ -84,10 +89,10 @@ async function maybeEnhance(
       maxRetries: 1,
       abortSignal: controller.signal,
       providerOptions: {
-        gateway: {
-          models: FALLBACK_MODELS,
-          caching: "auto",
-        },
+        gateway: buildGatewayProviderOptions({
+          clientKey,
+          tags: ["app:malex", "feature:mentor", `style:${mentorMode ?? "default"}`],
+        }),
       },
     });
 
@@ -105,29 +110,70 @@ async function maybeEnhance(
 
 export async function POST(request: Request) {
   const startedAt = performance.now();
-  const rate = checkCopilotRateLimit(clientKeyFromRequest(request, "mentor"));
+  const clientKey = clientKeyFromRequest(request, "mentor");
+  const rate = checkCopilotRateLimit(clientKey);
+  const rlHeaders = rateLimitHeaders(rate);
   if (!rate.allowed) {
-    metric("mentor.requests", 1, { mode: "rejected", outcome: "rate_limited", style: "unknown" });
+    metric("mentor.requests", 1, {
+      mode: "rejected",
+      outcome: "rate_limited",
+      reason: rate.policy,
+      style: "unknown",
+    });
     metric("mentor.duration_ms", Math.round(performance.now() - startedAt), {
       mode: "rejected",
       outcome: "rate_limited",
     });
     return NextResponse.json(
       { ok: false, error: "Too many mentor requests. Pause a moment and try again." },
-      { status: 429, headers: { "Retry-After": String(rate.retryAfterSec) } },
+      { status: 429, headers: rlHeaders },
     );
   }
 
-  let body: unknown;
+  let rawText = "";
   try {
-    body = await request.json();
+    rawText = await request.text();
   } catch {
     metric("mentor.requests", 1, { mode: "rejected", outcome: "bad_request", style: "unknown" });
     metric("mentor.duration_ms", Math.round(performance.now() - startedAt), {
       mode: "rejected",
       outcome: "bad_request",
     });
-    return NextResponse.json({ ok: false, error: "Expected a JSON body." }, { status: 400 });
+    return NextResponse.json(
+      { ok: false, error: "Expected a JSON body." },
+      { status: 400, headers: rlHeaders },
+    );
+  }
+
+  if (Buffer.byteLength(rawText, "utf8") > MAX_MENTOR_BODY_BYTES) {
+    metric("mentor.requests", 1, {
+      mode: "rejected",
+      outcome: "payload_too_large",
+      style: "unknown",
+    });
+    metric("mentor.duration_ms", Math.round(performance.now() - startedAt), {
+      mode: "rejected",
+      outcome: "payload_too_large",
+    });
+    return NextResponse.json(
+      { ok: false, error: "Mentor request payload is too large." },
+      { status: 413, headers: rlHeaders },
+    );
+  }
+
+  let body: unknown;
+  try {
+    body = JSON.parse(rawText);
+  } catch {
+    metric("mentor.requests", 1, { mode: "rejected", outcome: "bad_request", style: "unknown" });
+    metric("mentor.duration_ms", Math.round(performance.now() - startedAt), {
+      mode: "rejected",
+      outcome: "bad_request",
+    });
+    return NextResponse.json(
+      { ok: false, error: "Expected a JSON body." },
+      { status: 400, headers: rlHeaders },
+    );
   }
 
   if (!body || typeof body !== "object" || Array.isArray(body)) {
@@ -136,7 +182,10 @@ export async function POST(request: Request) {
       mode: "rejected",
       outcome: "bad_request",
     });
-    return NextResponse.json({ ok: false, error: "Expected a JSON body." }, { status: 400 });
+    return NextResponse.json(
+      { ok: false, error: "Expected a JSON body." },
+      { status: 400, headers: rlHeaders },
+    );
   }
 
   const rawQuestion = (body as { question?: unknown }).question;
@@ -146,7 +195,10 @@ export async function POST(request: Request) {
       mode: "rejected",
       outcome: "bad_request",
     });
-    return NextResponse.json({ ok: false, error: "Question is required." }, { status: 400 });
+    return NextResponse.json(
+      { ok: false, error: "Question is required." },
+      { status: 400, headers: rlHeaders },
+    );
   }
 
   const question = rawQuestion.trim().slice(0, MENTOR_QUESTION_MAX);
@@ -157,6 +209,7 @@ export async function POST(request: Request) {
   const deterministic = answerMentorQuery({ question, state, mentorMode, pinnedNodeId });
   const { response: result, fallback } = await maybeEnhance(
     request,
+    clientKey,
     deterministic,
     question,
     mentorMode,
@@ -172,5 +225,5 @@ export async function POST(request: Request) {
     outcome,
   });
 
-  return NextResponse.json({ ok: true, ...result });
+  return NextResponse.json({ ok: true, ...result }, { headers: rlHeaders });
 }

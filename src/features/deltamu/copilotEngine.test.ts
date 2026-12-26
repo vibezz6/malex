@@ -1,3 +1,8 @@
+import {
+  buildGatewayProviderOptions,
+  buildGatewaySafetyIdentifier,
+  clientKeyFromRequest,
+} from "./copilotTools";
 import { describe, expect, it } from "vitest";
 import katex from "katex";
 import { createInitialState } from "./mastery";
@@ -7,7 +12,10 @@ import {
   buildCopilotSystemPrompt,
   buildDeterministicCopilotReply,
   buildProposedCodexPin,
+  BURST_LIMIT_MAX,
   checkCopilotRateLimit,
+  RATE_LIMIT_MAX,
+  rateLimitHeaders,
   CODEX_PIN_XP,
   encodeCopilotDirectivesFrame,
   extractCopilotDirectives,
@@ -97,16 +105,49 @@ describe("P2.1 Socratic AI Co-Pilot engine", () => {
     expect(actions.some((a) => a.kind === "prerequisite" && a.href.includes("/session/"))).toBe(true);
   });
 
-  it("enforces sliding-window rate limits cleanly", () => {
+  it("enforces dual-window burst and sliding-window rate limits with consistent headers", () => {
     resetCopilotRateLimitForTests();
     for (let i = 0; i < 3; i += 1) {
       expect(checkCopilotRateLimit("ip-test", 10_000 + i * 100, 3, 60_000).allowed).toBe(true);
     }
     const blocked = checkCopilotRateLimit("ip-test", 10_500, 3, 60_000);
     expect(blocked.allowed).toBe(false);
+    expect(blocked.policy).toBe("window");
     expect(blocked.retryAfterSec).toBeGreaterThan(0);
-    // Recovers after window slides past
     expect(checkCopilotRateLimit("ip-test", 80_000, 3, 60_000).allowed).toBe(true);
+
+    // Burst limit triggers before sustained 60s limit
+    resetCopilotRateLimitForTests();
+    for (let i = 0; i < BURST_LIMIT_MAX; i += 1) {
+      const ok = checkCopilotRateLimit("ip-burst", 100_000 + i * 200);
+      expect(ok.allowed).toBe(true);
+      expect(ok.remaining).toBe(RATE_LIMIT_MAX - (i + 1));
+    }
+    const burstBlocked = checkCopilotRateLimit("ip-burst", 102_000);
+    expect(burstBlocked.allowed).toBe(false);
+    expect(burstBlocked.policy).toBe("burst");
+    const hdrs = rateLimitHeaders(burstBlocked);
+    expect(hdrs["X-RateLimit-Limit"]).toBe(String(BURST_LIMIT_MAX));
+    expect(hdrs["X-RateLimit-Remaining"]).toBe("0");
+    expect(Number(hdrs["Retry-After"])).toBeGreaterThan(0);
+    expect(hdrs["X-RateLimit-Policy"]).toBe(`${BURST_LIMIT_MAX};w=10`);
+
+    // Prefer trusted x-vercel-forwarded-for and hash safetyIdentifier without PII
+    const req = new Request("http://localhost/api/mentor", {
+      headers: { "x-vercel-forwarded-for": "203.0.113.5", "x-forwarded-for": "1.2.3.4" },
+    });
+    const key = clientKeyFromRequest(req, "mentor");
+    expect(key).toBe("mentor:203.0.113.5");
+    const safetyId = buildGatewaySafetyIdentifier(key);
+    expect(safetyId).toMatch(/^malex_[a-f0-9]{32}$/);
+    expect(safetyId.length).toBeLessThanOrEqual(64);
+    expect(safetyId).not.toContain("203.0.113.5");
+    const opts = buildGatewayProviderOptions({
+      clientKey: key,
+      tags: ["app:malex", "app:malex", "feature:mentor"],
+    });
+    expect(opts.tags).toEqual(["app:malex", "feature:mentor"]);
+    expect(opts.safetyIdentifier).toBe(safetyId);
   });
 
   it("encodes and strips complete or partial mid-stream tool directive frames cleanly", () => {

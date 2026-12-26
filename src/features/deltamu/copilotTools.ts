@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { createGateway, tool, type streamText } from "ai";
 import { z } from "zod";
 import { hasConceptLab } from "./conceptLabRegistry";
@@ -8,11 +9,53 @@ export const DEFAULT_PRIMARY_MODEL = "anthropic/claude-haiku-4.5";
 export const FALLBACK_MODELS = ["google/gemini-2.5-flash"];
 
 const SYMBOL_FOR_REQ_CONTEXT = Symbol.for("@vercel/request-context");
+const MAX_GATEWAY_TAGS = 10;
+const MAX_GATEWAY_TAG_LEN = 64;
 
 export function clientKeyFromRequest(request: Request, scope: "copilot" | "mentor"): string {
-  const fwd = request.headers.get("x-forwarded-for");
+  const vercelFwd = request.headers.get("x-vercel-forwarded-for");
+  const fwd = vercelFwd || request.headers.get("x-forwarded-for");
   const ip = fwd ? fwd.split(",")[0]?.trim() || "anon" : request.headers.get("x-real-ip")?.trim() || "anon";
   return `${scope}:${ip}`;
+}
+
+/**
+ * Opaque per-client safety identifier (<= 64 chars, zero PII) forwarded by AI Gateway
+ * to providers so abuse isolation never affects unrelated learners.
+ */
+export function buildGatewaySafetyIdentifier(clientKey: string): string {
+  const digest = createHash("sha256").update(clientKey).digest("hex").slice(0, 32);
+  return `malex_${digest}`;
+}
+
+/**
+ * Builds AI Gateway providerOptions with model fallbacks, prompt caching, sanitized
+ * reporting tags (<= 10 tags, 1..64 chars), and an opaque safetyIdentifier.
+ */
+export function buildGatewayProviderOptions(params: {
+  clientKey: string;
+  tags: readonly string[];
+}): {
+  models: string[];
+  caching: "auto";
+  tags: string[];
+  safetyIdentifier: string;
+} {
+  const seen = new Set<string>();
+  const cleanTags: string[] = [];
+  for (const raw of params.tags) {
+    if (cleanTags.length >= MAX_GATEWAY_TAGS) break;
+    const tag = raw.trim().slice(0, MAX_GATEWAY_TAG_LEN);
+    if (!tag || seen.has(tag)) continue;
+    seen.add(tag);
+    cleanTags.push(tag);
+  }
+  return {
+    models: FALLBACK_MODELS,
+    caching: "auto",
+    tags: cleanTags,
+    safetyIdentifier: buildGatewaySafetyIdentifier(params.clientKey),
+  };
 }
 
 function getRequestContextOidcToken(): string | undefined {

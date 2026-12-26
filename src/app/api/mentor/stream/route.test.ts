@@ -145,10 +145,12 @@ describe("POST /api/mentor/stream", () => {
         model: { __mockGatewayModel: "anthropic/claude-haiku-4.5" },
         maxOutputTokens: 260,
         providerOptions: {
-          gateway: {
+          gateway: expect.objectContaining({
             models: ["google/gemini-2.5-flash"],
             caching: "auto",
-          },
+            tags: ["app:malex", "feature:tutor", "persona:coach", "hint:t2"],
+            safetyIdentifier: expect.stringMatching(/^malex_[a-f0-9]{32}$/),
+          }),
         },
       }),
     );
@@ -255,10 +257,21 @@ describe("POST /api/mentor/stream", () => {
     expect(rejectText).toContain("3x = 21");
   });
 
-  it("rate limits excessive requests from the same IP with 429", async () => {
-    const makeRateReq = () =>
+  it("rejects oversized stream request bodies with 413 before JSON parsing", async () => {
+    const huge = new Request("http://localhost/api/mentor/stream", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-forwarded-for": "10.0.0.88" },
+      body: JSON.stringify({ ...BASE_BODY, question: "x".repeat(20_000) }),
+    });
+    const res = await POST(huge);
+    expect(res.status).toBe(413);
+    expect(res.headers.get("X-RateLimit-Limit")).toBe("20");
+  });
+
+  it("enforces burst and sliding-window rate limits with consistent X-RateLimit-* headers", async () => {
+    const makeRateReq = (ip: string) =>
       makeRequest(
-        { "x-forwarded-for": "10.0.0.99" },
+        { "x-forwarded-for": ip },
         {
           nodeId: "place-value",
           problemPrompt: "What is the value of $8$ in $865$?",
@@ -268,12 +281,29 @@ describe("POST /api/mentor/stream", () => {
         },
       );
 
-    for (let i = 0; i < 20; i += 1) {
-      expect((await POST(makeRateReq())).status).toBe(200);
+    for (let i = 0; i < 8; i += 1) {
+      const ok = await POST(makeRateReq("10.0.0.99"));
+      expect(ok.status).toBe(200);
+      expect(ok.headers.get("X-RateLimit-Remaining")).toBe(String(20 - (i + 1)));
     }
-    const limited = await POST(makeRateReq());
-    expect(limited.status).toBe(429);
-    expect(Number(limited.headers.get("Retry-After"))).toBeGreaterThan(0);
+    const burstLimited = await POST(makeRateReq("10.0.0.99"));
+    expect(burstLimited.status).toBe(429);
+    expect(burstLimited.headers.get("X-RateLimit-Policy")).toBe("8;w=10");
+    expect(Number(burstLimited.headers.get("Retry-After"))).toBeGreaterThan(0);
+
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
+      for (let i = 0; i < 20; i += 1) {
+        if (i === 8 || i === 16) vi.advanceTimersByTime(11_000);
+        expect((await POST(makeRateReq("10.0.0.98"))).status).toBe(200);
+      }
+      const windowLimited = await POST(makeRateReq("10.0.0.98"));
+      expect(windowLimited.status).toBe(429);
+      expect(windowLimited.headers.get("X-RateLimit-Policy")).toBe("20;w=60");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("passes AI SDK v7 tools + StepsPad/weakPrerequisites context, appends directives frame, and emits custom metrics", async () => {
