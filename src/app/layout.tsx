@@ -33,8 +33,18 @@ export const metadata: Metadata = {
   description:
     "A calm, adaptive math studio from basics to Calculus — 3-minute placement, step-by-step course path, and smart review.",
   applicationName: "Malex",
-  manifest: "/manifest.json",
-  icons: { icon: "/favicon.svg" },
+  appleWebApp: {
+    capable: true,
+    title: "Malex",
+    statusBarStyle: "default",
+  },
+  icons: {
+    icon: [
+      { url: "/favicon.svg", type: "image/svg+xml" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
 };
 
 export const viewport: Viewport = {

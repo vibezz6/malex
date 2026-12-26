@@ -9,6 +9,7 @@ import type {
   VaultNoteRecord,
   VaultPinRecord,
 } from "./types";
+import { clearSyncQueue } from "./syncQueue";
 import {
   clearLocalVaultKeys,
   completedLabMissionsNeedUpload,
@@ -140,6 +141,7 @@ export function clearLocalDeltaMuStorage(): void {
     // Ignore storage errors
   }
   clearLocalVaultKeys();
+  clearSyncQueue();
 }
 
 export function exportDeltaMuBackupJson(state: DeltaMuState): string {
@@ -1118,9 +1120,13 @@ export async function pullDeltaMuFromCloud(): Promise<{
   authenticated: boolean;
   state: DeltaMuState;
   pushResult?: PushSyncResult;
+  offline?: boolean;
 }> {
   const local = readLocalDeltaMuState();
   if (!isBrowser()) return { authenticated: false, state: local };
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    return { authenticated: false, state: local, offline: true };
+  }
   try {
     const res = await fetch("/api/deltamu/sync", {
       method: "GET",
@@ -1145,6 +1151,7 @@ export async function pullDeltaMuFromCloud(): Promise<{
         ? mergeDeltaMuStates(createInitialState(), remoteState)
         : createInitialState();
       clearLocalVaultKeys();
+      clearSyncQueue();
       writeStoredOwner(data.userId);
       writeLocalDeltaMuState(cleanRemote);
       mirrorVaultStateToLocalStorage(cleanRemote);
@@ -1176,6 +1183,9 @@ export async function pushDeltaMuToCloud(
   options: { replace?: boolean } = {},
 ): Promise<PushSyncResult> {
   if (!isBrowser()) return "anonymous";
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    return "unavailable";
+  }
   try {
     const payloadState = options.replace ? state : hydrateLocalVaultIntoState(state);
     const res = await fetch("/api/deltamu/sync", {
