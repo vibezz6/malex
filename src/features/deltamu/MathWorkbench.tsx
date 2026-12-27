@@ -563,7 +563,7 @@ export function WorkbenchLayout({
 
 function tabClass(selected: boolean, disabled: boolean): string {
   const base =
-    "inline-flex min-h-11 min-w-0 w-full items-center justify-center gap-1.5 rounded-[calc(var(--radius)-2px)] border px-2 text-[11px] font-medium outline-none transition-colors focus-visible:shadow-[var(--focus-ring)] sm:min-h-9 sm:text-xs @[460px]:gap-1 @[460px]:px-1.5 tablet-touch:min-h-11";
+    "relative inline-flex min-h-11 min-w-0 w-full items-center justify-center gap-1.5 rounded-[calc(var(--radius)-2px)] border px-2 text-[11px] font-medium outline-none transition-colors focus-visible:shadow-[var(--focus-ring)] sm:min-h-9 sm:text-xs @[460px]:gap-1 @[460px]:px-1 @[460px]:text-[11px] @[540px]:px-1.5 @[540px]:text-xs tablet-touch:min-h-11";
   if (disabled) {
     return `${base} cursor-not-allowed border-transparent text-[var(--muted)]/45`;
   }
@@ -777,8 +777,8 @@ export function MathWorkbench({
                 <Icon
                   className={
                     selected
-                      ? "h-3.5 w-3.5 shrink-0 text-[var(--accent)]"
-                      : "h-3.5 w-3.5 shrink-0 opacity-75"
+                      ? "h-3.5 w-3.5 shrink-0 text-[var(--accent)] @[460px]:h-3 @[460px]:w-3 @[540px]:h-3.5 @[540px]:w-3.5"
+                      : "h-3.5 w-3.5 shrink-0 opacity-75 @[460px]:h-3 @[460px]:w-3 @[540px]:h-3.5 @[540px]:w-3.5"
                   }
                   aria-hidden
                 />
@@ -794,7 +794,7 @@ export function MathWorkbench({
                   <span
                     data-testid="lab-tab-mission-indicator"
                     aria-hidden="true"
-                    className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]"
+                    className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)] @[460px]:absolute @[460px]:right-1 @[460px]:top-1 @[540px]:static"
                   />
                 ) : null}
               </button>
