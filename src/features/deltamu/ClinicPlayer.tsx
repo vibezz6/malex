@@ -443,8 +443,8 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
                   aria-pressed={scratchpadOpen && workbenchTab === "copilot"}
                   className={
                     scratchpadOpen && workbenchTab === "copilot"
-                      ? "inline-flex min-h-9 shrink-0 items-center gap-1 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--accent)_40%,var(--hairline))] bg-[var(--accent-soft)] px-2.5 text-xs font-medium text-[var(--accent-text)] transition-colors"
-                      : "inline-flex min-h-9 shrink-0 items-center gap-1 rounded-[var(--radius)] px-2.5 text-xs font-medium text-[var(--muted)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)]"
+                      ? "inline-flex min-h-9 shrink-0 items-center gap-1 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--accent)_40%,var(--hairline))] bg-[var(--accent-soft)] px-2.5 text-xs font-medium text-[var(--accent-text)] transition-colors tablet-touch:min-h-11 tablet-touch:min-w-11"
+                      : "inline-flex min-h-9 shrink-0 items-center gap-1 rounded-[var(--radius)] px-2.5 text-xs font-medium text-[var(--muted)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)] tablet-touch:min-h-11 tablet-touch:min-w-11"
                   }
                 >
                   <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden />
@@ -459,7 +459,7 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
                 type="button"
                 aria-label={soundMuted ? "Unmute sound effects" : "Mute sound effects"}
                 onClick={toggleSound}
-                className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-[var(--radius)] text-[var(--muted)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)]"
+                className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-[var(--radius)] text-[var(--muted)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)] tablet-touch:min-h-11 tablet-touch:min-w-11"
               >
                 {soundMuted ? (
                   <VolumeX className="h-3.5 w-3.5" aria-hidden />

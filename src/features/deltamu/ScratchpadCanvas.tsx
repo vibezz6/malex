@@ -226,7 +226,7 @@ function paintCanvas(
 
 function drawButtonClass(pressed: boolean): string {
   return [
-    "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-[var(--radius)] border px-2.5 text-xs font-medium transition-colors sm:min-h-9 sm:min-w-9",
+    "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-[var(--radius)] border px-2.5 text-xs font-medium transition-colors sm:min-h-9 sm:min-w-9 tablet-touch:min-h-11 tablet-touch:min-w-11",
     "outline-none focus-visible:shadow-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-45",
     pressed
       ? "border-[color-mix(in_srgb,var(--accent)_45%,var(--hairline))] bg-[var(--accent-soft)] text-[var(--accent-text)]"

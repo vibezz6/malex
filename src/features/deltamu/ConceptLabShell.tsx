@@ -266,7 +266,7 @@ export function ConceptLabShell<P = unknown>({
           aria-expanded={false}
           data-testid="lab-guided-checks-toggle"
           onClick={() => setChecksOpen(true)}
-          className="mt-3 flex min-h-11 w-full items-center justify-between gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 py-2 text-left text-xs transition-colors hover:border-[var(--accent)] sm:min-h-9"
+          className="mt-3 flex min-h-11 w-full items-center justify-between gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 py-2 text-left text-xs transition-colors hover:border-[var(--accent)] sm:min-h-9 tablet-touch:min-h-11"
         >
           <span className="font-medium text-[var(--ink)]">
             Guided checks
@@ -296,7 +296,7 @@ export function ConceptLabShell<P = unknown>({
                 aria-expanded={true}
                 data-testid="lab-guided-checks-toggle"
                 onClick={() => setChecksOpen(false)}
-                className="inline-flex min-h-11 items-center gap-1 rounded-[var(--radius)] px-2 text-[11px] font-medium text-[var(--muted)] transition-colors hover:text-[var(--ink)] sm:min-h-8"
+                className="inline-flex min-h-11 items-center gap-1 rounded-[var(--radius)] px-2 text-[11px] font-medium text-[var(--muted)] transition-colors hover:text-[var(--ink)] sm:min-h-8 tablet-touch:min-h-11"
               >
                 <span>Hide checks</span>
                 <ChevronDown className="h-3.5 w-3.5 rotate-180" aria-hidden />
@@ -342,7 +342,7 @@ export function ConceptLabShell<P = unknown>({
                     aria-pressed={selected}
                     onClick={() => selectMission(idx)}
                     className={[
-                      "atelier-press inline-flex min-h-11 items-center justify-center gap-1 rounded-[var(--radius)] border px-2 py-0.5 font-mono text-[11px] font-medium transition-colors sm:min-h-8 sm:px-2.5",
+                      "atelier-press inline-flex min-h-11 items-center justify-center gap-1 rounded-[var(--radius)] border px-2 py-0.5 font-mono text-[11px] font-medium transition-colors sm:min-h-8 sm:px-2.5 tablet-touch:min-h-11",
                       selected
                         ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]"
                         : solved
@@ -373,7 +373,7 @@ export function ConceptLabShell<P = unknown>({
             <button
               type="button"
               onClick={() => setShowMissionHint((open) => !open)}
-              className="inline-flex min-h-11 items-center gap-1 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)] sm:min-h-8 sm:px-2.5"
+              className="inline-flex min-h-11 items-center gap-1 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)] sm:min-h-8 sm:px-2.5 tablet-touch:min-h-11"
             >
               <Lightbulb className="h-3 w-3" aria-hidden />
               <span>{showMissionHint ? "Hide hint" : "Hint"}</span>
@@ -385,7 +385,7 @@ export function ConceptLabShell<P = unknown>({
                   lastWinKeyRef.current = null;
                   onApplyParams(activeMission.initialParams);
                 }}
-                className="inline-flex min-h-11 items-center gap-1 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)] sm:min-h-8 sm:px-2.5"
+                className="inline-flex min-h-11 items-center gap-1 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)] sm:min-h-8 sm:px-2.5 tablet-touch:min-h-11"
               >
                 <span>Reset check</span>
               </button>
@@ -417,8 +417,8 @@ export function ConceptLabShell<P = unknown>({
                     onClick={() => selectMission(nextMissionIdx)}
                     className={
                       allChecksComplete && !sidePanel && practiceNodeId
-                        ? "atelier-press inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] sm:min-h-9"
-                        : "atelier-press inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] bg-[var(--accent)] px-3.5 text-xs font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] sm:min-h-9"
+                        ? "atelier-press inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] sm:min-h-9 tablet-touch:min-h-11"
+                        : "atelier-press inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] bg-[var(--accent)] px-3.5 text-xs font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] sm:min-h-9 tablet-touch:min-h-11"
                     }
                   >
                     <span>Next check</span>
@@ -433,7 +433,7 @@ export function ConceptLabShell<P = unknown>({
                     data-prefetch-node={practiceNodeId}
                     onPointerEnter={() => prefetchStudyTopic(practiceNodeId, { includeLab: false })}
                     onFocus={() => prefetchStudyTopic(practiceNodeId, { includeLab: false })}
-                    className="atelier-press inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-[var(--radius)] bg-[var(--accent)] px-4 text-xs font-semibold text-[var(--accent-fg)] shadow-[var(--sheet-shadow)] transition-colors hover:bg-[var(--accent-hover)] sm:min-h-9 sm:w-auto"
+                    className="atelier-press inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-[var(--radius)] bg-[var(--accent)] px-4 text-xs font-semibold text-[var(--accent-fg)] shadow-[var(--sheet-shadow)] transition-colors hover:bg-[var(--accent-hover)] sm:min-h-9 sm:w-auto tablet-touch:min-h-11"
                   >
                     <span>Practice This Topic</span>
                     <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden />
@@ -551,8 +551,8 @@ export function LabPresetButton({ active = false, onClick, children }: LabPreset
       onClick={onClick}
       className={
         active
-          ? "atelier-press inline-flex min-h-11 items-center whitespace-nowrap rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent-soft)] px-3 font-mono text-xs font-semibold text-[var(--accent-text)] sm:min-h-9"
-          : "atelier-press inline-flex min-h-11 items-center whitespace-nowrap rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-xs text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--ink)] sm:min-h-9"
+          ? "atelier-press inline-flex min-h-11 items-center whitespace-nowrap rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent-soft)] px-3 font-mono text-xs font-semibold text-[var(--accent-text)] sm:min-h-9 tablet-touch:min-h-11"
+          : "atelier-press inline-flex min-h-11 items-center whitespace-nowrap rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-xs text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--ink)] sm:min-h-9 tablet-touch:min-h-11"
       }
     >
       {children}

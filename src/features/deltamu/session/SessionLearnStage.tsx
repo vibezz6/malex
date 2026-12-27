@@ -202,7 +202,7 @@ export function SessionLearnStage({
 
             <Link
               href={`/mentor?topic=${encodeURIComponent(node.id)}`}
-              className="inline-flex min-h-11 items-center rounded-[var(--radius)] px-2 text-xs font-medium text-[var(--muted)] underline decoration-[var(--hairline)] underline-offset-4 transition-colors hover:text-[var(--ink)] hover:decoration-[var(--accent)] sm:ml-auto sm:min-h-10"
+              className="inline-flex min-h-11 items-center rounded-[var(--radius)] px-2 text-xs font-medium text-[var(--muted)] underline decoration-[var(--hairline)] underline-offset-4 transition-colors hover:text-[var(--ink)] hover:decoration-[var(--accent)] sm:ml-auto sm:min-h-10 tablet-touch:min-h-11"
             >
               Ask Tutor
             </Link>

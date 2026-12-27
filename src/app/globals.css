@@ -9,6 +9,15 @@
   }
 }
 
+/* Tablet touch & Apple Pencil (iPad Portrait, Landscape, Split View — never mobile < 768px) */
+@custom-variant tablet-touch (@media (min-width: 768px) and (pointer: coarse));
+
+/* Mouse / Trackpad Desktop (PC, Mac, or iPad with external pointer) */
+@custom-variant desktop-fine (@media (min-width: 768px) and (pointer: fine) and (hover: hover));
+
+/* Short-height tablet/laptop landscape (iPad 1024x768, 1180x820, MacBook 1280x800) */
+@custom-variant landscape-compact (@media (min-width: 768px) and (max-height: 860px));
+
 /* ============================================================
    Whisper-Clean Atelier · Light Pink (Sakura Default)
    Clean, minimal, zero-mental-fog surfaces with WCAG AA ink pairs.

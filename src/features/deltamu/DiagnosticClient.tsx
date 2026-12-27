@@ -328,7 +328,7 @@ export function DiagnosticClient() {
           <div className="mx-auto flex h-14 w-full max-w-4xl items-center justify-between gap-3 px-4 sm:px-6">
             <Link
               href="/today"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] px-2 text-sm text-[var(--muted)] transition-colors hover:text-[var(--ink)] sm:min-h-10"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] px-2 text-sm text-[var(--muted)] transition-colors hover:text-[var(--ink)] sm:min-h-10 tablet-touch:min-h-11"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden />
               <span>Today</span>
@@ -339,7 +339,7 @@ export function DiagnosticClient() {
             <button
               type="button"
               onClick={restartDiagnostic}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] px-2 text-xs text-[var(--muted)] transition-colors hover:text-[var(--ink)] sm:min-h-10"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] px-2 text-xs text-[var(--muted)] transition-colors hover:text-[var(--ink)] sm:min-h-10 tablet-touch:min-h-11"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden />
               <span>Retake</span>
@@ -430,7 +430,7 @@ export function DiagnosticClient() {
                         data-prefetch-node={item.id}
                         onPointerEnter={() => prefetchStudyTopic(item.id, { includeLab: true })}
                         onFocus={() => prefetchStudyTopic(item.id, { includeLab: true })}
-                        className="inline-flex min-h-11 max-w-full items-center gap-1 rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-3 py-1 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] sm:min-h-8 sm:px-2.5"
+                        className="inline-flex min-h-11 max-w-full items-center gap-1 rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-3 py-1 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] sm:min-h-8 sm:px-2.5 tablet-touch:min-h-11"
                       >
                         <span className="truncate">{item.title}</span>
                       </Link>
@@ -553,7 +553,7 @@ export function DiagnosticClient() {
         <div className="mx-auto flex w-full min-w-0 max-w-4xl items-center justify-between gap-3 py-1 sm:gap-5">
           <Link
             href="/today"
-            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-[var(--radius)] px-2 text-sm text-[var(--muted)] transition-colors hover:text-[var(--ink)] sm:min-h-10 sm:min-w-0"
+            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-[var(--radius)] px-2 text-sm text-[var(--muted)] transition-colors hover:text-[var(--ink)] sm:min-h-10 sm:min-w-0 tablet-touch:min-h-11 tablet-touch:min-w-11"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden />
             <span>Exit</span>
@@ -649,8 +649,8 @@ export function DiagnosticClient() {
                   onClick={() => setAnswerMode("type")}
                   className={
                     answerMode === "type"
-                      ? "inline-flex min-h-11 min-w-11 items-center justify-center rounded-[calc(var(--radius)-2px)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-medium text-[var(--ink)] shadow-xs sm:min-h-9 sm:min-w-10"
-                      : "inline-flex min-h-11 min-w-11 items-center justify-center rounded-[calc(var(--radius)-2px)] border border-transparent px-3 text-[var(--muted)] hover:text-[var(--ink)] sm:min-h-9 sm:min-w-10"
+                      ? "inline-flex min-h-11 min-w-11 items-center justify-center rounded-[calc(var(--radius)-2px)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-medium text-[var(--ink)] shadow-xs sm:min-h-9 sm:min-w-10 tablet-touch:min-h-11 tablet-touch:min-w-11"
+                      : "inline-flex min-h-11 min-w-11 items-center justify-center rounded-[calc(var(--radius)-2px)] border border-transparent px-3 text-[var(--muted)] hover:text-[var(--ink)] sm:min-h-9 sm:min-w-10 tablet-touch:min-h-11 tablet-touch:min-w-11"
                   }
                 >
                   Type
@@ -664,8 +664,8 @@ export function DiagnosticClient() {
                   onClick={() => setAnswerMode("choice")}
                   className={
                     answerMode === "choice"
-                      ? "inline-flex min-h-11 min-w-11 items-center justify-center rounded-[calc(var(--radius)-2px)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-medium text-[var(--ink)] shadow-xs sm:min-h-9 sm:min-w-10"
-                      : "inline-flex min-h-11 min-w-11 items-center justify-center rounded-[calc(var(--radius)-2px)] border border-transparent px-3 text-[var(--muted)] hover:text-[var(--ink)] sm:min-h-9 sm:min-w-10"
+                      ? "inline-flex min-h-11 min-w-11 items-center justify-center rounded-[calc(var(--radius)-2px)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-medium text-[var(--ink)] shadow-xs sm:min-h-9 sm:min-w-10 tablet-touch:min-h-11 tablet-touch:min-w-11"
+                      : "inline-flex min-h-11 min-w-11 items-center justify-center rounded-[calc(var(--radius)-2px)] border border-transparent px-3 text-[var(--muted)] hover:text-[var(--ink)] sm:min-h-9 sm:min-w-10 tablet-touch:min-h-11 tablet-touch:min-w-11"
                   }
                 >
                   Choices
@@ -738,7 +738,7 @@ export function DiagnosticClient() {
                       data-testid="diagnostic-inputmode-toggle"
                       aria-pressed={useThumbPad}
                       onClick={() => setUseThumbPad((prev) => !prev)}
-                      className={`inline-flex min-h-11 shrink-0 items-center gap-1 rounded-[var(--radius)] px-2 font-mono text-[11px] text-[var(--muted)] transition-colors hover:text-[var(--ink)] sm:min-h-10 ${useThumbPad ? "" : "sm:hidden"}`}
+                      className={`inline-flex min-h-11 shrink-0 items-center gap-1 rounded-[var(--radius)] px-2 font-mono text-[11px] text-[var(--muted)] transition-colors hover:text-[var(--ink)] sm:min-h-10 tablet-touch:min-h-11 ${useThumbPad ? "" : "sm:hidden"}`}
                     >
                       <span>{useThumbPad ? "Thumb Pad" : "OS Keys"}</span>
                     </button>
