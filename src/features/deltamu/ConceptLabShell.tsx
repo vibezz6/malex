@@ -1,8 +1,11 @@
 "use client";
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
 import { ArrowRight, CheckCircle2, ChevronDown, Lightbulb, RotateCcw } from "lucide-react";
 import { MathText } from "@/features/stem/desk/StemMath";
+import { prefetchStudyTopic, scheduleIdlePrefetch } from "./adaptivePrefetch";
+import { ConceptLabNodeProvider, useConceptLabNodeId } from "./conceptLabNodeContext";
 import { useOptionalDeltaMuContext } from "./DeltaMuContext";
 import {
   bankLabMissionXp,
@@ -17,7 +20,7 @@ import { playMasteryArpeggio } from "./soundEngine";
 import { readLocalDeltaMuState, writeLocalDeltaMuState } from "./storage";
 import { VAULT_SYNCED_EVENT } from "./vaultSync";
 
-export type { LabMission };
+export { ConceptLabNodeProvider, type LabMission };
 
 const ConceptLabCompactContext = createContext(false);
 const ConceptLabSidePanelContext = createContext(false);
@@ -104,6 +107,8 @@ export function ConceptLabShell<P = unknown>({
 }: ConceptLabShellProps<P>) {
   const compact = useContext(ConceptLabCompactContext);
   const sidePanel = useContext(ConceptLabSidePanelContext);
+  const contextNodeId = useConceptLabNodeId();
+  const practiceNodeId = missionNodeId ?? contextNodeId;
   const deltaMuCtx = useOptionalDeltaMuContext();
   const hasMissions = Boolean(!compact && missions && missions.length > 0 && params !== undefined);
   const [activeMissionIdx, setActiveMissionIdx] = useState(0);
@@ -205,7 +210,20 @@ export function ConceptLabShell<P = unknown>({
   const nextMissionIdx =
     missions && activeMissionIdx + 1 < missions.length ? activeMissionIdx + 1 : null;
 
-  const completedCount = missions ? missions.filter((m) => completedIds.includes(m.id)).length : 0;
+  const completedCount = missions
+    ? missions.filter((m) => completedIds.includes(m.id) || (activeMission?.id === m.id && isLiveWin)).length
+    : 0;
+  const allChecksComplete = Boolean(
+    hasMissions && missions && missions.length > 0 && completedCount === missions.length,
+  );
+
+  useEffect(() => {
+    if (!allChecksComplete || !practiceNodeId || sidePanel) return;
+    return scheduleIdlePrefetch(
+      () => prefetchStudyTopic(practiceNodeId, { includeLab: false }),
+      { dwellMs: 300 },
+    );
+  }, [allChecksComplete, practiceNodeId, sidePanel]);
 
   return (
     <div
@@ -285,13 +303,37 @@ export function ConceptLabShell<P = unknown>({
               </button>
             </div>
           ) : null}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
-                Guided Checks
+          <div className="space-y-2" data-testid="lab-guided-checks-header">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
+                  Guided Checks
+                </span>
+                <span
+                  data-testid="lab-guided-checks-progress"
+                  className="tabular font-mono text-[11px] text-[var(--muted)]"
+                >
+                  {completedCount}/{missions.length} done
+                </span>
+              </div>
+
+              <span
+                className={[
+                  "tabular inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium",
+                  isCompleted
+                    ? "border-[color-mix(in_srgb,var(--ok)_35%,var(--hairline))] bg-[var(--surface)] text-[var(--ok)]"
+                    : "border-[var(--hairline)] bg-[var(--surface)] text-[var(--muted)]",
+                ].join(" ")}
+              >
+                {isCompleted
+                  ? "Completed"
+                  : `Check ${activeMission.difficulty} of ${missions.length}`}
               </span>
+            </div>
+
+            <div className="grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:items-center">
               {missions.map((m, idx) => {
-                const solved = completedIds.includes(m.id);
+                const solved = completedIds.includes(m.id) || (activeMission?.id === m.id && isLiveWin);
                 const selected = idx === activeMissionIdx;
                 return (
                   <button
@@ -300,35 +342,24 @@ export function ConceptLabShell<P = unknown>({
                     aria-pressed={selected}
                     onClick={() => selectMission(idx)}
                     className={[
-                      "inline-flex min-h-11 items-center gap-1 rounded-[var(--radius)] border px-2.5 py-0.5 font-mono text-[11px] font-medium transition-colors sm:min-h-8 sm:px-2",
+                      "atelier-press inline-flex min-h-11 items-center justify-center gap-1 rounded-[var(--radius)] border px-2 py-0.5 font-mono text-[11px] font-medium transition-colors sm:min-h-8 sm:px-2.5",
                       selected
                         ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]"
-                        : "border-[var(--hairline)] bg-[var(--surface)] text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--ink)]",
+                        : solved
+                          ? "border-[color-mix(in_srgb,var(--ok)_35%,var(--hairline))] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--accent)]"
+                          : "border-[var(--hairline)] bg-[var(--surface)] text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--ink)]",
                     ].join(" ")}
                   >
                     {solved ? (
-                      <CheckCircle2 className="h-3 w-3 text-[var(--ok)]" aria-hidden />
+                      <CheckCircle2 className="h-3 w-3 shrink-0 text-[var(--ok)]" aria-hidden />
                     ) : null}
-                    <span>
+                    <span className="truncate">
                       {m.difficulty} · {MISSION_DIFFICULTY_LABEL[m.difficulty]}
                     </span>
                   </button>
                 );
               })}
             </div>
-
-            <span
-              className={[
-                "tabular inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium",
-                isCompleted
-                  ? "border-[color-mix(in_srgb,var(--ok)_35%,var(--hairline))] bg-[var(--surface)] text-[var(--ok)]"
-                  : "border-[var(--hairline)] bg-[var(--surface)] text-[var(--muted)]",
-              ].join(" ")}
-            >
-              {isCompleted
-                ? "Completed"
-                : `Check ${activeMission.difficulty} of ${missions.length}`}
-            </span>
           </div>
 
           <p className="mt-2 text-xs font-semibold text-[var(--ink)]">
@@ -379,15 +410,46 @@ export function ConceptLabShell<P = unknown>({
               <p className="mt-1 text-xs leading-relaxed text-[var(--ink)]">
                 <MathText text={activeMission.insightBridge} />
               </p>
-              {nextMissionIdx !== null ? (
-                <button
-                  type="button"
-                  onClick={() => selectMission(nextMissionIdx)}
-                  className="mt-2.5 inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] bg-[var(--accent)] px-3 text-xs font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] sm:min-h-9"
+              <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                {nextMissionIdx !== null ? (
+                  <button
+                    type="button"
+                    onClick={() => selectMission(nextMissionIdx)}
+                    className={
+                      allChecksComplete && !sidePanel && practiceNodeId
+                        ? "atelier-press inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] sm:min-h-9"
+                        : "atelier-press inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] bg-[var(--accent)] px-3.5 text-xs font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] sm:min-h-9"
+                    }
+                  >
+                    <span>Next check</span>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+                  </button>
+                ) : null}
+
+                {allChecksComplete && !sidePanel && practiceNodeId ? (
+                  <Link
+                    href={`/session/${practiceNodeId}`}
+                    data-testid="lab-practice-topic-cta"
+                    data-prefetch-node={practiceNodeId}
+                    onPointerEnter={() => prefetchStudyTopic(practiceNodeId, { includeLab: false })}
+                    onFocus={() => prefetchStudyTopic(practiceNodeId, { includeLab: false })}
+                    className="atelier-press inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-[var(--radius)] bg-[var(--accent)] px-4 text-xs font-semibold text-[var(--accent-fg)] shadow-[var(--sheet-shadow)] transition-colors hover:bg-[var(--accent-hover)] sm:min-h-9 sm:w-auto"
+                  >
+                    <span>Practice This Topic</span>
+                    <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                  </Link>
+                ) : null}
+              </div>
+
+              {allChecksComplete ? (
+                <p
+                  data-testid="lab-all-checks-complete"
+                  className="mt-2 text-[11px] font-medium text-[var(--ok)]"
                 >
-                  <span>Next check</span>
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-                </button>
+                  {sidePanel
+                    ? `All ${missions.length} checks complete — ready to solve on your own.`
+                    : `All ${missions.length} checks complete — jump straight into practice while the visual is fresh.`}
+                </p>
               ) : null}
             </div>
           ) : null}
@@ -444,10 +506,10 @@ export function LabSlider({
           {valueText}
         </span>
       </div>
-      <div className="relative flex h-11 w-full min-w-0 items-center">
-        <div className="pointer-events-none relative h-1 w-full rounded-full bg-[var(--hairline)]">
+      <div className="relative flex h-11 w-full min-w-0 items-center px-1">
+        <div className="pointer-events-none relative h-1.5 w-full rounded-full bg-[var(--sunken)]">
           <div
-            className="absolute inset-y-0 left-0 rounded-full bg-[var(--accent)]"
+            className="absolute inset-y-0 left-0 rounded-full bg-[var(--progress-fill)]"
             style={{ width: `${pct}%` }}
           />
         </div>
@@ -467,7 +529,7 @@ export function LabSlider({
         />
         <span
           aria-hidden
-          className="pointer-events-none absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[var(--surface)] bg-[var(--accent)] ring-1 ring-[var(--focus-color)] transition-transform peer-active:scale-110 peer-focus-visible:scale-115 peer-focus-visible:shadow-[var(--focus-ring)]"
+          className="pointer-events-none absolute top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[var(--surface)] bg-[var(--progress-fill)] shadow-sm ring-1 ring-[var(--focus-color)] transition-transform peer-active:scale-110 peer-focus-visible:scale-110 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--focus-color)]"
           style={{ left: `${pct}%` }}
         />
       </div>
@@ -489,8 +551,8 @@ export function LabPresetButton({ active = false, onClick, children }: LabPreset
       onClick={onClick}
       className={
         active
-          ? "inline-flex min-h-11 items-center whitespace-nowrap rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent-soft)] px-3 font-mono text-xs font-semibold text-[var(--accent-text)]"
-          : "inline-flex min-h-11 items-center whitespace-nowrap rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-xs text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--ink)]"
+          ? "atelier-press inline-flex min-h-11 items-center whitespace-nowrap rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent-soft)] px-3 font-mono text-xs font-semibold text-[var(--accent-text)] sm:min-h-9"
+          : "atelier-press inline-flex min-h-11 items-center whitespace-nowrap rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-xs text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--ink)] sm:min-h-9"
       }
     >
       {children}

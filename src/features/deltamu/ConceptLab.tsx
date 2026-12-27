@@ -1,6 +1,8 @@
 "use client";
 
+import type { ReactNode } from "react";
 import dynamic from "next/dynamic";
+import { ConceptLabNodeProvider } from "./conceptLabNodeContext";
 import {
   getConceptLabGroup,
   getConceptLabKind,
@@ -97,20 +99,28 @@ export function ConceptLab({ nodeId }: { nodeId: string }) {
   const kind = getConceptLabKind(nodeId);
   if (!kind) return null;
 
+  let content: ReactNode = null;
   switch (getConceptLabGroup(kind)) {
     case "foundations":
-      return <FoundationsGroup kind={kind} nodeId={nodeId} />;
+      content = <FoundationsGroup kind={kind} nodeId={nodeId} />;
+      break;
     case "algebra-precalc":
-      return <AlgebraPrecalcGroup kind={kind} nodeId={nodeId} />;
+      content = <AlgebraPrecalcGroup kind={kind} nodeId={nodeId} />;
+      break;
     case "calculus":
-      return <CalculusGroup kind={kind} nodeId={nodeId} />;
+      content = <CalculusGroup kind={kind} nodeId={nodeId} />;
+      break;
     case "wave5":
-      return <Wave5Group kind={kind} nodeId={nodeId} />;
+      content = <Wave5Group kind={kind} nodeId={nodeId} />;
+      break;
     case "wave6":
-      return <Wave6Group kind={kind} nodeId={nodeId} />;
+      content = <Wave6Group kind={kind} nodeId={nodeId} />;
+      break;
     case "wave7":
-      return <Wave7Group kind={kind} nodeId={nodeId} />;
+      content = <Wave7Group kind={kind} nodeId={nodeId} />;
+      break;
     default:
       return null;
   }
+  return <ConceptLabNodeProvider nodeId={nodeId}>{content}</ConceptLabNodeProvider>;
 }
