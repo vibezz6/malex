@@ -122,8 +122,8 @@ export function ScratchpadToggle({
       onClick={onClick}
       className={
         pressed
-          ? "inline-flex min-h-11 shrink-0 items-center rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--accent)_40%,var(--hairline))] bg-[var(--accent-soft)] px-3 text-xs font-medium text-[var(--accent-text)] outline-none transition-colors focus-visible:shadow-[var(--focus-ring)] sm:min-h-9"
-          : "inline-flex min-h-11 shrink-0 items-center rounded-[var(--radius)] border border-transparent bg-transparent px-3 text-xs font-medium text-[var(--muted)] outline-none transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] sm:min-h-9"
+          ? "inline-flex min-h-11 shrink-0 items-center rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--accent)_40%,var(--hairline))] bg-[var(--accent-soft)] px-3 text-xs font-medium text-[var(--accent-text)] outline-none transition-colors focus-visible:shadow-[var(--focus-ring)] sm:min-h-9 tablet-touch:min-h-11 tablet-touch:min-w-11"
+          : "inline-flex min-h-11 shrink-0 items-center rounded-[var(--radius)] border border-transparent bg-transparent px-3 text-xs font-medium text-[var(--muted)] outline-none transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] sm:min-h-9 tablet-touch:min-h-11 tablet-touch:min-w-11"
       }
     >
       Scratchpad
@@ -258,7 +258,7 @@ export function WorkbenchLayout({
 
 function tabClass(selected: boolean, disabled: boolean): string {
   const base =
-    "inline-flex min-h-11 min-w-0 w-full items-center justify-center gap-1.5 rounded-[calc(var(--radius)-2px)] border px-2 text-[11px] font-medium outline-none transition-colors focus-visible:shadow-[var(--focus-ring)] sm:min-h-9 sm:text-xs";
+    "inline-flex min-h-11 min-w-0 w-full items-center justify-center gap-1.5 rounded-[calc(var(--radius)-2px)] border px-2 text-[11px] font-medium outline-none transition-colors focus-visible:shadow-[var(--focus-ring)] sm:min-h-9 sm:text-xs tablet-touch:min-h-11";
   if (disabled) {
     return `${base} cursor-not-allowed border-transparent text-[var(--muted)]/45`;
   }

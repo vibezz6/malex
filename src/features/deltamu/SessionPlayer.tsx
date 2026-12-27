@@ -863,8 +863,8 @@ export function SessionPlayer({
                   onClick={() => setAnswerMode("type")}
                   className={
                     answerMode === "type"
-                      ? "inline-flex min-h-11 items-center rounded-[calc(var(--radius)-2px)] bg-[var(--surface)] px-2.5 font-medium text-[var(--ink)] shadow-2xs sm:min-h-9 sm:px-3"
-                      : "inline-flex min-h-11 items-center rounded-[calc(var(--radius)-2px)] px-2.5 text-[var(--muted)] hover:text-[var(--ink)] sm:min-h-9 sm:px-3"
+                      ? "inline-flex min-h-11 items-center justify-center rounded-[calc(var(--radius)-2px)] bg-[var(--surface)] px-2.5 font-medium text-[var(--ink)] shadow-2xs sm:min-h-9 sm:px-3 tablet-touch:min-h-11 tablet-touch:min-w-11"
+                      : "inline-flex min-h-11 items-center justify-center rounded-[calc(var(--radius)-2px)] px-2.5 text-[var(--muted)] hover:text-[var(--ink)] sm:min-h-9 sm:px-3 tablet-touch:min-h-11 tablet-touch:min-w-11"
                   }
                 >
                   Type
@@ -878,8 +878,8 @@ export function SessionPlayer({
                   onClick={() => setAnswerMode("choice")}
                   className={
                     answerMode === "choice"
-                      ? "inline-flex min-h-11 items-center rounded-[calc(var(--radius)-2px)] bg-[var(--surface)] px-2.5 font-medium text-[var(--ink)] shadow-2xs sm:min-h-9 sm:px-3"
-                      : "inline-flex min-h-11 items-center rounded-[calc(var(--radius)-2px)] px-2.5 text-[var(--muted)] hover:text-[var(--ink)] sm:min-h-9 sm:px-3"
+                      ? "inline-flex min-h-11 items-center justify-center rounded-[calc(var(--radius)-2px)] bg-[var(--surface)] px-2.5 font-medium text-[var(--ink)] shadow-2xs sm:min-h-9 sm:px-3 tablet-touch:min-h-11 tablet-touch:min-w-11"
+                      : "inline-flex min-h-11 items-center justify-center rounded-[calc(var(--radius)-2px)] px-2.5 text-[var(--muted)] hover:text-[var(--ink)] sm:min-h-9 sm:px-3 tablet-touch:min-h-11 tablet-touch:min-w-11"
                   }
                 >
                   Choices

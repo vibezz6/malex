@@ -307,7 +307,7 @@ export function SessionDrillFeedbackPanel({
             <button
               type="button"
               onClick={onAdvanceStep}
-              className="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-[var(--accent-text)] hover:underline sm:min-h-9"
+              className="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-[var(--accent-text)] hover:underline sm:min-h-9 tablet-touch:min-h-11"
             >
               <span>Next step</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden />
@@ -317,7 +317,7 @@ export function SessionDrillFeedbackPanel({
                 type="button"
                 data-testid="session-show-all-steps-btn"
                 onClick={onShowAllSteps}
-                className="inline-flex min-h-11 items-center text-xs font-medium text-[var(--muted)] transition-colors hover:text-[var(--ink)] sm:min-h-9"
+                className="inline-flex min-h-11 items-center text-xs font-medium text-[var(--muted)] transition-colors hover:text-[var(--ink)] sm:min-h-9 tablet-touch:min-h-11"
               >
                 Show all steps
               </button>
@@ -340,7 +340,7 @@ export function SessionDrillFeedbackPanel({
                 onPointerEnter={preloadCopilotPad}
                 onFocus={preloadCopilotPad}
                 onClick={onOpenCopilot}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] sm:min-h-9"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] sm:min-h-9 tablet-touch:min-h-11"
               >
                 <Sparkles className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" aria-hidden />
                 <span>Ask Tutor</span>
@@ -356,8 +356,8 @@ export function SessionDrillFeedbackPanel({
               }}
               className={
                 isTakeawaySaved
-                  ? "inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] bg-[color-mix(in_srgb,var(--ok)_12%,var(--surface))] px-3 text-xs font-medium text-[var(--ok)] sm:min-h-9"
-                  : "inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)] sm:min-h-9"
+                  ? "inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] bg-[color-mix(in_srgb,var(--ok)_12%,var(--surface))] px-3 text-xs font-medium text-[var(--ok)] sm:min-h-9 tablet-touch:min-h-11"
+                  : "inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)] sm:min-h-9 tablet-touch:min-h-11"
               }
             >
               {isTakeawaySaved ? (

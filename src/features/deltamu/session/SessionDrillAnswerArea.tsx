@@ -171,7 +171,7 @@ export function SessionDrillAnswerArea({
           <button
             type="button"
             onClick={onHideCodexAha}
-            className="inline-flex min-h-11 shrink-0 items-center rounded-[var(--radius)] px-2 font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--muted)] hover:text-[var(--ink)] sm:min-h-8"
+            className="inline-flex min-h-11 shrink-0 items-center rounded-[var(--radius)] px-2 font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--muted)] hover:text-[var(--ink)] sm:min-h-8 tablet-touch:min-h-11 tablet-touch:min-w-11"
           >
             Hide
           </button>
@@ -222,7 +222,7 @@ export function SessionDrillAnswerArea({
               <button
                 type="button"
                 onClick={onAdvanceGuide}
-                className="inline-flex min-h-9 items-center gap-1 text-xs font-semibold text-[var(--accent-text)] hover:underline"
+                className="inline-flex min-h-9 items-center gap-1 text-xs font-semibold text-[var(--accent-text)] hover:underline tablet-touch:min-h-11"
               >
                 <span>Reveal next step</span>
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden />
@@ -332,7 +332,7 @@ export function SessionDrillAnswerArea({
                   <button
                     type="button"
                     onClick={onToggleHint}
-                    className="inline-flex min-h-11 items-center gap-1.5 px-1.5 text-xs font-medium text-[var(--muted)] transition-colors hover:text-[var(--accent-text)] sm:min-h-10 sm:px-1"
+                    className="inline-flex min-h-11 items-center gap-1.5 px-1.5 text-xs font-medium text-[var(--muted)] transition-colors hover:text-[var(--accent-text)] sm:min-h-10 sm:px-1 tablet-touch:min-h-11 tablet-touch:px-2"
                   >
                     <Lightbulb className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden />
                     <span>{showHint ? "Hide hint" : "Hint"}</span>
@@ -342,7 +342,7 @@ export function SessionDrillAnswerArea({
                   <button
                     type="button"
                     onClick={onStartGuide}
-                    className="inline-flex min-h-11 items-center gap-1.5 px-1.5 text-xs font-medium text-[var(--muted)] transition-colors hover:text-[var(--accent-text)] sm:min-h-10 sm:px-1"
+                    className="inline-flex min-h-11 items-center gap-1.5 px-1.5 text-xs font-medium text-[var(--muted)] transition-colors hover:text-[var(--accent-text)] sm:min-h-10 sm:px-1 tablet-touch:min-h-11 tablet-touch:px-2"
                   >
                     <span>Walk me through</span>
                   </button>
@@ -352,7 +352,7 @@ export function SessionDrillAnswerArea({
                   data-testid="session-inputmode-toggle"
                   aria-pressed={useThumbPad}
                   onClick={onToggleThumbPad}
-                  className={`inline-flex min-h-11 items-center gap-1 px-1.5 font-mono text-[11px] text-[var(--muted)] transition-colors hover:text-[var(--ink)] sm:min-h-10 sm:px-1 ${useThumbPad ? "" : "sm:hidden"}`}
+                  className={`inline-flex min-h-11 items-center gap-1 px-1.5 font-mono text-[11px] text-[var(--muted)] transition-colors hover:text-[var(--ink)] sm:min-h-10 sm:px-1 tablet-touch:min-h-11 tablet-touch:px-2 ${useThumbPad ? "" : "sm:hidden"}`}
                 >
                   <span>{useThumbPad ? "Thumb Pad" : "OS Keys"}</span>
                 </button>
@@ -394,7 +394,7 @@ export function SessionDrillAnswerArea({
                   <button
                     type="button"
                     onClick={onToggleHint}
-                    className="inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-[var(--radius)] px-1.5 text-xs font-medium text-[var(--muted)] transition-colors hover:text-[var(--accent-text)] sm:min-h-10"
+                    className="inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-[var(--radius)] px-1.5 text-xs font-medium text-[var(--muted)] transition-colors hover:text-[var(--accent-text)] sm:min-h-10 tablet-touch:min-h-11 tablet-touch:px-2"
                   >
                     <Lightbulb className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" aria-hidden />
                     <span>{showHint ? "Hide hint" : "Hint"}</span>
@@ -405,7 +405,7 @@ export function SessionDrillAnswerArea({
                   <button
                     type="button"
                     onClick={onStartGuide}
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] px-1.5 text-xs font-medium text-[var(--muted)] transition-colors hover:text-[var(--accent-text)] sm:min-h-10"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] px-1.5 text-xs font-medium text-[var(--muted)] transition-colors hover:text-[var(--accent-text)] sm:min-h-10 tablet-touch:min-h-11 tablet-touch:px-2"
                   >
                     <span>Walk me through</span>
                   </button>
