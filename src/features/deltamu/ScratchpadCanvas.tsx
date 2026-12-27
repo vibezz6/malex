@@ -5,12 +5,31 @@ import {
   useEffect,
   useRef,
   useState,
+  type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import {
+  Axis3d,
+  Eraser,
+  Grip,
+  Pencil,
+  PenTool,
+  Redo2,
+  Square,
+  Trash2,
+  Undo2,
+} from "lucide-react";
+import {
+  computeQuadraticSegments,
   createScratchpadState,
+  isStylusEraserActive,
+  nextScratchPaper,
+  nextScratchWeight,
   resolveScratchPalette,
   scratchpadReducer,
+  shouldIgnorePointerForPalmRejection,
+  strokeBaseWidth,
+  strokeOpacity,
   strokesToPaint,
   type ScratchAction,
   type ScratchInk,
@@ -20,6 +39,7 @@ import {
   type ScratchPoint,
   type ScratchStroke,
   type ScratchTool,
+  type ScratchWeight,
 } from "./scratchpad";
 
 export interface ScratchpadCanvasProps {
@@ -31,9 +51,27 @@ export interface ScratchpadCanvasProps {
 const ERASER_MASK = "rgba(0, 0, 0, 1)";
 
 const INK_LABELS: Record<ScratchInk, string> = {
-  ink: "Black",
-  accent: "Rose",
-  ok: "Green",
+  ink: "Black ink",
+  accent: "Rose ink",
+  ok: "Green ink",
+};
+
+const WEIGHT_LABELS: Record<ScratchWeight, string> = {
+  fine: "Fine",
+  medium: "Medium",
+  highlighter: "Highlighter",
+};
+
+const PAPER_LABELS: Record<ScratchPaper, string> = {
+  blank: "Blank",
+  dots: "Dot grid",
+  axes: "XY axes",
+};
+
+const PAPER_SHORT_LABELS: Record<ScratchPaper, string> = {
+  blank: "Blank",
+  dots: "Dots",
+  axes: "XY",
 };
 
 function pointerPoints(canvas: HTMLCanvasElement, event: PointerEvent): ScratchPoint[] {
@@ -48,10 +86,15 @@ function pointerPoints(canvas: HTMLCanvasElement, event: PointerEvent): ScratchP
   }));
 }
 
-function pressureWidth(tool: ScratchTool, pressure: number | undefined): number {
-  const base = tool === "eraser" ? 18 : 2.4;
+function pressureWidth(
+  tool: ScratchTool,
+  weight: ScratchWeight | undefined,
+  pressure: number | undefined,
+): number {
+  const base = strokeBaseWidth(tool, weight);
+  if (tool === "pen" && weight === "highlighter") return base;
   const amount = pressure == null || pressure <= 0 ? 0.5 : Math.min(pressure, 1);
-  return Math.max(1, base * (0.35 + amount * 1.05));
+  return Math.max(1, base * (0.4 + amount * 0.95));
 }
 
 function inkColor(ink: ScratchInk, palette: ScratchPalette): string {
@@ -73,6 +116,7 @@ function drawStroke(
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   ctx.globalCompositeOperation = erasing ? "destination-out" : "source-over";
+  ctx.globalAlpha = strokeOpacity(stroke.tool, stroke.weight);
   ctx.strokeStyle = color;
   ctx.fillStyle = color;
 
@@ -82,7 +126,7 @@ function drawStroke(
     return;
   }
   if (rest.length === 0) {
-    const radius = Math.max(0.8, pressureWidth(stroke.tool, first.pressure) / 2);
+    const radius = Math.max(0.8, pressureWidth(stroke.tool, stroke.weight, first.pressure) / 2);
     ctx.beginPath();
     ctx.arc(first.x, first.y, radius, 0, Math.PI * 2);
     ctx.fill();
@@ -90,14 +134,30 @@ function drawStroke(
     return;
   }
 
-  let previous = first;
-  for (const point of rest) {
+  const segments = computeQuadraticSegments(stroke.points);
+
+  // Highlighter renders as one continuous translucent Bezier path to prevent dark overlap seams.
+  if (stroke.tool === "pen" && stroke.weight === "highlighter") {
     ctx.beginPath();
-    ctx.lineWidth = pressureWidth(stroke.tool, point.pressure ?? previous.pressure);
-    ctx.moveTo(previous.x, previous.y);
-    ctx.lineTo(point.x, point.y);
+    ctx.lineWidth = strokeBaseWidth(stroke.tool, stroke.weight);
+    const firstSeg = segments[0];
+    if (firstSeg) {
+      ctx.moveTo(firstSeg.fromX, firstSeg.fromY);
+      for (const seg of segments) {
+        ctx.quadraticCurveTo(seg.controlX, seg.controlY, seg.toX, seg.toY);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+    return;
+  }
+
+  for (const seg of segments) {
+    ctx.beginPath();
+    ctx.lineWidth = pressureWidth(stroke.tool, stroke.weight, seg.pressure);
+    ctx.moveTo(seg.fromX, seg.fromY);
+    ctx.quadraticCurveTo(seg.controlX, seg.controlY, seg.toX, seg.toY);
     ctx.stroke();
-    previous = point;
   }
   ctx.restore();
 }
@@ -224,24 +284,68 @@ function paintCanvas(
   ctx.drawImage(buffer, 0, 0, cssWidth, cssHeight);
 }
 
-function drawButtonClass(pressed: boolean): string {
+function toolBtnClass(pressed: boolean, extra = ""): string {
   return [
-    "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-[var(--radius)] border px-2.5 text-xs font-medium transition-colors sm:min-h-9 sm:min-w-9 tablet-touch:min-h-11 tablet-touch:min-w-11",
+    "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-[var(--radius)] border px-2 text-xs font-medium transition-colors sm:min-h-9 sm:min-w-9 tablet-touch:min-h-11 tablet-touch:min-w-11",
     "outline-none focus-visible:shadow-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-45",
     pressed
       ? "border-[color-mix(in_srgb,var(--accent)_45%,var(--hairline))] bg-[var(--accent-soft)] text-[var(--accent-text)]"
       : "border-[var(--hairline)] bg-[var(--surface)] text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--ink)] disabled:hover:border-[var(--hairline)] disabled:hover:text-[var(--muted)]",
-  ].join(" ");
+    extra,
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
-function PenSwatch({ token }: { token: ScratchInk }) {
+function ToolbarDivider() {
+  return <span aria-hidden="true" className="mx-0.5 h-5 w-px shrink-0 bg-[var(--hairline)]" />;
+}
+
+function PenSwatch({ token, selected }: { token: ScratchInk; selected: boolean }) {
   const tone =
     token === "accent"
       ? "bg-[var(--accent)]"
       : token === "ok"
         ? "bg-[var(--ok)]"
         : "bg-[var(--ink)]";
-  return <span className={`inline-block h-2.5 w-2.5 rounded-full ${tone}`} aria-hidden />;
+  return (
+    <span
+      className={[
+        "inline-block h-3.5 w-3.5 rounded-full transition-transform",
+        tone,
+        selected ? "scale-110 ring-2 ring-[var(--surface)] ring-offset-1 ring-offset-[var(--accent)]" : "",
+      ].join(" ")}
+      aria-hidden
+    />
+  );
+}
+
+function WeightGlyph({ weight }: { weight: ScratchWeight }) {
+  if (weight === "fine") {
+    return <span aria-hidden className="inline-block h-1.5 w-1.5 rounded-full bg-current" />;
+  }
+  if (weight === "highlighter") {
+    return (
+      <span
+        aria-hidden
+        className="inline-block h-3.5 w-2.5 rounded-[3px] bg-[var(--accent)] opacity-55"
+      />
+    );
+  }
+  return <span aria-hidden className="inline-block h-2.5 w-2.5 rounded-full bg-current" />;
+}
+
+function PaperIcon({ paper }: { paper: ScratchPaper }) {
+  if (paper === "dots") return <Grip className="h-3.5 w-3.5 shrink-0" aria-hidden />;
+  if (paper === "axes") return <Axis3d className="h-3.5 w-3.5 shrink-0" aria-hidden />;
+  return <Square className="h-3.5 w-3.5 shrink-0" aria-hidden />;
+}
+
+interface TouchTapGesture {
+  active: Map<number, { x: number; y: number }>;
+  maxFingers: number;
+  startTime: number;
+  moved: boolean;
 }
 
 export function ScratchpadCanvas({ paper, onPaperChange, problemKey }: ScratchpadCanvasProps) {
@@ -251,7 +355,17 @@ export function ScratchpadCanvas({ paper, onPaperChange, problemKey }: Scratchpa
   const pointerId = useRef<number | null>(null);
   const paperRef = useRef(paper);
   const problemKeyRef = useRef(problemKey);
+  const penDetectedRef = useRef(false);
+  const touchGestureRef = useRef<TouchTapGesture>({
+    active: new Map(),
+    maxFingers: 0,
+    startTime: 0,
+    moved: false,
+  });
+
   const [model, setModel] = useState(() => createScratchpadState({ paper }));
+  const [pencilOnly, setPencilOnly] = useState(false);
+  const [penDetected, setPenDetected] = useState(false);
   const modelRef = useRef(model);
   paperRef.current = paper;
 
@@ -320,86 +434,208 @@ export function ScratchpadCanvas({ paper, onPaperChange, problemKey }: Scratchpa
     };
   }, []);
 
-  const endPointer = (event: ReactPointerEvent<HTMLCanvasElement>) => {
-    if (pointerId.current !== event.pointerId) return;
-    pointerId.current = null;
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId);
+  const handleRootKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (!(event.metaKey || event.ctrlKey) || event.altKey) return;
+    const target = event.target as HTMLElement | null;
+    if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
+
+    const lower = event.key.toLowerCase();
+    if (lower === "z") {
+      event.preventDefault();
+      event.stopPropagation();
+      commit({ type: event.shiftKey ? "redo" : "undo" });
+    } else if (lower === "y" && !event.metaKey) {
+      event.preventDefault();
+      event.stopPropagation();
+      commit({ type: "redo" });
     }
-    commit({ type: "end" });
+  };
+
+  const releaseActiveStroke = (canvas: HTMLCanvasElement, id: number, cancelOnly: boolean) => {
+    if (pointerId.current !== id) return;
+    pointerId.current = null;
+    if (typeof canvas.hasPointerCapture === "function" && canvas.hasPointerCapture(id)) {
+      canvas.releasePointerCapture(id);
+    }
+    commit({ type: cancelOnly ? "undo" : "end" });
+  };
+
+  const finishTouchTracking = (id: number, cancelled: boolean) => {
+    const gesture = touchGestureRef.current;
+    if (!gesture.active.has(id)) return;
+    gesture.active.delete(id);
+    if (cancelled) gesture.moved = true;
+    if (gesture.active.size > 0) return;
+
+    const elapsed = Date.now() - gesture.startTime;
+    const fingers = gesture.maxFingers;
+    const wasTap = !gesture.moved && elapsed <= 360;
+    gesture.maxFingers = 0;
+    gesture.moved = false;
+    gesture.startTime = 0;
+
+    if (!wasTap) return;
+    if (fingers === 2) {
+      commit({ type: "undo" });
+    } else if (fingers === 3) {
+      commit({ type: "redo" });
+    }
+  };
+
+  const endPointer = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    if (event.pointerType === "touch") {
+      const wasMultiFinger = touchGestureRef.current.maxFingers >= 2;
+      releaseActiveStroke(event.currentTarget, event.pointerId, wasMultiFinger);
+      finishTouchTracking(event.pointerId, event.type === "pointercancel");
+      return;
+    }
+    releaseActiveStroke(event.currentTarget, event.pointerId, false);
   };
 
   return (
-    <div className="min-w-0 max-w-full space-y-2.5">
-      <div className="flex max-w-full flex-wrap items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-1.5">
+    <div
+      data-scratchpad-root="true"
+      onKeyDown={handleRootKeyDown}
+      className="flex min-h-0 min-w-0 max-w-full flex-1 flex-col gap-2"
+    >
+      <div
+        role="toolbar"
+        aria-label="Scratchpad tools"
+        data-testid="scratchpad-toolbar"
+        className="flex max-w-full shrink-0 flex-nowrap items-center gap-1 overflow-x-auto rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {/* Cluster 1: Pen & Eraser */}
         <button
           type="button"
+          aria-label="Pen"
+          title="Pen"
           aria-pressed={model.tool === "pen"}
           onClick={() => commit({ type: "tool", tool: "pen" })}
-          className={drawButtonClass(model.tool === "pen")}
+          className={toolBtnClass(model.tool === "pen")}
         >
-          Pen
+          <PenTool className="h-3.5 w-3.5 shrink-0" aria-hidden />
         </button>
         <button
           type="button"
+          aria-label="Eraser"
+          title="Eraser"
           aria-pressed={model.tool === "eraser"}
           onClick={() => commit({ type: "tool", tool: "eraser" })}
-          className={drawButtonClass(model.tool === "eraser")}
+          className={toolBtnClass(model.tool === "eraser")}
         >
-          Eraser
+          <Eraser className="h-3.5 w-3.5 shrink-0" aria-hidden />
         </button>
-        {(["ink", "accent", "ok"] as const).map((token) => (
-          <button
-            key={token}
-            type="button"
-            aria-pressed={model.ink === token}
-            onClick={() => commit({ type: "ink", ink: token })}
-            className={drawButtonClass(model.ink === token)}
-          >
-            <PenSwatch token={token} />
-            <span>{INK_LABELS[token]}</span>
-          </button>
-        ))}
-        {(
-          [
-            ["blank", "Blank"],
-            ["dots", "Dot grid"],
-            ["axes", "XY axes"],
-          ] as const
-        ).map(([value, label]) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={paper === value}
-            onClick={() => onPaperChange(value)}
-            className={drawButtonClass(paper === value)}
-          >
-            {label}
-          </button>
-        ))}
+
+        <ToolbarDivider />
+
+        {/* Cluster 2: 3 tactile ink swatches + stroke weight */}
+        {(["ink", "accent", "ok"] as const).map((token) => {
+          const selected = model.ink === token;
+          return (
+            <button
+              key={token}
+              type="button"
+              aria-label={INK_LABELS[token]}
+              title={INK_LABELS[token]}
+              aria-pressed={selected}
+              onClick={() => {
+                commit({ type: "ink", ink: token });
+                if (model.tool === "eraser") commit({ type: "tool", tool: "pen" });
+              }}
+              className={toolBtnClass(selected, "px-1.5")}
+            >
+              <PenSwatch token={token} selected={selected} />
+            </button>
+          );
+        })}
+
         <button
           type="button"
+          data-testid="scratchpad-weight-toggle"
+          aria-label={`Stroke weight: ${WEIGHT_LABELS[model.weight]}`}
+          title={`Stroke: ${WEIGHT_LABELS[model.weight]} (tap to cycle)`}
+          onClick={() => commit({ type: "weight", weight: nextScratchWeight(model.weight) })}
+          className={toolBtnClass(model.weight === "highlighter", "px-2")}
+        >
+          <WeightGlyph weight={model.weight} />
+        </button>
+
+        <ToolbarDivider />
+
+        {/* Cluster 3: Paper selector + Apple Pencil palm rejection */}
+        <button
+          type="button"
+          data-testid="scratchpad-paper-toggle"
+          aria-label={`Paper: ${PAPER_LABELS[paper]}`}
+          title={`Paper: ${PAPER_LABELS[paper]} (tap to cycle)`}
+          onClick={() => onPaperChange(nextScratchPaper(paper))}
+          className={toolBtnClass(paper !== "blank", "px-2")}
+        >
+          <PaperIcon paper={paper} />
+          <span className="text-[11px]">{PAPER_SHORT_LABELS[paper]}</span>
+        </button>
+
+        <button
+          type="button"
+          data-testid="scratchpad-pencil-only-toggle"
+          aria-pressed={pencilOnly}
+          aria-label={
+            pencilOnly
+              ? "Pencil only mode on — tap to allow finger drawing"
+              : "Finger and pencil drawing — tap for Pencil only palm rejection"
+          }
+          title={
+            pencilOnly
+              ? "Pencil only (palm rejection active — tap for Finger + Pencil)"
+              : "Finger + Pencil (tap for Pencil only)"
+          }
+          onClick={() => setPencilOnly((prev) => !prev)}
+          className={toolBtnClass(
+            pencilOnly,
+            penDetected || pencilOnly ? "px-2" : "hidden px-2 tablet-touch:inline-flex",
+          )}
+        >
+          <Pencil className="h-3.5 w-3.5 shrink-0" aria-hidden />
+          {pencilOnly ? (
+            <span
+              aria-hidden="true"
+              className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]"
+            />
+          ) : null}
+        </button>
+
+        <ToolbarDivider />
+
+        {/* Cluster 4: Undo / Redo / Clear */}
+        <button
+          type="button"
+          aria-label="Undo"
+          title="Undo (⌘Z · 2-finger tap)"
           disabled={model.undo.length === 0}
           onClick={() => commit({ type: "undo" })}
-          className={drawButtonClass(false)}
+          className={toolBtnClass(false)}
         >
-          Undo
+          <Undo2 className="h-3.5 w-3.5 shrink-0" aria-hidden />
         </button>
         <button
           type="button"
+          aria-label="Redo"
+          title="Redo (⌘⇧Z · 3-finger tap)"
           disabled={model.redo.length === 0}
           onClick={() => commit({ type: "redo" })}
-          className={drawButtonClass(false)}
+          className={toolBtnClass(false)}
         >
-          Redo
+          <Redo2 className="h-3.5 w-3.5 shrink-0" aria-hidden />
         </button>
         <button
           type="button"
+          aria-label="Clear"
+          title="Clear scratchpad"
           disabled={model.strokes.length === 0 && !model.draft}
           onClick={() => commit({ type: "clear" })}
-          className={drawButtonClass(false)}
+          className={toolBtnClass(false)}
         >
-          Clear
+          <Trash2 className="h-3.5 w-3.5 shrink-0" aria-hidden />
         </button>
       </div>
 
@@ -407,26 +643,85 @@ export function ScratchpadCanvas({ paper, onPaperChange, problemKey }: Scratchpa
         ref={frameRef}
         data-testid="scratchpad-paper-surface"
         data-paper={paper}
-        className="relative h-64 w-full max-w-full overflow-hidden rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] sm:h-72"
+        data-weight={model.weight}
+        data-pencil-only={pencilOnly ? "true" : "false"}
+        data-stroke-count={String(model.strokes.length)}
+        className="relative h-64 w-full max-w-full overflow-hidden rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] sm:h-72 md:h-auto md:min-h-[240px] md:flex-1 lg:flex-none lg:h-[clamp(24rem,calc(100dvh-13rem),46rem)]"
       >
         <canvas
           ref={canvasRef}
           aria-label="Scratchpad drawing canvas"
-          tabIndex={-1}
+          tabIndex={0}
           className="absolute inset-0 h-full w-full max-w-full touch-none outline-none"
           onPointerDown={(event) => {
-            if (event.button !== 0) return;
+            const native = event.nativeEvent;
+            const pType = event.pointerType || native.pointerType || "mouse";
             const canvas = event.currentTarget;
+
+            // Track touch fingers for 2-finger tap Undo / 3-finger tap Redo
+            if (pType === "touch") {
+              const gesture = touchGestureRef.current;
+              if (gesture.active.size === 0) {
+                gesture.startTime = Date.now();
+                gesture.moved = false;
+                gesture.maxFingers = 1;
+              }
+              gesture.active.set(event.pointerId, { x: event.clientX, y: event.clientY });
+              gesture.maxFingers = Math.max(gesture.maxFingers, gesture.active.size);
+
+              if (gesture.active.size >= 2) {
+                // Cancel any 1-finger stroke that just started before the 2nd finger landed
+                if (pointerId.current !== null) {
+                  releaseActiveStroke(canvas, pointerId.current, true);
+                }
+                return;
+              }
+            }
+
+            // Auto-enable Apple Pencil palm rejection on the first stylus stroke
+            if (pType === "pen" && !penDetectedRef.current) {
+              penDetectedRef.current = true;
+              setPenDetected(true);
+              setPencilOnly(true);
+            }
+
+            if (shouldIgnorePointerForPalmRejection(pType, pencilOnly)) {
+              return;
+            }
+
+            const barrelErasing = isStylusEraserActive(pType, event.buttons, event.button);
+            if (event.button !== 0 && !barrelErasing) return;
+
             pointerId.current = event.pointerId;
-            canvas.setPointerCapture(event.pointerId);
+            if (typeof canvas.setPointerCapture === "function") {
+              try {
+                canvas.setPointerCapture(event.pointerId);
+              } catch {
+                // Ignore synthetic test events without active pointer registration
+              }
+            }
             canvas.focus({ preventScroll: true });
             event.preventDefault();
-            const [first, ...rest] = pointerPoints(canvas, event.nativeEvent);
+            const [first, ...rest] = pointerPoints(canvas, native);
             if (!first) return;
-            commit({ type: "begin", point: first });
+            commit({
+              type: "begin",
+              point: first,
+              toolOverride: barrelErasing ? "eraser" : undefined,
+            });
             for (const point of rest) commit({ type: "extend", point });
           }}
           onPointerMove={(event) => {
+            if (event.pointerType === "touch") {
+              const gesture = touchGestureRef.current;
+              const origin = gesture.active.get(event.pointerId);
+              if (origin) {
+                const dx = event.clientX - origin.x;
+                const dy = event.clientY - origin.y;
+                if (dx * dx + dy * dy > 18 * 18) gesture.moved = true;
+              }
+              if (gesture.maxFingers >= 2) return;
+            }
             if (pointerId.current !== event.pointerId) return;
             for (const point of pointerPoints(event.currentTarget, event.nativeEvent)) {
               commit({ type: "extend", point });
