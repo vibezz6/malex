@@ -1,37 +1,27 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
-import {
-  AlertTriangle,
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  CheckCircle2,
-  Lightbulb,
-  Lock,
-  ChevronDown,
-  PenTool,
-  RotateCcw,
-  Sparkles,
-  Volume2,
-  VolumeX,
-} from "lucide-react";
+import { PenTool, Sparkles, Volume2, VolumeX } from "lucide-react";
 import { MathText } from "@/features/stem/desk/StemMath";
 import { checkMathAnswer } from "./answerCheck";
 import { formatAnswerGuidance } from "./answerFormat";
-import { generateClinicProblem, generateFreshClinicVariation } from "./clinicGenerators";
-import { ClinicDirectoryClient } from "./ClinicDirectoryClient";
 import {
-  computeClinicSummary,
-  getClinicBySlug,
-  isClinicUnlocked,
-} from "./clinicRegistry";
+  ClinicCompletionView,
+  type ClinicCompletionSummary,
+} from "./clinic/ClinicCompletionView";
+import {
+  ClinicFeedbackPanel,
+  type ClinicRepairFeedback,
+} from "./clinic/ClinicFeedbackPanel";
+import { ClinicLockedGate, ClinicNotFoundView } from "./clinic/ClinicGates";
+import { ClinicRepairArea } from "./clinic/ClinicRepairArea";
+import { ClinicHeader, ClinicSpotStage } from "./clinic/ClinicSpotStage";
+import { ClinicDirectoryClient } from "./ClinicDirectoryClient";
+import { generateClinicProblem, generateFreshClinicVariation } from "./clinicGenerators";
+import { getClinicBySlug, isClinicUnlocked } from "./clinicRegistry";
 import type { GeneratedClinicProblem } from "./clinicTypes";
 import { getNode } from "./graph";
 import { recordClinicRepair } from "./mastery";
-import { formatChoiceToMath } from "./MathFormat";
-import { MathInputBox } from "./MathInputBox";
 import {
   createEmptyMathDoc,
   deleteBackward,
@@ -40,12 +30,9 @@ import {
   serializeMathDoc,
   type MathDoc,
 } from "./mathInputModel";
-import { MathKeypad } from "./MathKeypad";
 import { MathWorkbench, ScratchpadToggle, WorkbenchLayout } from "./MathWorkbench";
 import { diagnoseMistake, diagnoseMistakeOrFallback } from "./mistakeDiagnosis";
-import { AtelierCompletionSheet } from "./session/AtelierCompletionSheet";
 import {
-  FireCreditNote,
   keypadModeForProblem,
   StudioHud,
   type StudioMobileAction,
@@ -58,7 +45,7 @@ import {
   setSoundMuted,
 } from "./soundEngine";
 import { recordClinicCompletion, recordMistakeSlip } from "./storage";
-import type { FireCreditDetail, GeneratedProblem } from "./types";
+import type { GeneratedProblem } from "./types";
 import { useDeltaMuState } from "./useDeltaMuState";
 import { useWorkbenchPrefs } from "./workbenchPrefs";
 
@@ -67,23 +54,6 @@ interface ClinicPlayerProps {
   slug?: string;
   /** Deterministic seed for unit/E2E tests. */
   initialSeed?: number;
-}
-
-interface RepairFeedback {
-  correct: boolean;
-  userAnswer: string;
-  assisted: boolean;
-  responseMs: number;
-  diagnosis: string | null;
-}
-
-interface ClinicCompletionSummary {
-  xpEarned: number;
-  accuracyPct: number;
-  spottedClean: boolean;
-  repairedClean: boolean;
-  fireCreditedNodeIds: string[];
-  fireDetails: FireCreditDetail[];
 }
 
 function clinicToProblemShim(problem: GeneratedClinicProblem): GeneratedProblem {
@@ -131,7 +101,7 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
   const [stepCursor, setStepCursor] = useState(1);
   const [copilotAssisted, setCopilotAssisted] = useState(false);
   const [soundMuted, setSoundMutedState] = useState(false);
-  const [feedback, setFeedback] = useState<RepairFeedback | null>(null);
+  const [feedback, setFeedback] = useState<ClinicRepairFeedback | null>(null);
   const [completion, setCompletion] = useState<ClinicCompletionSummary | null>(null);
 
   const startTimeRef = useRef<number>(Date.now());
@@ -401,142 +371,23 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
     );
   }
 
-  // Directory view on /session/clinic (no slug)
-  if (!slug) {
-    return <ClinicDirectoryClient />;
-  }
+  if (!slug) return <ClinicDirectoryClient />;
+  if (!meta || !problem) return <ClinicNotFoundView />;
+  if (!isClinicUnlocked(meta, state)) return <ClinicLockedGate meta={meta} node={node} />;
 
-  // Unknown slug
-  if (!meta || !problem) {
-    return (
-      <div className="min-h-dvh bg-[var(--bg)] px-4 py-12">
-        <div className="mx-auto w-full min-w-0 max-w-xl rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-6 shadow-[var(--sheet-shadow)]">
-          <h1 className="atelier-serif text-xl font-normal text-[var(--ink)]">
-            Exercise not found
-          </h1>
-          <p className="mt-2 text-sm text-[var(--muted)]">
-            That link does not match an available Spot the Mistake exercise.
-          </p>
-          <Link
-            href="/session/clinic"
-            className="mt-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-[var(--accent-text)] hover:underline"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden />
-            <span>Browse Spot the Mistake</span>
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
-  // Locked gate
-  if (!isClinicUnlocked(meta, state)) {
-    return (
-      <div className="min-h-dvh bg-[var(--bg)] px-4 py-10">
-        <section
-          data-testid="clinic-locked-gate"
-          className="mx-auto w-full min-w-0 max-w-xl rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-6 shadow-[var(--sheet-shadow)] sm:p-8"
-        >
-          <div className="inline-flex items-center gap-2 rounded-full border border-[var(--hairline)] bg-[var(--surface-2)] px-3 py-1 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">
-            <Lock className="h-3.5 w-3.5" aria-hidden />
-            <span>Unit {meta.tier} · Spot the Mistake · Locked</span>
-          </div>
-          <h1 className="atelier-serif mt-3 text-2xl font-normal tracking-tight text-[var(--ink)] sm:text-3xl">
-            {meta.title}
-          </h1>
-          <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
-            Start <span className="font-medium text-[var(--ink)]">{node?.title ?? meta.nodeId}</span> first so you have the right foundation for this exercise.
-          </p>
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            <Link
-              href={`/session/${encodeURIComponent(meta.nodeId)}`}
-              className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)]"
-            >
-              <span>View {node?.shortTitle ?? meta.nodeId}</span>
-              <ArrowRight className="h-4 w-4" aria-hidden />
-            </Link>
-            <Link
-              href="/session/clinic"
-              className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-[var(--muted)] hover:text-[var(--ink)]"
-            >
-              <ArrowLeft className="h-4 w-4" aria-hidden />
-              <span>All Exercises</span>
-            </Link>
-          </div>
-        </section>
-      </div>
-    );
-  }
-
-  // Completion View
   if (completion) {
-    const summaryAfter = computeClinicSummary(state);
-    const nextRec =
-      summaryAfter.recommendedClinic && summaryAfter.recommendedClinic.slug !== problem.slug
-        ? summaryAfter.recommendedClinic
-        : null;
-
     return (
-      <AtelierCompletionSheet
-        testId="clinic-complete"
-        badge={`Mistake Fixed · Unit ${problem.tier}`}
-        title={problem.title}
-        subtitle={problem.tier >= 7 ? <MathText text={problem.calcImpact} /> : "You spotted the wrong step and worked out the right answer."}
-        metrics={[
-          { label: "XP Earned", value: `+${completion.xpEarned}`, accent: true },
-          { label: "Clean Accuracy", value: `${completion.accuracyPct}%` },
-          {
-            label: "Cleared",
-            value: `${summaryAfter.completedClinics} / ${summaryAfter.totalClinics}`,
-          },
-        ]}
-        actions={
-          <>
-            {nextRec ? (
-              <Link
-                href={nextRec.href}
-                className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)]"
-              >
-                <span>Next: {nextRec.flawTag}</span>
-                <ArrowRight className="h-4 w-4" aria-hidden />
-              </Link>
-            ) : (
-              <Link
-                href="/review"
-                className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)]"
-              >
-                <span>Back to Review</span>
-                <ArrowRight className="h-4 w-4" aria-hidden />
-              </Link>
-            )}
-            <button
-              type="button"
-              onClick={handleFreshVariation}
-              className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
-            >
-              <RotateCcw className="h-4 w-4" aria-hidden />
-              <span>Try Another Variation</span>
-            </button>
-            <Link
-              href="/session/clinic"
-              className="inline-flex min-h-11 items-center px-3 py-2 text-sm font-medium text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
-            >
-              All Exercises
-            </Link>
-          </>
-        }
-      >
-        <FireCreditNote
-          nodeIds={completion.fireCreditedNodeIds}
-          details={completion.fireDetails}
-        />
-      </AtelierCompletionSheet>
+      <ClinicCompletionView
+        state={state}
+        problem={problem}
+        completion={completion}
+        onFreshVariation={handleFreshVariation}
+      />
     );
   }
 
   const progressPct = stage === "spot" ? 15 : feedback?.correct ? 100 : 55;
   const recoveryPrimary = Boolean(feedback && (!feedback.correct || feedback.assisted));
-
   const canUseCopilot = Boolean(node && problemShim);
 
   const mobileActions: StudioMobileAction[] = [
@@ -600,7 +451,10 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
                   <span>Tutor</span>
                 </button>
               ) : null}
-              <ScratchpadToggle pressed={scratchpadOpen && (!canUseCopilot || workbenchTab !== "copilot")} onClick={toggleScratchpadDrawer} />
+              <ScratchpadToggle
+                pressed={scratchpadOpen && (!canUseCopilot || workbenchTab !== "copilot")}
+                onClick={toggleScratchpadDrawer}
+              />
               <button
                 type="button"
                 aria-label={soundMuted ? "Unmute sound effects" : "Mute sound effects"}
@@ -649,201 +503,36 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
         />
       }
     >
-      <section className="atelier-hero-sheet malex-card-enter mx-auto w-full min-w-0 max-w-2xl border-t-2 border-t-[color-mix(in_srgb,var(--ochre)_55%,var(--hairline))] p-4 sm:p-8">
-        {/* Header + 2-Stage Stepper */}
-        <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
-          <div className="min-w-0">
-            <p className="os-kicker text-[var(--muted)]">
-              Spot the Mistake · Unit {problem.tier} · {problem.flawTag}
-            </p>
-            <h1 className="atelier-serif mt-0.5 text-lg font-normal tracking-tight text-[var(--ink)] sm:mt-1 sm:text-2xl">
-              {problem.title}
-            </h1>
-          </div>
-          <nav aria-label="Exercise steps" className="flex shrink-0 items-center gap-1.5">
-            <span
-              data-testid="clinic-stage-spot"
-              data-state={stage === "repair" ? "done" : "active"}
-              className={[
-                "inline-flex h-8 items-center gap-1 rounded-full border px-2.5 font-mono text-xs font-medium",
-                stage === "repair"
-                  ? "border-[color-mix(in_srgb,var(--ok)_40%,var(--hairline))] bg-[color-mix(in_srgb,var(--ok)_10%,var(--surface))] text-[var(--ok)]"
-                  : "border-[color-mix(in_srgb,var(--accent)_45%,var(--hairline))] bg-[var(--accent-soft)] text-[var(--accent-text)]",
-              ].join(" ")}
-            >
-              {stage === "repair" ? <Check className="h-3.5 w-3.5" aria-hidden /> : null}
-              <span>1. Spot</span>
-            </span>
-            <span
-              data-testid="clinic-stage-repair"
-              data-state={feedback?.correct ? "done" : stage === "repair" ? "active" : "upcoming"}
-              className={[
-                "inline-flex h-8 items-center gap-1 rounded-full border px-2.5 font-mono text-xs font-medium",
-                feedback?.correct
-                  ? "border-[color-mix(in_srgb,var(--ok)_40%,var(--hairline))] bg-[color-mix(in_srgb,var(--ok)_10%,var(--surface))] text-[var(--ok)]"
-                  : stage === "repair"
-                    ? "border-[color-mix(in_srgb,var(--accent)_45%,var(--hairline))] bg-[var(--accent-soft)] text-[var(--accent-text)]"
-                    : "border-[var(--hairline)] bg-[var(--surface-2)] text-[var(--muted)]",
-              ].join(" ")}
-            >
-              {feedback?.correct ? <Check className="h-3.5 w-3.5" aria-hidden /> : null}
-              <span>2. Repair</span>
-            </span>
-          </nav>
-        </div>
+      <section className="atelier-hero-sheet malex-card-enter mx-auto w-full min-w-0 max-w-[660px] border-t-2 border-t-[color-mix(in_srgb,var(--ochre)_55%,var(--hairline))] p-3.5 sm:p-8">
+        <ClinicHeader
+          problem={problem}
+          stage={stage}
+          repairedCorrect={Boolean(feedback?.correct)}
+        />
 
-        {/* Problem Statement */}
-        <div
-          data-testid="clinic-problem-statement"
-          className="mt-3 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--shelf)] px-4 py-3 text-sm leading-relaxed text-[var(--ink)] sm:mt-5 sm:px-5 sm:py-4 sm:text-base"
-        >
-          <p className="mb-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)] sm:mb-1">
-            Problem
-          </p>
-          <MathText text={problem.problemStatement} />
-        </div>
+        <ClinicSpotStage
+          problem={problem}
+          stage={stage}
+          wrongLines={wrongLines}
+          spotNote={spotNote}
+          onSelectLine={handleSelectLine}
+        />
 
-        {/* Student Solution Lines (Clickable in Stage 1; focused flagged line + collapsible full work in Stage 2) */}
-        <div className="mt-3.5 sm:mt-5">
-          {stage === "spot" ? (
-            <>
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--accent-text)]">
-                  Step 1 of 2 · Tap the line with the mistake
-                </p>
-                <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
-                  Student&rsquo;s work
-                </span>
-              </div>
-              <div
-                data-testid="clinic-notebook-sheet"
-                className="mt-2.5 divide-y divide-[var(--hairline)] overflow-hidden rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--shelf)] sm:mt-3"
-              >
-                {problem.studentLines.map((line) => {
-                  const wasWrongGuess = wrongLines.includes(line.lineNumber);
-                  return (
-                    <button
-                      key={line.lineNumber}
-                      type="button"
-                      data-testid={`clinic-line-${line.lineNumber}`}
-                      disabled={wasWrongGuess}
-                      onClick={() => handleSelectLine(line.lineNumber)}
-                      className={[
-                        "atelier-press group flex min-h-16 w-full items-stretch text-left outline-none transition-colors focus-visible:shadow-[var(--focus-ring)]",
-                        wasWrongGuess
-                          ? "cursor-default bg-[var(--surface-2)]/45 text-[var(--muted)] opacity-75"
-                          : "bg-[var(--surface)]/85 text-[var(--ink)] hover:bg-[color-mix(in_srgb,var(--ochre)_8%,var(--surface))]",
-                      ].join(" ")}
-                    >
-                      <span
-                        className={[
-                          "flex w-12 shrink-0 items-center justify-center border-r font-mono text-xs font-medium transition-colors sm:w-14",
-                          wasWrongGuess
-                            ? "border-[var(--hairline)] text-[var(--ok)]"
-                            : "border-[color-mix(in_srgb,var(--ochre)_28%,var(--hairline))] text-[var(--muted)] group-hover:border-[var(--ochre)] group-hover:text-[var(--ochre)]",
-                        ].join(" ")}
-                      >
-                        0{line.lineNumber}
-                      </span>
-                      <div className="flex min-w-0 flex-1 items-center justify-between gap-3 px-4 py-3 sm:px-5">
-                        <div className="min-w-0 flex-1">
-                          <span className="sr-only">{line.label}: </span>
-                          <div className="overflow-x-auto text-sm leading-relaxed sm:text-[15px]">
-                            <MathText text={line.math} />
-                          </div>
-                        </div>
-                        <span
-                          className={[
-                            "shrink-0 rounded-full border px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] transition-colors",
-                            wasWrongGuess
-                              ? "border-[color-mix(in_srgb,var(--ok)_30%,var(--hairline))] bg-[color-mix(in_srgb,var(--ok)_8%,var(--surface))] text-[var(--ok)]"
-                              : "border-[var(--hairline)] bg-[var(--surface)] text-[var(--muted)] group-hover:border-[color-mix(in_srgb,var(--ochre)_45%,var(--hairline))] group-hover:text-[var(--ochre)]",
-                          ].join(" ")}
-                        >
-                          {wasWrongGuess ? "Valid ✓" : "Mark flaw"}
-                        </span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </>
-          ) : (
-            <div className="space-y-2">
-              {problem.studentLines
-                .filter((line) => line.lineNumber === problem.flawedLine)
-                .map((line) => (
-                  <div
-                    key={line.lineNumber}
-                    data-testid={`clinic-line-${line.lineNumber}`}
-                    data-flawed="true"
-                    className="flex items-start justify-between gap-3 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--ochre)_48%,var(--hairline))] bg-[color-mix(in_srgb,var(--ochre)_8%,var(--surface))] px-3.5 py-2.5 sm:px-4 sm:py-3"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <span className="block font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--ochre)]">
-                        {line.label} · Mistake Spotted
-                      </span>
-                      <div className="mt-0.5 overflow-x-auto text-sm leading-relaxed text-[var(--ink)] sm:text-base">
-                        <MathText text={line.math} />
-                      </div>
-                    </div>
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--ochre)]" aria-hidden />
-                  </div>
-                ))}
-              <details
-                data-testid="clinic-other-lines-disclosure"
-                className="group rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)]/40"
-              >
-                <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] [&::-webkit-details-marker]:hidden">
-                  <span>Show other student lines</span>
-                  <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" aria-hidden />
-                </summary>
-                <div className="space-y-1.5 border-t border-[var(--hairline)] p-2.5">
-                  {problem.studentLines
-                    .filter((line) => line.lineNumber !== problem.flawedLine)
-                    .map((line) => (
-                      <div
-                        key={line.lineNumber}
-                        data-testid={`clinic-line-${line.lineNumber}`}
-                        data-flawed="false"
-                        className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--muted)]"
-                      >
-                        <span className="block font-mono text-[10px] uppercase tracking-[0.1em]">
-                          {line.label} · Valid
-                        </span>
-                        <div className="mt-0.5 overflow-x-auto text-sm">
-                          <MathText text={line.math} />
-                        </div>
-                      </div>
-                    ))}
-                </div>
-              </details>
-            </div>
-          )}
-
-          {spotNote && stage === "spot" ? (
-            <p
-              data-testid="clinic-spot-note"
-              role="status"
-              aria-live="polite"
-              className="mt-3 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--ochre)_35%,var(--hairline))] bg-[var(--surface-2)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--ink)]"
-            >
-              {spotNote}
-            </p>
-          ) : null}
-          <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">
-            {stage === "repair"
-              ? `Mistake spotted on Line ${problem.flawedLine}. Now solve for the repaired answer.`
-              : ""}
-          </p>
-        </div>
+        <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+          {stage === "repair"
+            ? `Mistake spotted on Line ${problem.flawedLine}. Now solve for the repaired answer.`
+            : ""}
+        </p>
 
         {/* Stage 2: Flaw Diagnosis + Counterexample + Repair Input */}
         {stage === "repair" ? (
-          <div data-testid="clinic-repair-stage" className="malex-step-spotlight mt-4 space-y-4 border-t border-[var(--hairline)] pt-4 sm:mt-5 sm:space-y-5 sm:pt-5">
+          <div
+            data-testid="clinic-repair-stage"
+            className="malex-step-spotlight mt-3.5 space-y-3.5 border-t border-[var(--hairline)] pt-3.5 sm:mt-5 sm:space-y-5 sm:pt-5"
+          >
             <div
               data-testid="clinic-flaw-breakdown"
-              className="space-y-2 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--accent)_30%,var(--hairline))] bg-[var(--surface-2)]/70 p-3.5 text-sm sm:p-4"
+              className="space-y-1.5 rounded-[var(--radius)] border border-[var(--hairline)] border-l-[3px] border-l-[var(--accent)] bg-[var(--shelf)] px-3.5 py-3 text-sm sm:space-y-2 sm:p-4"
             >
               <p className="font-semibold text-[var(--ink)]">
                 Why Line {problem.flawedLine} breaks — {problem.flawName}
@@ -871,235 +560,53 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
               <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--accent-text)]">
                 Step 2 of 2 · Solve It Correctly
               </p>
-              <div className="mt-2 mb-3.5 min-w-0 max-w-full overflow-x-auto text-center text-lg font-medium leading-snug text-[var(--ink)] sm:mt-2.5 sm:mb-5 sm:text-xl">
+              <div
+                data-testid="clinic-repair-stem"
+                className="malex-problem-stem mt-2 mb-3.5 min-w-0 max-w-full overflow-x-auto text-center text-[1.2rem] font-medium leading-snug text-[var(--ink)] sm:mt-2.5 sm:mb-5 sm:text-[1.45rem]"
+              >
                 <MathText text={problem.repairPrompt} />
               </div>
 
-              {showHint && !feedback ? (
-                <div className="mx-auto mb-5 max-w-md rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-3.5 text-sm text-[var(--muted)]">
-                  <span className="font-semibold text-[var(--ink)]">Hint: </span>
-                  <MathText text={problem.repairHint} />
-                </div>
-              ) : null}
-
-              {guideCursor > 0 && !feedback ? (
-                <div className="mx-auto mb-5 max-w-md rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-4">
-                  <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">
-                    Guided step {guideCursor} of {problem.repairSteps.length}
-                  </p>
-                  <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm text-[var(--ink)]">
-                    {problem.repairSteps.slice(0, guideCursor).map((step, i) => (
-                      <li key={i}>
-                        <MathText text={step} />
-                      </li>
-                    ))}
-                  </ol>
-                  {guideCursor < problem.repairSteps.length ? (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setGuideCursor((n) => Math.min(problem.repairSteps.length, n + 1))
-                      }
-                      className="mt-2.5 inline-flex min-h-10 items-center gap-1.5 text-xs font-semibold text-[var(--accent-text)] hover:underline"
-                    >
-                      <span>Reveal next step</span>
-                      <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-                    </button>
-                  ) : null}
-                </div>
-              ) : null}
-
               {!feedback ? (
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    if (typed.trim()) submitRepair(typed);
-                  }}
-                  className="mx-auto w-full min-w-0 max-w-md space-y-3.5"
-                >
-                  <div className="space-y-2">
-                    <MathInputBox
-                      doc={mathDoc}
-                      onDocChange={setMathDoc}
-                      inputRef={inputRef}
-                      inputMode={useThumbPad ? "none" : "text"}
-                      autoFocus
-                      placeholder="Enter the repaired answer"
-                      ariaLabel="Repair answer input"
-                      ariaDescribedBy={formatCue ? "clinic-format-cue" : undefined}
-                    />
-                    {formatCue ? (
-                      <p id="clinic-format-cue" className="text-center text-xs text-[var(--muted)]">
-                        {formatCue}
-                      </p>
-                    ) : null}
-                  </div>
-
-                  <MathKeypad
-                    onInsert={insertToken}
-                    onBackspace={backspaceToken}
-                    tier={problem.tier}
-                    mode={keypadMode}
-                    pinned={functionsPinned}
-                    onPinnedChange={setFunctionsPinned}
-                    showDigits={useThumbPad}
-                  />
-
-                  <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:pt-2">
-                    <div className="flex min-w-0 flex-wrap items-center justify-center gap-x-3 gap-y-1 sm:justify-start">
-                      <button
-                        type="button"
-                        onClick={() => setShowHint((h) => !h)}
-                        className="inline-flex min-h-11 items-center gap-1.5 px-1.5 text-xs font-medium text-[var(--muted)] transition-colors hover:text-[var(--accent-text)] sm:min-h-10 sm:px-1"
-                      >
-                        <Lightbulb className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden />
-                        <span>{showHint ? "Hide hint" : "Hint"}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setGuideCursor((n) => (n > 0 ? n : 1))}
-                        className="inline-flex min-h-11 items-center gap-1.5 px-1.5 text-xs font-medium text-[var(--muted)] transition-colors hover:text-[var(--accent-text)] sm:min-h-10 sm:px-1"
-                      >
-                        <span>Walk me through</span>
-                      </button>
-                      <button
-                        type="button"
-                        data-testid="clinic-inputmode-toggle"
-                        aria-pressed={useThumbPad}
-                        onClick={() => setUseThumbPad((prev) => !prev)}
-                        className={`inline-flex min-h-11 items-center gap-1 px-1.5 font-mono text-[11px] text-[var(--muted)] transition-colors hover:text-[var(--ink)] sm:min-h-10 sm:px-1 ${useThumbPad ? "" : "sm:hidden"}`}
-                      >
-                        <span>{useThumbPad ? "Thumb Pad" : "OS Keys"}</span>
-                      </button>
-                    </div>
-                    <button
-                      type="submit"
-                      data-testid="clinic-check-btn"
-                      disabled={!typed.trim()}
-                      className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-6 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:bg-[var(--disabled-bg)] disabled:text-[var(--disabled-fg)] sm:w-auto"
-                    >
-                      <span>Check Answer</span>
-                      <ArrowRight className="h-4 w-4" aria-hidden />
-                    </button>
-                  </div>
-                </form>
+                <ClinicRepairArea
+                  problem={problem}
+                  mathDoc={mathDoc}
+                  typed={typed}
+                  onMathDocChange={setMathDoc}
+                  inputRef={inputRef}
+                  useThumbPad={useThumbPad}
+                  onToggleThumbPad={() => setUseThumbPad((prev) => !prev)}
+                  formatCue={formatCue}
+                  keypadMode={keypadMode}
+                  functionsPinned={functionsPinned}
+                  onFunctionsPinnedChange={setFunctionsPinned}
+                  onInsertToken={insertToken}
+                  onBackspaceToken={backspaceToken}
+                  showHint={showHint}
+                  onToggleHint={() => setShowHint((h) => !h)}
+                  guideCursor={guideCursor}
+                  onStartGuide={() => setGuideCursor((n) => (n > 0 ? n : 1))}
+                  onAdvanceGuide={() =>
+                    setGuideCursor((n) => Math.min(problem.repairSteps.length, n + 1))
+                  }
+                  onSubmit={submitRepair}
+                />
               ) : (
-                <div className="space-y-4">
-                  <div
-                    data-testid="clinic-feedback"
-                    role="status"
-                    aria-live="polite"
-                    data-correct={feedback.correct ? "true" : "false"}
-                    className={[
-                      "rounded-[var(--radius-lg)] border p-5",
-                      feedback.correct
-                        ? "border-[color-mix(in_srgb,var(--ok)_32%,var(--hairline))] bg-[color-mix(in_srgb,var(--ok)_5%,var(--surface))]"
-                        : "border-[color-mix(in_srgb,var(--ochre)_35%,var(--hairline))] bg-[var(--surface-2)]",
-                    ].join(" ")}
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 font-semibold">
-                        {feedback.correct ? (
-                          <>
-                            <CheckCircle2 className="h-5 w-5 text-[var(--ok)]" aria-hidden />
-                            <span className="text-[var(--ok)]">Fixed cleanly</span>
-                          </>
-                        ) : (
-                          <span className="text-[var(--ochre)]">
-                            Not quite — exact repaired answer is{" "}
-                            <MathText text={formatChoiceToMath(problem.repairAnswer)} />
-                          </span>
-                        )}
-                      </div>
-                      <span className="tabular font-mono text-xs text-[var(--muted)]">
-                        {(feedback.responseMs / 1000).toFixed(1)}s
-                      </span>
-                    </div>
-
-                    {!feedback.correct && feedback.diagnosis ? (
-                      <p className="mt-3 text-sm leading-relaxed text-[var(--ink)]">
-                        <span className="font-semibold">What likely happened. </span>
-                        <MathText text={feedback.diagnosis} />
-                      </p>
-                    ) : null}
-
-                    <ol className="mt-3 space-y-1.5 border-l-2 border-[color-mix(in_srgb,var(--accent)_35%,var(--hairline))] pl-3.5 text-sm text-[var(--ink)]">
-                      {(feedback.correct
-                        ? problem.repairSteps
-                        : problem.repairSteps.slice(0, stepCursor)
-                      ).map((step, i) => (
-                        <li key={i}>
-                          <MathText text={step} />
-                        </li>
-                      ))}
-                    </ol>
-
-                    {!feedback.correct && stepCursor < problem.repairSteps.length ? (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setStepCursor((n) => Math.min(problem.repairSteps.length, n + 1))
-                        }
-                        className="mt-2 inline-flex min-h-10 items-center gap-1.5 text-xs font-semibold text-[var(--accent-text)] hover:underline"
-                      >
-                        <span>Next step</span>
-                        <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-                      </button>
-                    ) : null}
-                  </div>
-
-                  {/* Single-CTA Recovery & Finish Bar */}
-                  <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                    {recoveryPrimary ? (
-                      <div className="flex flex-wrap items-center gap-2.5">
-                        <button
-                          ref={primaryActionRef}
-                          type="button"
-                          data-testid="clinic-fresh-variation-btn"
-                          data-primary-cta="true"
-                          onClick={handleFreshVariation}
-                          className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)]"
-                        >
-                          <RotateCcw className="h-4 w-4" aria-hidden />
-                          <span>Try a Fresh Variation</span>
-                        </button>
-                        <span className="hidden font-mono text-[11px] text-[var(--muted)] sm:inline">
-                          Enter retries
-                        </span>
-                      </div>
-                    ) : (
-                      <span className="font-mono text-[11px] text-[var(--muted)]">
-                        Enter continues
-                      </span>
-                    )}
-
-                    <div className="ml-auto flex items-center gap-2">
-                      {recoveryPrimary ? (
-                        <button
-                          type="button"
-                          data-testid="clinic-finish-btn"
-                          onClick={handleFinishClinic}
-                          className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)]"
-                        >
-                          <span>Finish</span>
-                          <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-                        </button>
-                      ) : (
-                        <button
-                          ref={primaryActionRef}
-                          type="button"
-                          data-testid="clinic-finish-btn"
-                          data-primary-cta="true"
-                          onClick={handleFinishClinic}
-                          className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)]"
-                        >
-                          <span>Finish</span>
-                          <ArrowRight className="h-4 w-4" aria-hidden />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </div>
+                <ClinicFeedbackPanel
+                  problem={problem}
+                  feedback={feedback}
+                  stepCursor={stepCursor}
+                  onAdvanceStep={() =>
+                    setStepCursor((n) => Math.min(problem.repairSteps.length, n + 1))
+                  }
+                  onShowAllSteps={() => setStepCursor(problem.repairSteps.length)}
+                  canUseCopilot={canUseCopilot}
+                  onOpenCopilot={toggleTutorDrawer}
+                  recoveryPrimary={recoveryPrimary}
+                  primaryActionRef={primaryActionRef}
+                  onFreshVariation={handleFreshVariation}
+                  onFinish={handleFinishClinic}
+                />
               )}
             </div>
           </div>
