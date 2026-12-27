@@ -16,6 +16,7 @@ export function MultistepAnswerArea({
   onMathDocChange,
   inputRef,
   useThumbPad,
+  hardwareKeyboardDetected = false,
   onToggleThumbPad,
   formatCue,
   keypadMode,
@@ -37,6 +38,7 @@ export function MultistepAnswerArea({
   onMathDocChange: (next: MathDoc) => void;
   inputRef: RefObject<HTMLInputElement | null>;
   useThumbPad: boolean;
+  hardwareKeyboardDetected?: boolean;
   onToggleThumbPad: () => void;
   formatCue: string | null;
   keypadMode: MathKeypadMode;
@@ -122,7 +124,7 @@ export function MultistepAnswerArea({
           e.preventDefault();
           if (typed.trim()) onSubmit(typed);
         }}
-        className="mx-auto w-full min-w-0 max-w-md space-y-2.5 sm:space-y-3.5"
+        className="mx-auto w-full min-w-0 max-w-md space-y-2.5 sm:space-y-3.5 landscape-compact:space-y-2"
       >
         <div className="space-y-1.5 sm:space-y-2">
           <MathInputBox
@@ -152,7 +154,7 @@ export function MultistepAnswerArea({
           showDigits={useThumbPad}
         />
 
-        <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:pt-2">
+        <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:pt-2 landscape-compact:pt-1">
           <div className="flex min-w-0 flex-wrap items-center justify-center gap-x-3 gap-y-1 sm:justify-start">
             <button
               type="button"
@@ -176,9 +178,11 @@ export function MultistepAnswerArea({
               data-testid="multistep-inputmode-toggle"
               aria-pressed={useThumbPad}
               onClick={onToggleThumbPad}
-              className={`inline-flex min-h-11 items-center gap-1 px-1.5 font-mono text-[11px] text-[var(--muted)] transition-colors hover:text-[var(--ink)] sm:min-h-10 sm:px-1 tablet-touch:min-h-11 tablet-touch:px-2 ${useThumbPad ? "" : "sm:hidden"}`}
+              className={`inline-flex min-h-11 items-center gap-1 px-1.5 font-mono text-[11px] text-[var(--muted)] transition-colors hover:text-[var(--ink)] sm:min-h-10 sm:px-1 tablet-touch:min-h-11 tablet-touch:px-2 ${useThumbPad || hardwareKeyboardDetected ? "" : "sm:hidden"}`}
             >
-              <span>{useThumbPad ? "Thumb Pad" : "OS Keys"}</span>
+              <span>
+                {useThumbPad ? "Thumb Pad" : hardwareKeyboardDetected ? "Show Keypad" : "OS Keys"}
+              </span>
             </button>
           </div>
           <button
@@ -189,6 +193,12 @@ export function MultistepAnswerArea({
           >
             <span>Check Part ({activePart.label})</span>
             <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
+            <kbd
+              aria-hidden="true"
+              className="hidden items-center rounded border border-current/25 px-1 font-mono text-[10px] leading-tight opacity-75 desktop-fine:inline-flex"
+            >
+              ↵
+            </kbd>
           </button>
         </div>
       </form>

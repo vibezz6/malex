@@ -93,6 +93,7 @@ export function SessionLearnStage({
     );
   }, [nextNodeId, node.id]);
   const kp1 = kps?.[0];
+  const spreadActive = visualOpen && labAvailable && !scratchpadOpen;
   const learnMobileActions: StudioMobileAction[] = [
     {
       id: "scratchpad",
@@ -136,7 +137,22 @@ export function SessionLearnStage({
         />
       }
     >
-      <section className="atelier-hero-sheet malex-sheet-swap mx-auto w-full min-w-0 max-w-[660px] border-t-2 border-t-[color-mix(in_srgb,var(--accent)_52%,var(--hairline))] p-5 sm:p-8">
+      <section
+        data-testid="learn-stage-sheet"
+        data-learn-spread={spreadActive ? "two-col" : "single"}
+        className={[
+          "atelier-hero-sheet malex-sheet-swap mx-auto w-full min-w-0 border-t-2 border-t-[color-mix(in_srgb,var(--accent)_52%,var(--hairline))] p-5 transition-[max-width] duration-200 sm:p-8",
+          spreadActive ? "max-w-[660px] xl:max-w-[1180px]" : "max-w-[660px] xl:max-w-[720px]",
+        ].join(" ")}
+      >
+        <div
+          className={
+            spreadActive
+              ? "xl:grid xl:grid-cols-[minmax(0,52fr)_minmax(0,48fr)] xl:items-start xl:gap-8"
+              : ""
+          }
+        >
+        <div className="min-w-0">
         {/* Compact Plain Header */}
         <div className="min-w-0">
           <p className="text-xs font-medium text-[var(--muted)]">
@@ -227,11 +243,21 @@ export function SessionLearnStage({
           </div>
         </div>
 
-        {/* Optional Calm Disclosures: Common Mistake & Visual */}
-        <div className="mt-5 space-y-2 border-t border-[var(--hairline)] pt-4">
+        </div>
+
+        {/* Optional Calm Disclosures: Common Mistake & Visual (elevates to Right Spread Column at xl: on Try Visual) */}
+        <div
+          data-testid="learn-spread-secondary"
+          className={
+            spreadActive
+              ? "mt-5 space-y-3 border-t border-[var(--hairline)] pt-4 xl:mt-0 xl:border-t-0 xl:border-l xl:pt-0 xl:pl-8 xl:[&_svg]:max-h-[300px]"
+              : "mt-5 space-y-2 border-t border-[var(--hairline)] pt-4"
+          }
+        >
           {kp1?.commonTrap ? (
             <details
               data-testid="learn-common-mistake-disclosure"
+              open={spreadActive ? true : undefined}
               className="group rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)]/40"
             >
               <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2 text-xs font-medium text-[var(--muted)] outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] [&::-webkit-details-marker]:hidden">
@@ -299,6 +325,7 @@ export function SessionLearnStage({
               <MathText text={node.calculusBridge} />
             </p>
           ) : null}
+        </div>
         </div>
       </section>
     </WorkbenchLayout>

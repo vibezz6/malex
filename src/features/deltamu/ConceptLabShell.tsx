@@ -457,7 +457,13 @@ export function ConceptLabShell<P = unknown>({
       ) : null}
 
       <div className="mt-3.5 grid min-w-0 gap-3.5 @[580px]:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] @[580px]:items-start">
-        <div className="min-w-0 max-w-full overflow-hidden rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--shelf)] p-3.5">
+        <div
+          data-testid="concept-lab-visual-stage"
+          className={[
+            "min-w-0 max-w-full overflow-hidden rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--shelf)] p-3.5",
+            !compact && !sidePanel ? "md:[&_svg]:max-h-[340px] xl:[&_svg]:max-h-[380px]" : "",
+          ].join(" ")}
+        >
           {visual}
         </div>
 
@@ -495,6 +501,13 @@ export function LabSlider({
 }: LabSliderProps) {
   const span = max - min;
   const pct = span > 0 ? Math.max(0, Math.min(100, ((value - min) / span) * 100)) : 0;
+  const stepStr = String(step);
+  const decimals = stepStr.includes(".") ? stepStr.split(".")[1]!.length : 0;
+  const nudge = (delta: number) => {
+    const raw = Math.max(min, Math.min(max, value + delta));
+    const rounded = decimals > 0 ? Number(raw.toFixed(decimals)) : Math.round(raw);
+    if (Number.isFinite(rounded) && rounded !== value) onChange(rounded);
+  };
 
   return (
     <div className="min-w-0 max-w-full">
@@ -506,32 +519,54 @@ export function LabSlider({
           {valueText}
         </span>
       </div>
-      <div className="relative flex h-11 w-full min-w-0 items-center px-1">
-        <div className="pointer-events-none relative h-1.5 w-full rounded-full bg-[var(--sunken)]">
-          <div
-            className="absolute inset-y-0 left-0 rounded-full bg-[var(--progress-fill)]"
-            style={{ width: `${pct}%` }}
+      <div className="flex min-w-0 items-center gap-1.5">
+        <button
+          type="button"
+          data-testid="lab-slider-dec"
+          aria-label={`Decrease ${label}`}
+          disabled={value <= min + 1e-9}
+          onClick={() => nudge(-step)}
+          className="hidden shrink-0 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] font-mono text-sm font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)] disabled:cursor-not-allowed disabled:opacity-40 tablet-touch:inline-flex tablet-touch:min-h-11 tablet-touch:min-w-11 desktop-fine:inline-flex desktop-fine:h-7 desktop-fine:w-7 desktop-fine:text-xs"
+        >
+          −
+        </button>
+        <div className="relative flex h-11 min-w-0 flex-1 items-center px-1">
+          <div className="pointer-events-none relative h-1.5 w-full rounded-full bg-[var(--sunken)]">
+            <div
+              className="absolute inset-y-0 left-0 rounded-full bg-[var(--progress-fill)]"
+              style={{ width: `${pct}%` }}
+            />
+          </div>
+          <input
+            id={id}
+            type="range"
+            min={min}
+            max={max}
+            step={step}
+            value={value}
+            aria-valuetext={valueText}
+            onChange={(event) => {
+              const parsed = Number(event.target.value);
+              if (Number.isFinite(parsed)) onChange(parsed);
+            }}
+            className="peer touch-pan-y absolute inset-0 h-11 w-full cursor-pointer opacity-0"
+          />
+          <span
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[var(--surface)] bg-[var(--progress-fill)] shadow-sm ring-1 ring-[var(--focus-color)] transition-transform peer-active:scale-110 peer-focus-visible:scale-110 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--focus-color)]"
+            style={{ left: `${pct}%` }}
           />
         </div>
-        <input
-          id={id}
-          type="range"
-          min={min}
-          max={max}
-          step={step}
-          value={value}
-          aria-valuetext={valueText}
-          onChange={(event) => {
-            const parsed = Number(event.target.value);
-            if (Number.isFinite(parsed)) onChange(parsed);
-          }}
-          className="peer touch-pan-y absolute inset-0 h-11 w-full cursor-pointer opacity-0"
-        />
-        <span
-          aria-hidden
-          className="pointer-events-none absolute top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[var(--surface)] bg-[var(--progress-fill)] shadow-sm ring-1 ring-[var(--focus-color)] transition-transform peer-active:scale-110 peer-focus-visible:scale-110 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--focus-color)]"
-          style={{ left: `${pct}%` }}
-        />
+        <button
+          type="button"
+          data-testid="lab-slider-inc"
+          aria-label={`Increase ${label}`}
+          disabled={value >= max - 1e-9}
+          onClick={() => nudge(step)}
+          className="hidden shrink-0 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] font-mono text-sm font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)] disabled:cursor-not-allowed disabled:opacity-40 tablet-touch:inline-flex tablet-touch:min-h-11 tablet-touch:min-w-11 desktop-fine:inline-flex desktop-fine:h-7 desktop-fine:w-7 desktop-fine:text-xs"
+        >
+          +
+        </button>
       </div>
     </div>
   );

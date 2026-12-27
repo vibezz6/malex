@@ -66,7 +66,7 @@ export interface UseSessionKeyboardArgs {
   disabled: boolean;
   latch: SubmitGestureLatch;
   phase: SessionPhase;
-  feedback: FeedbackState | null;
+  feedback: Pick<FeedbackState, "correct" | "assisted"> | null;
   answerMode: "type" | "choice";
   choices: readonly string[];
   isQuiz: boolean;
@@ -79,12 +79,18 @@ export interface UseSessionKeyboardArgs {
   onNextProblem: () => void;
   onContinueInterlude: () => void;
   onToggleHint: () => void;
+  onGuideStep?: () => void;
   onToggleScratchpad: () => void;
+  onToggleTutor?: () => void;
+  onToggleVisual?: () => void;
+  onToggleReference?: () => void;
+  onToggleShortcuts?: () => void;
 }
 
 /**
- * Owns session-level keyboard shortcuts (Enter check/advance/retry, 1-4 choices,
- * H hint, S scratchpad) and focus handoff between input and feedback CTAs.
+ * Owns unified studio keyboard shortcuts across SessionPlayer, MultistepPlayer,
+ * and ClinicPlayer (Enter check/advance/retry, 1-4 choices, H hint, G guided step,
+ * S scratchpad, T tutor, V visual, E reference/examples, ? shortcuts) and focus handoff.
  */
 export function useSessionKeyboard({
   disabled,
@@ -103,7 +109,12 @@ export function useSessionKeyboard({
   onNextProblem,
   onContinueInterlude,
   onToggleHint,
+  onGuideStep,
   onToggleScratchpad,
+  onToggleTutor,
+  onToggleVisual,
+  onToggleReference,
+  onToggleShortcuts,
 }: UseSessionKeyboardArgs): void {
   useEffect(() => {
     if (disabled) return;
@@ -151,8 +162,28 @@ export function useSessionKeyboard({
         onToggleHint();
         return;
       }
+      if (action === "guide") {
+        onGuideStep?.();
+        return;
+      }
       if (action === "toggleScratchpad") {
         onToggleScratchpad();
+        return;
+      }
+      if (action === "toggleTutor") {
+        onToggleTutor?.();
+        return;
+      }
+      if (action === "toggleVisual") {
+        onToggleVisual?.();
+        return;
+      }
+      if (action === "toggleReference") {
+        onToggleReference?.();
+        return;
+      }
+      if (action === "toggleShortcuts") {
+        onToggleShortcuts?.();
         return;
       }
       const choice = choices[action.choice];
@@ -170,10 +201,15 @@ export function useSessionKeyboard({
     latch,
     onContinueInterlude,
     onFreshTwin,
+    onGuideStep,
     onNextProblem,
     onSubmitAnswer,
     onToggleHint,
+    onToggleReference,
     onToggleScratchpad,
+    onToggleShortcuts,
+    onToggleTutor,
+    onToggleVisual,
     phase,
     typed,
   ]);

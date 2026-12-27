@@ -80,6 +80,7 @@ import {
 } from "./session/useSessionProblem";
 import { useSessionRecoveryController } from "./session/useSessionRecoveryController";
 import { useSessionToolsController } from "./session/useSessionToolsController";
+import { useTabletInputMode } from "./session/useTabletInputMode";
 
 interface SessionPlayerProps {
   mode: SessionMode;
@@ -139,19 +140,17 @@ export function SessionPlayer({
   }, []);
   const [kpGate, setKpGate] = useState<KpGateState>(() => createKpGateState(0));
   const kpGateInitializedRef = useRef<string | null>(null);
-  const [useThumbPad, setUseThumbPad] = useState(false);
-
-  useEffect(() => {
-    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
-    if (window.matchMedia("(pointer: coarse)").matches) {
-      setUseThumbPad(true);
-    }
-  }, []);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
   const [showHint, setShowHint] = useState(false);
   const [formatNudge, setFormatNudge] = useState<string | null>(null);
   const [formatNudgeUsed, setFormatNudgeUsed] = useState(false);
   const [feedback, setFeedback] = useState<FeedbackState | null>(null);
+  const {
+    useThumbPad,
+    hardwareKeyboardDetected,
+    toggleThumbPad,
+  } = useTabletInputMode(phase === "drill" && !feedback && answerMode === "type");
   const [questionIndex, setQuestionIndex] = useState(0);
   const [sessionXp, setSessionXp] = useState(0);
   const [sessionCorrect, setSessionCorrect] = useState(0);
@@ -602,7 +601,15 @@ export function SessionPlayer({
     onNextProblem: handleNextProblem,
     onContinueInterlude: handleContinueInterlude,
     onToggleHint: toggleHint,
+    onGuideStep: () =>
+      setGuideCursor((n) =>
+        problem.steps.length > 0 ? Math.min(problem.steps.length, n + 1) : n,
+      ),
     onToggleScratchpad: tools.toggleScratchpadDrawer,
+    onToggleTutor: tools.toggleTutorDrawer,
+    onToggleVisual: tools.toggleVisualDrawer,
+    onToggleReference: tools.toggleReferenceDrawer,
+    onToggleShortcuts: () => setShortcutsOpen((open) => !open),
   });
 
   const applyStepAnswer = (value: string) => {
@@ -819,6 +826,8 @@ export function SessionPlayer({
           onToggleScratchpad={tools.toggleScratchpadDrawer}
           onToggleSound={tools.toggleSoundMute}
           onFlagProblem={() => tools.saveFlag("")}
+          shortcutsOpen={shortcutsOpen}
+          onShortcutsOpenChange={setShortcutsOpen}
         />
       }
     >
@@ -837,7 +846,7 @@ export function SessionPlayer({
           <p className="font-mono text-[11px] text-[var(--muted)]">Preparing problem…</p>
         </section>
       ) : (
-        <section className="atelier-hero-sheet malex-card-enter mx-auto w-full min-w-0 max-w-[660px] border-t-2 border-t-[color-mix(in_srgb,var(--accent)_45%,var(--hairline))] p-3.5 sm:p-8">
+        <section className="atelier-hero-sheet malex-card-enter mx-auto w-full min-w-0 max-w-[660px] border-t-2 border-t-[color-mix(in_srgb,var(--accent)_45%,var(--hairline))] p-3.5 sm:p-8 landscape-compact:p-4">
           <div
             data-testid="session-drill-header"
             className="flex flex-nowrap items-center justify-between gap-2"
@@ -947,7 +956,8 @@ export function SessionPlayer({
             }}
             inputRef={inputRef}
             useThumbPad={useThumbPad}
-            onToggleThumbPad={() => setUseThumbPad((prev) => !prev)}
+            hardwareKeyboardDetected={hardwareKeyboardDetected}
+            onToggleThumbPad={toggleThumbPad}
             formatCue={formatCue}
             formatNudge={formatNudge}
             keypadMode={keypadMode}

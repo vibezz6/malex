@@ -394,7 +394,7 @@ export function WorkbenchLayout({
           <div
             data-testid="workbench-main-pane"
             className={[
-              `min-w-0 max-w-full px-3 py-3 sm:px-6 sm:py-8 ${spacing}`,
+              `min-w-0 max-w-full px-3 py-3 sm:px-6 sm:py-8 landscape-compact:px-4 landscape-compact:py-2.5 ${spacing}`,
               open
                 ? [
                     "md:min-h-0 md:flex-1 md:overflow-y-auto md:overscroll-contain",

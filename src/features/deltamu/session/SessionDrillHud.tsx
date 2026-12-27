@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { preloadCopilotPad, ScratchpadToggle } from "../MathWorkbench";
 import { formatQuizCountdown, type WholeQuizClock } from "../quizClock";
+import { KeyboardShortcutsPopover } from "./KeyboardShortcutsPopover";
 import { StudioHud, type StudioMobileAction } from "./SessionChrome";
 
 export interface SessionDrillHudProps {
@@ -29,6 +30,8 @@ export interface SessionDrillHudProps {
   onToggleScratchpad: () => void;
   onToggleSound: () => void;
   onFlagProblem: () => void;
+  shortcutsOpen?: boolean;
+  onShortcutsOpenChange?: (next: boolean) => void;
 }
 
 export function SessionDrillHud({
@@ -47,6 +50,8 @@ export function SessionDrillHud({
   onToggleScratchpad,
   onToggleSound,
   onFlagProblem,
+  shortcutsOpen = false,
+  onShortcutsOpenChange,
 }: SessionDrillHudProps) {
   const mobileActions: StudioMobileAction[] = [
     {
@@ -147,6 +152,13 @@ export function SessionDrillHud({
             </button>
           ) : null}
           <ScratchpadToggle pressed={scratchpadDrawerActive} onClick={onToggleScratchpad} />
+          {onShortcutsOpenChange ? (
+            <KeyboardShortcutsPopover
+              open={shortcutsOpen}
+              onOpenChange={onShortcutsOpenChange}
+              isQuiz={isQuiz}
+            />
+          ) : null}
           <button
             type="button"
             onClick={onToggleSound}
