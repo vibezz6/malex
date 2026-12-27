@@ -1,6 +1,7 @@
 "use client";
 
-import { Check, CheckCircle2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Check, CheckCircle2, ChevronDown } from "lucide-react";
 import { MathText } from "@/features/stem/desk/StemMath";
 import { getNode } from "../graph";
 import { formatChoiceToMath } from "../MathFormat";
@@ -15,6 +16,14 @@ export function MultistepHeader({
   partIndex: 0 | 1 | 2;
   activeCorrect: boolean;
 }) {
+  const [setupExpanded, setSetupExpanded] = useState(false);
+
+  useEffect(() => {
+    setSetupExpanded(false);
+  }, [partIndex, task.id]);
+
+  const collapsibleOnLandscape = partIndex > 0;
+
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
@@ -57,7 +66,7 @@ export function MultistepHeader({
       </div>
 
       {/* Connected topic tags (shown on sm+ to preserve mobile 375x812 fold space) */}
-      <div className="mt-2.5 hidden flex-wrap gap-1.5 sm:mt-3 sm:flex">
+      <div className="mt-2.5 hidden flex-wrap gap-1.5 sm:mt-3 sm:flex landscape-compact:mt-1.5">
         {task.synthesizedNodeIds.map((nodeId) => (
           <span
             key={nodeId}
@@ -68,15 +77,41 @@ export function MultistepHeader({
         ))}
       </div>
 
-      {/* Shared Scenario Setup */}
+      {/* Shared Scenario Setup (collapses to compact ribbon on Parts b/c under landscape-compact) */}
       <div
         data-testid="multistep-setup"
-        className="malex-problem-stem mt-3 min-w-0 max-w-full overflow-x-auto rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--shelf)] px-3.5 py-2.5 text-sm leading-relaxed text-[var(--ink)] sm:mt-5 sm:px-5 sm:py-4 sm:text-base"
+        data-compact-collapsed={collapsibleOnLandscape && !setupExpanded ? "true" : "false"}
+        className="malex-problem-stem mt-3 min-w-0 max-w-full overflow-x-auto rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--shelf)] px-3.5 py-2.5 text-sm leading-relaxed text-[var(--ink)] sm:mt-5 sm:px-5 sm:py-4 sm:text-base landscape-compact:mt-2 landscape-compact:px-3.5 landscape-compact:py-2"
       >
-        <p className="mb-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)] sm:mb-1">
-          Shared Setup
-        </p>
-        <MathText text={task.setup} />
+        <div className="flex items-center justify-between gap-2">
+          <p className="mb-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)] sm:mb-1 landscape-compact:mb-0">
+            Shared Setup
+          </p>
+          {collapsibleOnLandscape ? (
+            <button
+              type="button"
+              data-testid="multistep-setup-toggle"
+              aria-expanded={setupExpanded}
+              onClick={() => setSetupExpanded((open) => !open)}
+              className="hidden shrink-0 items-center gap-1 rounded-[var(--radius)] px-2 font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--accent-text)] transition-colors hover:bg-[var(--surface)] landscape-compact:inline-flex landscape-compact:min-h-8 tablet-touch:min-h-11"
+            >
+              <span>{setupExpanded ? "Hide setup" : "Show setup"}</span>
+              <ChevronDown
+                className={setupExpanded ? "h-3.5 w-3.5 rotate-180" : "h-3.5 w-3.5"}
+                aria-hidden
+              />
+            </button>
+          ) : null}
+        </div>
+        <div
+          className={
+            collapsibleOnLandscape && !setupExpanded
+              ? "landscape-compact:hidden"
+              : "landscape-compact:mt-1"
+          }
+        >
+          <MathText text={task.setup} />
+        </div>
       </div>
     </>
   );
@@ -93,7 +128,7 @@ export function MultistepCarryForward({
     <div
       data-testid="multistep-carry-forward"
       aria-label="Known so far from previous parts"
-      className="malex-step-spotlight mt-3.5 overflow-hidden rounded-[var(--radius-lg)] border border-[color-mix(in_srgb,var(--ok)_28%,var(--hairline))] border-l-[3px] border-l-[var(--ok)] bg-[color-mix(in_srgb,var(--ok)_4.5%,var(--surface))] sm:mt-4"
+      className="malex-step-spotlight mt-3.5 overflow-hidden rounded-[var(--radius-lg)] border border-[color-mix(in_srgb,var(--ok)_28%,var(--hairline))] border-l-[3px] border-l-[var(--ok)] bg-[color-mix(in_srgb,var(--ok)_4.5%,var(--surface))] sm:mt-4 landscape-compact:mt-2"
     >
       <div className="flex items-center justify-between border-b border-[color-mix(in_srgb,var(--ok)_18%,var(--hairline))] px-3.5 py-1.5 sm:px-4 sm:py-2">
         <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--ok)]">
@@ -107,7 +142,7 @@ export function MultistepCarryForward({
         {previousParts.map((prev) => (
           <li
             key={prev.label}
-            className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 text-xs text-[var(--ink)] sm:px-4 sm:py-2.5"
+            className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 text-xs text-[var(--ink)] sm:px-4 sm:py-2.5 landscape-compact:py-1.5"
           >
             <div className="flex min-w-0 flex-1 items-baseline gap-2">
               <span className="inline-flex shrink-0 items-center gap-1 font-mono font-semibold text-[var(--ok)]">

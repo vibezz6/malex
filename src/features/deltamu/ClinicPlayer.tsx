@@ -32,11 +32,17 @@ import {
 } from "./mathInputModel";
 import { MathWorkbench, ScratchpadToggle, WorkbenchLayout } from "./MathWorkbench";
 import { diagnoseMistake, diagnoseMistakeOrFallback } from "./mistakeDiagnosis";
+import { KeyboardShortcutsPopover } from "./session/KeyboardShortcutsPopover";
 import {
   keypadModeForProblem,
   StudioHud,
   type StudioMobileAction,
 } from "./session/SessionChrome";
+import {
+  useSessionKeyboard,
+  useSubmitGestureLatch,
+} from "./session/useSessionKeyboard";
+import { useTabletInputMode } from "./session/useTabletInputMode";
 import {
   isSoundMuted,
   playCorrectChime,
@@ -100,38 +106,32 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
   const setTyped = useCallback((next: string) => {
     setMathDoc(next ? parseExpressionToMathDoc(next) : createEmptyMathDoc());
   }, []);
-  const [useThumbPad, setUseThumbPad] = useState(false);
   const [functionsPinned, setFunctionsPinned] = useState<boolean | null>(null);
   const [showHint, setShowHint] = useState(false);
   const [guideCursor, setGuideCursor] = useState(0);
   const [stepCursor, setStepCursor] = useState(1);
   const [copilotAssisted, setCopilotAssisted] = useState(false);
   const [soundMuted, setSoundMutedState] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [feedback, setFeedback] = useState<ClinicRepairFeedback | null>(null);
   const [completion, setCompletion] = useState<ClinicCompletionSummary | null>(null);
+
+  const {
+    useThumbPad,
+    hardwareKeyboardDetected,
+    toggleThumbPad,
+  } = useTabletInputMode(stage === "repair" && !feedback && !completion);
 
   const startTimeRef = useRef<number>(Date.now());
   const inputRef = useRef<HTMLInputElement | null>(null);
   const primaryActionRef = useRef<HTMLButtonElement | null>(null);
+  const focusAnswerRef = useRef(false);
   const attemptLockRef = useRef(false);
-  const submitGestureRef = useRef(false);
-  const submitGestureFrameRef = useRef<number | null>(null);
-
-  const clearSubmitGesture = useCallback(() => {
-    submitGestureRef.current = false;
-    if (submitGestureFrameRef.current !== null) {
-      cancelAnimationFrame(submitGestureFrameRef.current);
-      submitGestureFrameRef.current = null;
-    }
-  }, []);
+  const submitLatch = useSubmitGestureLatch();
+  const clearSubmitGesture = submitLatch.clear;
 
   useEffect(() => {
     setSoundMutedState(isSoundMuted());
-    if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
-      if (window.matchMedia("(pointer: coarse)").matches) {
-        setUseThumbPad(true);
-      }
-    }
     if (initialSeed === undefined) {
       setSeed(Math.floor(Math.random() * 100_000) + 1);
     }
@@ -163,32 +163,7 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
     }
   }, [clearSubmitGesture, completion, feedback, stage, variationCount]);
 
-  useEffect(() => {
-    if (feedback && !completion) {
-      primaryActionRef.current?.focus({ preventScroll: true });
-    }
-  }, [completion, feedback]);
 
-  useEffect(() => {
-    const onKeyUp = (event: KeyboardEvent) => {
-      if (event.key !== "Enter") return;
-      if (submitGestureFrameRef.current !== null) {
-        cancelAnimationFrame(submitGestureFrameRef.current);
-      }
-      submitGestureFrameRef.current = requestAnimationFrame(() => {
-        submitGestureFrameRef.current = null;
-        submitGestureRef.current = false;
-      });
-    };
-    const onBlur = () => clearSubmitGesture();
-    window.addEventListener("keyup", onKeyUp);
-    window.addEventListener("blur", onBlur);
-    return () => {
-      window.removeEventListener("keyup", onKeyUp);
-      window.removeEventListener("blur", onBlur);
-      clearSubmitGesture();
-    };
-  }, [clearSubmitGesture]);
 
   const toggleSound = useCallback(() => {
     setSoundMutedState((prev) => {
@@ -204,6 +179,24 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
     } else {
       setScratchpadOpen(true);
       setWorkbenchTab("copilot");
+    }
+  }, [scratchpadOpen, setScratchpadOpen, setWorkbenchTab, workbenchTab]);
+
+  const toggleVisualDrawer = useCallback(() => {
+    if (scratchpadOpen && workbenchTab === "lab") {
+      setScratchpadOpen(false);
+    } else {
+      setScratchpadOpen(true);
+      setWorkbenchTab("lab");
+    }
+  }, [scratchpadOpen, setScratchpadOpen, setWorkbenchTab, workbenchTab]);
+
+  const toggleReferenceDrawer = useCallback(() => {
+    if (scratchpadOpen && workbenchTab === "reference") {
+      setScratchpadOpen(false);
+    } else {
+      setScratchpadOpen(true);
+      setWorkbenchTab("reference");
     }
   }, [scratchpadOpen, setScratchpadOpen, setWorkbenchTab, workbenchTab]);
 
@@ -255,7 +248,7 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
       const trimmed = rawInput.trim();
       if (!trimmed) return;
       attemptLockRef.current = true;
-      submitGestureRef.current = true;
+      submitLatch.markSubmitted();
 
       const responseMs = Math.max(400, Date.now() - startTimeRef.current);
       const correct = checkMathAnswer(
@@ -293,7 +286,7 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
         diagnosis,
       });
     },
-    [commitState, copilotAssisted, feedback, guideCursor, problem, problemShim, stage, state],
+    [commitState, copilotAssisted, feedback, guideCursor, problem, problemShim, stage, state, submitLatch],
   );
 
   const handleFreshVariation = useCallback(() => {
@@ -352,22 +345,36 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
     });
   }, [clearSubmitGesture, commitState, feedback, problem, state, wrongLines.length]);
 
-  useEffect(() => {
-    if (!feedback || completion) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Enter" || e.repeat || submitGestureRef.current) return;
-      const target = e.target as HTMLElement | null;
-      if (target && target.closest("[data-workbench], input, textarea, button, a")) return;
-      e.preventDefault();
-      if (feedback.correct && !feedback.assisted) {
-        handleFinishClinic();
-      } else {
-        handleFreshVariation();
+  useSessionKeyboard({
+    disabled: !ready || !slug || !meta || !problem || Boolean(completion) || !isClinicUnlocked(meta, state),
+    latch: submitLatch,
+    phase: "drill",
+    feedback,
+    answerMode: stage === "repair" ? "type" : "choice",
+    choices: [],
+    isQuiz: false,
+    typed,
+    inputRef,
+    nextBtnRef: primaryActionRef,
+    focusAnswerRef,
+    onSubmitAnswer: submitRepair,
+    onFreshTwin: handleFreshVariation,
+    onNextProblem: handleFinishClinic,
+    onContinueInterlude: () => {},
+    onToggleHint: () => {
+      if (stage === "repair") setShowHint((h) => !h);
+    },
+    onGuideStep: () => {
+      if (stage === "repair" && problem && problem.repairSteps.length > 0) {
+        setGuideCursor((n) => Math.min(problem.repairSteps.length, n + 1));
       }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [completion, feedback, handleFinishClinic, handleFreshVariation]);
+    },
+    onToggleScratchpad: toggleScratchpadDrawer,
+    onToggleTutor: toggleTutorDrawer,
+    onToggleVisual: toggleVisualDrawer,
+    onToggleReference: toggleReferenceDrawer,
+    onToggleShortcuts: () => setShortcutsOpen((open) => !open),
+  });
 
   if (!ready) {
     return (
@@ -467,6 +474,7 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
                 pressed={scratchpadOpen && (!canUseCopilot || workbenchTab !== "copilot")}
                 onClick={toggleScratchpadDrawer}
               />
+              <KeyboardShortcutsPopover open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
               <button
                 type="button"
                 aria-label={soundMuted ? "Unmute sound effects" : "Mute sound effects"}
@@ -515,19 +523,20 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
         />
       }
     >
-      <section className="atelier-hero-sheet malex-card-enter mx-auto w-full min-w-0 max-w-[660px] border-t-2 border-t-[color-mix(in_srgb,var(--ochre)_55%,var(--hairline))] p-3.5 sm:p-8">
+      <section
+        data-testid="clinic-sheet"
+        data-clinic-desk={stage === "repair" && !scratchpadOpen ? "two-col" : "single"}
+        className={[
+          "atelier-hero-sheet malex-card-enter mx-auto w-full min-w-0 border-t-2 border-t-[color-mix(in_srgb,var(--ochre)_55%,var(--hairline))] p-3.5 transition-[max-width] duration-200 sm:p-8 landscape-compact:p-4",
+          stage === "repair" && !scratchpadOpen
+            ? "max-w-[660px] xl:max-w-[1120px]"
+            : "max-w-[660px]",
+        ].join(" ")}
+      >
         <ClinicHeader
           problem={problem}
           stage={stage}
           repairedCorrect={Boolean(feedback?.correct)}
-        />
-
-        <ClinicSpotStage
-          problem={problem}
-          stage={stage}
-          wrongLines={wrongLines}
-          spotNote={spotNote}
-          onSelectLine={handleSelectLine}
         />
 
         <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">
@@ -536,45 +545,68 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
             : ""}
         </p>
 
-        {/* Stage 2: Flaw Diagnosis + Counterexample + Repair Input */}
-        {stage === "repair" ? (
-          <div
-            data-testid="clinic-repair-stage"
-            className="malex-step-spotlight mt-3.5 space-y-3.5 border-t border-[var(--hairline)] pt-3.5 sm:mt-5 sm:space-y-5 sm:pt-5"
-          >
-            <div
-              data-testid="clinic-flaw-breakdown"
-              className="space-y-1.5 rounded-[var(--radius)] border border-[var(--hairline)] border-l-[3px] border-l-[var(--accent)] bg-[var(--shelf)] px-3.5 py-3 text-sm sm:space-y-2 sm:p-4"
-            >
-              <p className="font-semibold text-[var(--ink)]">
-                Why Line {problem.flawedLine} breaks — {problem.flawName}
-              </p>
-              <p className="leading-relaxed text-[var(--ink)]">
-                <MathText text={problem.flawExplanation} />
-              </p>
-              <p className="text-xs leading-relaxed text-[var(--muted)]">
-                <span className="font-mono font-medium uppercase tracking-[0.08em] text-[var(--ink)]">
-                  Quick check:{" "}
-                </span>
-                <MathText text={problem.counterexample} />
-              </p>
-              {problem.tier >= 7 ? (
-                <p className="text-xs leading-relaxed text-[var(--muted)]">
-                  <span className="font-mono font-medium uppercase tracking-[0.08em] text-[var(--accent-text)]">
-                    Why it matters in Calculus:{" "}
-                  </span>
-                  <MathText text={problem.calcImpact} />
-                </p>
-              ) : null}
-            </div>
+        <div
+          className={
+            stage === "repair" && !scratchpadOpen
+              ? "xl:mt-5 xl:grid xl:grid-cols-[minmax(0,48fr)_minmax(0,52fr)] xl:items-start xl:gap-8"
+              : ""
+          }
+        >
+          <div className={stage === "repair" && !scratchpadOpen ? "min-w-0 xl:sticky xl:top-4" : "min-w-0"}>
+            <ClinicSpotStage
+              problem={problem}
+              stage={stage}
+              wrongLines={wrongLines}
+              spotNote={spotNote}
+              onSelectLine={handleSelectLine}
+            />
 
-            <div>
+            {stage === "repair" ? (
+              <div
+                data-testid="clinic-flaw-breakdown"
+                className="malex-step-spotlight mt-3.5 space-y-1.5 rounded-[var(--radius)] border border-[var(--hairline)] border-l-[3px] border-l-[var(--accent)] bg-[var(--shelf)] px-3.5 py-3 text-sm sm:mt-4 sm:space-y-2 sm:p-4 landscape-compact:mt-2.5 landscape-compact:py-2.5"
+              >
+                <p className="font-semibold text-[var(--ink)]">
+                  Why Line {problem.flawedLine} breaks — {problem.flawName}
+                </p>
+                <p className="leading-relaxed text-[var(--ink)]">
+                  <MathText text={problem.flawExplanation} />
+                </p>
+                <p className="text-xs leading-relaxed text-[var(--muted)]">
+                  <span className="font-mono font-medium uppercase tracking-[0.08em] text-[var(--ink)]">
+                    Quick check:{" "}
+                  </span>
+                  <MathText text={problem.counterexample} />
+                </p>
+                {problem.tier >= 7 ? (
+                  <p className="text-xs leading-relaxed text-[var(--muted)]">
+                    <span className="font-mono font-medium uppercase tracking-[0.08em] text-[var(--accent-text)]">
+                      Why it matters in Calculus:{" "}
+                    </span>
+                    <MathText text={problem.calcImpact} />
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+
+          {/* Stage 2: Repair Input & Feedback (right column at xl: when Workbench is closed) */}
+          {stage === "repair" ? (
+            <div
+              data-testid="clinic-repair-stage"
+              className={[
+                "malex-step-spotlight mt-3.5 min-w-0 border-t border-[var(--hairline)] pt-3.5 sm:mt-5 sm:pt-5 landscape-compact:mt-2.5 landscape-compact:pt-2.5",
+                !scratchpadOpen
+                  ? "xl:mt-0 xl:border-t-0 xl:border-l xl:pt-0 xl:pl-8"
+                  : "",
+              ].join(" ")}
+            >
               <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--accent-text)]">
                 Step 2 of 2 · Solve It Correctly
               </p>
               <div
                 data-testid="clinic-repair-stem"
-                className="malex-problem-stem mt-2 mb-3.5 min-w-0 max-w-full overflow-x-auto text-center text-[1.2rem] font-medium leading-snug text-[var(--ink)] sm:mt-2.5 sm:mb-5 sm:text-[1.45rem]"
+                className="malex-problem-stem mt-2 mb-3.5 min-w-0 max-w-full overflow-x-auto text-center text-[1.2rem] font-medium leading-snug text-[var(--ink)] sm:mt-2.5 sm:mb-5 sm:text-[1.45rem] landscape-compact:mt-1.5 landscape-compact:mb-2 landscape-compact:text-[1.25rem]"
               >
                 <MathText text={problem.repairPrompt} />
               </div>
@@ -587,7 +619,8 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
                   onMathDocChange={setMathDoc}
                   inputRef={inputRef}
                   useThumbPad={useThumbPad}
-                  onToggleThumbPad={() => setUseThumbPad((prev) => !prev)}
+                  hardwareKeyboardDetected={hardwareKeyboardDetected}
+                  onToggleThumbPad={toggleThumbPad}
                   formatCue={formatCue}
                   keypadMode={keypadMode}
                   functionsPinned={functionsPinned}
@@ -621,8 +654,8 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
                 />
               )}
             </div>
-          </div>
-        ) : null}
+          ) : null}
+        </div>
       </section>
     </WorkbenchLayout>
   );

@@ -39,6 +39,7 @@ import {
 } from "./mathInputModel";
 import { MathKeypad } from "./MathKeypad";
 import { keypadModeForProblem } from "./session/SessionChrome";
+import { useTabletInputMode } from "./session/useTabletInputMode";
 import { MathWorkbench, ScratchpadToggle, WorkbenchLayout } from "./MathWorkbench";
 import type { DiagnosticResult, GeneratedProblem } from "./types";
 import { isTextEntryTarget, type SessionKeyTarget } from "./sessionKeys";
@@ -97,15 +98,12 @@ export function DiagnosticClient() {
   const setTyped = useCallback((next: string) => {
     setMathDoc(next ? parseExpressionToMathDoc(next) : createEmptyMathDoc());
   }, []);
-  const [useThumbPad, setUseThumbPad] = useState(false);
-
-  useEffect(() => {
-    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
-    if (window.matchMedia("(pointer: coarse)").matches) {
-      setUseThumbPad(true);
-    }
-  }, []);
   const [result, setResult] = useState<DiagnosticResult | null>(null);
+  const {
+    useThumbPad,
+    hardwareKeyboardDetected,
+    toggleThumbPad,
+  } = useTabletInputMode(!result && answerMode === "type");
   const [warmupBanked, setWarmupBanked] = useState(false);
   const [calibrationPulse, setCalibrationPulse] = useState<CalibrationPulse | null>(null);
   const questionStartRef = useRef<number>(Date.now());
@@ -601,8 +599,8 @@ export function DiagnosticClient() {
       }
     >
       {problem && currentNode ? (
-        <div className="mx-auto w-full min-w-0 max-w-[660px] py-0 sm:py-4">
-          <section className="atelier-hero-sheet malex-card-enter min-w-0 border-t-2 border-t-[color-mix(in_srgb,var(--accent)_45%,var(--hairline))] p-3.5 sm:p-8">
+        <div className="mx-auto w-full min-w-0 max-w-[660px] py-0 sm:py-4 landscape-compact:py-0">
+          <section className="atelier-hero-sheet malex-card-enter min-w-0 border-t-2 border-t-[color-mix(in_srgb,var(--accent)_45%,var(--hairline))] p-3.5 sm:p-8 landscape-compact:p-4">
             {calibrationPulse ? (
               <div
                 role="status"
@@ -688,13 +686,13 @@ export function DiagnosticClient() {
             <div
               key={`diag-prompt-${problem.id}-${engine.records.length}`}
               data-testid="diagnostic-problem-stem"
-              className="malex-sheet-swap malex-problem-stem mt-3 mb-3.5 min-w-0 max-w-full overflow-x-auto text-center text-[1.35rem] font-medium leading-snug tracking-tight text-[var(--ink)] sm:mt-7 sm:mb-6 sm:text-[1.75rem]"
+              className="malex-sheet-swap malex-problem-stem mt-3 mb-3.5 min-w-0 max-w-full overflow-x-auto text-center text-[1.35rem] font-medium leading-snug tracking-tight text-[var(--ink)] sm:mt-7 sm:mb-6 sm:text-[1.75rem] landscape-compact:mt-2 landscape-compact:mb-2 landscape-compact:text-[1.35rem]"
             >
               <MathText text={problem.prompt} />
             </div>
 
             {problem.diagram ? (
-              <div className="mb-3.5 sm:mb-5" data-testid="diagnostic-problem-diagram">
+              <div className="mb-3.5 sm:mb-5 landscape-compact:mb-2" data-testid="diagnostic-problem-diagram">
                 <LessonDiagram diagram={problem.diagram} />
               </div>
             ) : null}
@@ -705,7 +703,7 @@ export function DiagnosticClient() {
                   e.preventDefault();
                   if (typed.trim()) handleStep({});
                 }}
-                className="mx-auto w-full min-w-0 max-w-md space-y-2.5 sm:space-y-3.5"
+                className="mx-auto w-full min-w-0 max-w-md space-y-2.5 sm:space-y-3.5 landscape-compact:space-y-2"
               >
                 <div className="space-y-2">
                   <MathInputBox
@@ -735,7 +733,7 @@ export function DiagnosticClient() {
                   showDigits={useThumbPad}
                 />
 
-                <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:border-t sm:border-[var(--hairline)] sm:pt-4">
+                <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:border-t sm:border-[var(--hairline)] sm:pt-4 landscape-compact:pt-2">
                   <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 sm:justify-start">
                     <button
                       type="button"
@@ -749,10 +747,16 @@ export function DiagnosticClient() {
                       type="button"
                       data-testid="diagnostic-inputmode-toggle"
                       aria-pressed={useThumbPad}
-                      onClick={() => setUseThumbPad((prev) => !prev)}
-                      className={`inline-flex min-h-11 shrink-0 items-center gap-1 rounded-[var(--radius)] px-2 font-mono text-[11px] text-[var(--muted)] transition-colors hover:text-[var(--ink)] sm:min-h-10 tablet-touch:min-h-11 ${useThumbPad ? "" : "sm:hidden"}`}
+                      onClick={toggleThumbPad}
+                      className={`inline-flex min-h-11 shrink-0 items-center gap-1 rounded-[var(--radius)] px-2 font-mono text-[11px] text-[var(--muted)] transition-colors hover:text-[var(--ink)] sm:min-h-10 tablet-touch:min-h-11 ${useThumbPad || hardwareKeyboardDetected ? "" : "sm:hidden"}`}
                     >
-                      <span>{useThumbPad ? "Thumb Pad" : "OS Keys"}</span>
+                      <span>
+                        {useThumbPad
+                          ? "Thumb Pad"
+                          : hardwareKeyboardDetected
+                            ? "Show Keypad"
+                            : "OS Keys"}
+                      </span>
                     </button>
                   </div>
                   <button
@@ -764,6 +768,12 @@ export function DiagnosticClient() {
                   >
                     <span>Submit</span>
                     <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
+                    <kbd
+                      aria-hidden="true"
+                      className="hidden items-center rounded border border-current/25 px-1 font-mono text-[10px] leading-tight opacity-75 desktop-fine:inline-flex"
+                    >
+                      ↵
+                    </kbd>
                   </button>
                 </div>
               </form>
@@ -803,7 +813,7 @@ export function DiagnosticClient() {
               </div>
             )}
 
-            <p className="mt-2.5 text-center text-[11px] leading-snug text-[var(--muted)] sm:mt-4 sm:text-left sm:text-xs">
+            <p className="mt-2.5 text-center text-[11px] leading-snug text-[var(--muted)] sm:mt-4 sm:text-left sm:text-xs landscape-compact:mt-2">
               Don&rsquo;t guess if you aren&rsquo;t sure — clicking &ldquo;I haven&rsquo;t learned
               this yet&rdquo; keeps your placement accurate.
             </p>

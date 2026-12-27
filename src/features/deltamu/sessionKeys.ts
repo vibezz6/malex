@@ -7,7 +7,12 @@ export type SessionKeyAction =
   | "check"
   | "advance"
   | "hint"
+  | "guide"
   | "toggleScratchpad"
+  | "toggleTutor"
+  | "toggleVisual"
+  | "toggleReference"
+  | "toggleShortcuts"
   | "continueInterlude"
   | { choice: number };
 
@@ -46,7 +51,8 @@ export interface SessionKeyInput {
    */
   advanceArmed?: boolean;
   /**
-   * When false, H does not open a hint. Omitted stays enabled.
+   * When false, study-assist shortcuts (H/G/T/V/E) are disabled (e.g. timed quiz).
+   * Omitted stays enabled.
    */
   hintsEnabled?: boolean;
 }
@@ -78,21 +84,49 @@ function isHintKey(key: string): boolean {
   return key === "h" || key === "H";
 }
 
+function isGuideKey(key: string): boolean {
+  return key === "g" || key === "G";
+}
+
 function isScratchpadKey(key: string): boolean {
   return key === "s" || key === "S";
+}
+
+function isTutorKey(key: string): boolean {
+  return key === "t" || key === "T";
+}
+
+function isVisualKey(key: string): boolean {
+  return key === "v" || key === "V";
+}
+
+function isReferenceKey(key: string): boolean {
+  return key === "e" || key === "E";
+}
+
+function isShortcutsKey(key: string): boolean {
+  return key === "?";
+}
+
+function isAnyStudioShortcutKey(key: string): boolean {
+  return (
+    key === "Enter" ||
+    isChoiceKey(key) ||
+    isHintKey(key) ||
+    isGuideKey(key) ||
+    isScratchpadKey(key) ||
+    isTutorKey(key) ||
+    isVisualKey(key) ||
+    isReferenceKey(key) ||
+    isShortcutsKey(key)
+  );
 }
 
 export function sessionKeyAction(input: SessionKeyInput): SessionKeyAction {
   if (input.metaKey || input.ctrlKey || input.altKey) return "ignore";
   if (input.repeat || input.isComposing) return "ignore";
 
-  if (
-    input.target?.insideFlagNote &&
-    (input.key === "Enter" ||
-      isChoiceKey(input.key) ||
-      isHintKey(input.key) ||
-      isScratchpadKey(input.key))
-  ) {
+  if (input.target?.insideFlagNote && isAnyStudioShortcutKey(input.key)) {
     return "ignore";
   }
 
@@ -107,13 +141,7 @@ export function sessionKeyAction(input: SessionKeyInput): SessionKeyAction {
 
   if (input.phase !== "drill") return "ignore";
 
-  if (
-    input.target?.insideWorkbench &&
-    (input.key === "Enter" ||
-      isChoiceKey(input.key) ||
-      isHintKey(input.key) ||
-      isScratchpadKey(input.key))
-  ) {
+  if (input.target?.insideWorkbench && isAnyStudioShortcutKey(input.key)) {
     return "ignore";
   }
 
@@ -127,10 +155,31 @@ export function sessionKeyAction(input: SessionKeyInput): SessionKeyAction {
     return "advance";
   }
 
-  if ((isChoiceKey(input.key) || isHintKey(input.key)) && isTextEntryTarget(input.target)) {
+  if (isTextEntryTarget(input.target)) {
     return "ignore";
   }
-  if ((isChoiceKey(input.key) || isHintKey(input.key)) && input.hasFeedback) {
+
+  if (isShortcutsKey(input.key)) {
+    return "toggleShortcuts";
+  }
+
+  if (isScratchpadKey(input.key)) {
+    return "toggleScratchpad";
+  }
+
+  if (isTutorKey(input.key)) {
+    return input.hintsEnabled === false ? "ignore" : "toggleTutor";
+  }
+
+  if (isVisualKey(input.key)) {
+    return input.hintsEnabled === false ? "ignore" : "toggleVisual";
+  }
+
+  if (isReferenceKey(input.key)) {
+    return input.hintsEnabled === false ? "ignore" : "toggleReference";
+  }
+
+  if (input.hasFeedback) {
     return "ignore";
   }
 
@@ -147,9 +196,11 @@ export function sessionKeyAction(input: SessionKeyInput): SessionKeyAction {
     if (input.hintsEnabled === false) return "ignore";
     return "hint";
   }
-  if (isScratchpadKey(input.key)) {
-    if (isTextEntryTarget(input.target)) return "ignore";
-    return "toggleScratchpad";
+
+  if (isGuideKey(input.key)) {
+    if (input.hintsEnabled === false) return "ignore";
+    return "guide";
   }
+
   return "ignore";
 }

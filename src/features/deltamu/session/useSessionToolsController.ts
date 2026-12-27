@@ -50,6 +50,8 @@ export interface SessionToolsController {
   openCopilotDrawer: () => void;
   openExamplesDrawer: () => void;
   toggleTutorDrawer: () => void;
+  toggleVisualDrawer: () => void;
+  toggleReferenceDrawer: () => void;
   toggleScratchpadDrawer: () => void;
 }
 
@@ -186,6 +188,26 @@ export function useSessionToolsController({
     }
   }, [isQuiz, scratchpadOpen, setScratchpadOpen, setWorkbenchTab, workbenchTab]);
 
+  const toggleVisualDrawer = useCallback(() => {
+    if (isQuiz) return;
+    if (scratchpadOpen && workbenchTab === "lab") {
+      setScratchpadOpen(false);
+    } else {
+      setScratchpadOpen(true);
+      setWorkbenchTab("lab");
+    }
+  }, [isQuiz, scratchpadOpen, setScratchpadOpen, setWorkbenchTab, workbenchTab]);
+
+  const toggleReferenceDrawer = useCallback(() => {
+    if (isQuiz) return;
+    if (scratchpadOpen && workbenchTab === "reference") {
+      setScratchpadOpen(false);
+    } else {
+      setScratchpadOpen(true);
+      setWorkbenchTab("reference");
+    }
+  }, [isQuiz, scratchpadOpen, setScratchpadOpen, setWorkbenchTab, workbenchTab]);
+
   const toggleScratchpadDrawer = useCallback(() => {
     if (scratchpadOpen && !isQuiz && workbenchTab === "copilot") {
       setWorkbenchTab("draw");
@@ -217,6 +239,8 @@ export function useSessionToolsController({
     openCopilotDrawer,
     openExamplesDrawer,
     toggleTutorDrawer,
+    toggleVisualDrawer,
+    toggleReferenceDrawer,
     toggleScratchpadDrawer,
   };
 }

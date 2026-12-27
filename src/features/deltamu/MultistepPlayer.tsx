@@ -46,11 +46,17 @@ import {
   pickScheduledMultistepTask,
 } from "./multistepRegistry";
 import type { GeneratedMultistepTask, MultistepPartDraft } from "./multistepTypes";
+import { KeyboardShortcutsPopover } from "./session/KeyboardShortcutsPopover";
 import {
   keypadModeForProblem,
   StudioHud,
   type StudioMobileAction,
 } from "./session/SessionChrome";
+import {
+  useSessionKeyboard,
+  useSubmitGestureLatch,
+} from "./session/useSessionKeyboard";
+import { useTabletInputMode } from "./session/useTabletInputMode";
 import {
   isSoundMuted,
   playCorrectChime,
@@ -115,33 +121,34 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
   const setTyped = useCallback((next: string) => {
     setMathDoc(next ? parseExpressionToMathDoc(next) : createEmptyMathDoc());
   }, []);
-  const [useThumbPad, setUseThumbPad] = useState(false);
   const [functionsPinned, setFunctionsPinned] = useState<boolean | null>(null);
   const [showHint, setShowHint] = useState(false);
   const [guideCursor, setGuideCursor] = useState(0);
   const [stepCursor, setStepCursor] = useState(1);
   const [copilotAssisted, setCopilotAssisted] = useState(false);
   const [soundMuted, setSoundMutedState] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [feedback, setFeedback] = useState<MultistepPartFeedback | null>(null);
   const [partOutcomes, setPartOutcomes] = useState<
     Array<{ clean: boolean; assisted: boolean; responseMs: number }>
   >([]);
   const [completion, setCompletion] = useState<MultistepCompletionSummary | null>(null);
 
+  const {
+    useThumbPad,
+    hardwareKeyboardDetected,
+    toggleThumbPad,
+  } = useTabletInputMode(!feedback && !completion);
+
   const partStartRef = useRef<number>(Date.now());
   const inputRef = useRef<HTMLInputElement | null>(null);
   const primaryActionRef = useRef<HTMLButtonElement | null>(null);
+  const focusAnswerRef = useRef(false);
   const attemptLockRef = useRef(false);
-  const submitGestureRef = useRef(false);
-  const submitGestureFrameRef = useRef<number | null>(null);
+  const submitLatch = useSubmitGestureLatch();
 
   useEffect(() => {
     setSoundMutedState(isSoundMuted());
-    if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
-      if (window.matchMedia("(pointer: coarse)").matches) {
-        setUseThumbPad(true);
-      }
-    }
     if (initialSeed === undefined) {
       setSeed(Math.floor(Math.random() * 100_000) + 1);
     }
@@ -199,13 +206,7 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
   const keypadMode =
     task && partShim ? keypadModeForProblem(task.tier, partShim) : "algebra";
 
-  const clearSubmitGesture = useCallback(() => {
-    submitGestureRef.current = false;
-    if (submitGestureFrameRef.current !== null) {
-      cancelAnimationFrame(submitGestureFrameRef.current);
-      submitGestureFrameRef.current = null;
-    }
-  }, []);
+  const clearSubmitGesture = submitLatch.clear;
 
   useEffect(() => {
     if (!feedback && !completion) {
@@ -214,33 +215,6 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
       clearSubmitGesture();
     }
   }, [clearSubmitGesture, completion, feedback, partIndex, variationCount]);
-
-  useEffect(() => {
-    if (feedback && !completion) {
-      primaryActionRef.current?.focus({ preventScroll: true });
-    }
-  }, [completion, feedback]);
-
-  useEffect(() => {
-    const onKeyUp = (event: KeyboardEvent) => {
-      if (event.key !== "Enter") return;
-      if (submitGestureFrameRef.current !== null) {
-        cancelAnimationFrame(submitGestureFrameRef.current);
-      }
-      submitGestureFrameRef.current = requestAnimationFrame(() => {
-        submitGestureFrameRef.current = null;
-        submitGestureRef.current = false;
-      });
-    };
-    const onBlur = () => clearSubmitGesture();
-    window.addEventListener("keyup", onKeyUp);
-    window.addEventListener("blur", onBlur);
-    return () => {
-      window.removeEventListener("keyup", onKeyUp);
-      window.removeEventListener("blur", onBlur);
-      clearSubmitGesture();
-    };
-  }, [clearSubmitGesture]);
 
   const toggleSound = useCallback(() => {
     setSoundMutedState((prev) => {
@@ -256,6 +230,24 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
     } else {
       setScratchpadOpen(true);
       setWorkbenchTab("copilot");
+    }
+  }, [scratchpadOpen, setScratchpadOpen, setWorkbenchTab, workbenchTab]);
+
+  const toggleVisualDrawer = useCallback(() => {
+    if (scratchpadOpen && workbenchTab === "lab") {
+      setScratchpadOpen(false);
+    } else {
+      setScratchpadOpen(true);
+      setWorkbenchTab("lab");
+    }
+  }, [scratchpadOpen, setScratchpadOpen, setWorkbenchTab, workbenchTab]);
+
+  const toggleReferenceDrawer = useCallback(() => {
+    if (scratchpadOpen && workbenchTab === "reference") {
+      setScratchpadOpen(false);
+    } else {
+      setScratchpadOpen(true);
+      setWorkbenchTab("reference");
     }
   }, [scratchpadOpen, setScratchpadOpen, setWorkbenchTab, workbenchTab]);
 
@@ -297,7 +289,7 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
       const trimmed = rawInput.trim();
       if (!trimmed) return;
       attemptLockRef.current = true;
-      submitGestureRef.current = true;
+      submitLatch.markSubmitted();
 
       const responseMs = Math.max(400, Date.now() - partStartRef.current);
       const correct = checkMathAnswer(
@@ -345,6 +337,7 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
       partIndex,
       partShim,
       state,
+      submitLatch,
       task,
       variationCount,
     ],
@@ -424,23 +417,35 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
     });
   }, [clearSubmitGesture, commitState, feedback, partIndex, partOutcomes, resetPartInput, state, task]);
 
-  useEffect(() => {
-    if (!feedback || completion) return;
-    const recoveryPrimary = !feedback.correct || feedback.assisted;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Enter" || event.repeat || submitGestureRef.current) return;
-      const target = event.target as HTMLElement | null;
-      if (target && target.closest("[data-workbench], input, textarea, button, a")) return;
-      event.preventDefault();
-      if (recoveryPrimary) {
-        handleFreshVariation();
-      } else {
-        handleAdvancePart();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [completion, feedback, handleAdvancePart, handleFreshVariation]);
+  useSessionKeyboard({
+    disabled: !ready || !task || !activePart || Boolean(completion) || missingPrereqs.length > 0,
+    latch: submitLatch,
+    phase: "drill",
+    feedback,
+    answerMode: "type",
+    choices: [],
+    isQuiz: false,
+    typed,
+    inputRef,
+    nextBtnRef: primaryActionRef,
+    focusAnswerRef,
+    onSubmitAnswer: submitCurrentPart,
+    onFreshTwin: handleFreshVariation,
+    onNextProblem: handleAdvancePart,
+    onContinueInterlude: () => {},
+    onToggleHint: () => setShowHint((h) => !h),
+    onGuideStep: () =>
+      setGuideCursor((n) =>
+        activePart && activePart.steps.length > 0
+          ? Math.min(activePart.steps.length, n + 1)
+          : n,
+      ),
+    onToggleScratchpad: toggleScratchpadDrawer,
+    onToggleTutor: toggleTutorDrawer,
+    onToggleVisual: toggleVisualDrawer,
+    onToggleReference: toggleReferenceDrawer,
+    onToggleShortcuts: () => setShortcutsOpen((open) => !open),
+  });
 
   if (!ready) {
     return <div className="min-h-[70vh] min-w-0" aria-busy="true" />;
@@ -548,6 +553,7 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
                 pressed={scratchpadOpen && (!canUseCopilot || workbenchTab !== "copilot")}
                 onClick={toggleScratchpadDrawer}
               />
+              <KeyboardShortcutsPopover open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
               <button
                 type="button"
                 aria-label={soundMuted ? "Unmute sound effects" : "Mute sound effects"}
@@ -596,7 +602,7 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
         />
       }
     >
-      <section className="atelier-hero-sheet malex-card-enter mx-auto w-full min-w-0 max-w-[660px] border-t-2 border-t-[color-mix(in_srgb,var(--accent)_48%,var(--hairline))] p-3.5 sm:p-8">
+      <section className="atelier-hero-sheet malex-card-enter mx-auto w-full min-w-0 max-w-[660px] border-t-2 border-t-[color-mix(in_srgb,var(--accent)_48%,var(--hairline))] p-3.5 sm:p-8 landscape-compact:p-4">
         <MultistepHeader
           task={task}
           partIndex={partIndex}
@@ -614,7 +620,7 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
           key={`part-${activePart.label}-${seed}`}
           data-testid="multistep-active-part"
           data-part={activePart.label}
-          className="malex-sheet-swap mt-3.5 border-t border-[var(--hairline)] pt-3.5 sm:mt-6 sm:pt-5"
+          className="malex-sheet-swap mt-3.5 border-t border-[var(--hairline)] pt-3.5 sm:mt-6 sm:pt-5 landscape-compact:mt-2.5 landscape-compact:pt-2.5"
         >
           <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--accent-text)]">
             Part ({activePart.label}) of 3 · {activePart.title}
@@ -622,7 +628,7 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
 
           <div
             data-testid="multistep-part-stem"
-            className="malex-problem-stem mt-2 mb-3.5 min-w-0 max-w-full overflow-x-auto text-center text-[1.2rem] font-medium leading-snug tracking-tight text-[var(--ink)] sm:mt-3 sm:mb-6 sm:text-[1.6rem]"
+            className="malex-problem-stem mt-2 mb-3.5 min-w-0 max-w-full overflow-x-auto text-center text-[1.2rem] font-medium leading-snug tracking-tight text-[var(--ink)] sm:mt-3 sm:mb-6 sm:text-[1.6rem] landscape-compact:mt-1.5 landscape-compact:mb-2 landscape-compact:text-[1.3rem]"
           >
             <MathText text={activePart.prompt} />
           </div>
@@ -636,7 +642,8 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
               onMathDocChange={setMathDoc}
               inputRef={inputRef}
               useThumbPad={useThumbPad}
-              onToggleThumbPad={() => setUseThumbPad((prev) => !prev)}
+              hardwareKeyboardDetected={hardwareKeyboardDetected}
+              onToggleThumbPad={toggleThumbPad}
               formatCue={formatCue}
               keypadMode={keypadMode}
               functionsPinned={functionsPinned}
