@@ -75,11 +75,17 @@ export function DiagnosticClient() {
     open: scratchpadOpen,
     paper: scratchpadPaper,
     tab: workbenchTab,
+    splitPct: workbenchSplitPct,
+    side: workbenchSide,
+    dockHeight: workbenchDockHeight,
     setOpen: setScratchpadOpen,
     setPaper: setScratchpadPaper,
     setTab: setWorkbenchTab,
     toggleOpen: toggleScratchpad,
-  } = useWorkbenchPrefs();
+    setSplitPct: setWorkbenchSplitPct,
+    toggleSide: toggleWorkbenchSide,
+    setDockHeight: setWorkbenchDockHeight,
+  } = useWorkbenchPrefs({ defaultClosed: true });
   const [engine, setEngine] = useState<DiagnosticEngineState>(() =>
     createDiagnosticSession(),
   );
@@ -536,6 +542,12 @@ export function DiagnosticClient() {
     <WorkbenchLayout
       open={scratchpadOpen}
       spacing="space-y-5"
+      splitPct={workbenchSplitPct}
+      onSplitPctChange={setWorkbenchSplitPct}
+      side={workbenchSide}
+      onToggleSide={toggleWorkbenchSide}
+      dockHeight={workbenchDockHeight}
+      onDockHeightChange={setWorkbenchDockHeight}
       onClose={() => setScratchpadOpen(false)}
       promptRecap={problem ? <MathText text={problem.prompt} /> : undefined}
       workbench={
