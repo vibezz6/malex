@@ -356,6 +356,7 @@ export function ScratchpadCanvas({ paper, onPaperChange, problemKey }: Scratchpa
   const paperRef = useRef(paper);
   const problemKeyRef = useRef(problemKey);
   const penDetectedRef = useRef(false);
+  const pencilOnlyRef = useRef(false);
   const touchGestureRef = useRef<TouchTapGesture>({
     active: new Map(),
     maxFingers: 0,
@@ -366,6 +367,10 @@ export function ScratchpadCanvas({ paper, onPaperChange, problemKey }: Scratchpa
   const [model, setModel] = useState(() => createScratchpadState({ paper }));
   const [pencilOnly, setPencilOnly] = useState(false);
   const [penDetected, setPenDetected] = useState(false);
+  const updatePencilOnly = useCallback((next: boolean) => {
+    pencilOnlyRef.current = next;
+    setPencilOnly(next);
+  }, []);
   const modelRef = useRef(model);
   paperRef.current = paper;
 
@@ -589,7 +594,7 @@ export function ScratchpadCanvas({ paper, onPaperChange, problemKey }: Scratchpa
               ? "Pencil only (palm rejection active — tap for Finger + Pencil)"
               : "Finger + Pencil (tap for Pencil only)"
           }
-          onClick={() => setPencilOnly((prev) => !prev)}
+          onClick={() => updatePencilOnly(!pencilOnlyRef.current)}
           className={toolBtnClass(
             pencilOnly,
             penDetected || pencilOnly ? "px-2" : "hidden px-2 tablet-touch:inline-flex",
@@ -678,14 +683,14 @@ export function ScratchpadCanvas({ paper, onPaperChange, problemKey }: Scratchpa
               }
             }
 
-            // Auto-enable Apple Pencil palm rejection on the first stylus stroke
+            // Auto-enable Apple Pencil palm rejection synchronously on the first stylus stroke
             if (pType === "pen" && !penDetectedRef.current) {
               penDetectedRef.current = true;
               setPenDetected(true);
-              setPencilOnly(true);
+              updatePencilOnly(true);
             }
 
-            if (shouldIgnorePointerForPalmRejection(pType, pencilOnly)) {
+            if (shouldIgnorePointerForPalmRejection(pType, pencilOnlyRef.current)) {
               return;
             }
 

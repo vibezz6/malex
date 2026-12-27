@@ -175,6 +175,30 @@ describe("Wave 5 PR 3 — Apple Pencil Scratchpad Engine & Single-Row Toolbar", 
     expect(surface.getAttribute("data-stroke-count")).toBe("3");
   });
 
+  it("rejects a palm touch landing in the exact same frame as the first Apple Pencil stroke", () => {
+    render(<ScratchpadCanvas paper="blank" onPaperChange={vi.fn()} problemKey="p-same-frame" />);
+    const surface = screen.getByTestId("scratchpad-paper-surface");
+    const canvas = screen.getByLabelText("Scratchpad drawing canvas");
+
+    // Dispatch pen stroke and immediate palm touch synchronously before React re-renders
+    const penDown = new Event("pointerdown", { bubbles: true, cancelable: true });
+    Object.assign(penDown, { pointerId: 11, pointerType: "pen", button: 0, buttons: 1, pressure: 0.7, clientX: 40, clientY: 40 });
+    const penUp = new Event("pointerup", { bubbles: true, cancelable: true });
+    Object.assign(penUp, { pointerId: 11, pointerType: "pen", button: 0, buttons: 0, clientX: 60, clientY: 50 });
+    const palmDown = new Event("pointerdown", { bubbles: true, cancelable: true });
+    Object.assign(palmDown, { pointerId: 22, pointerType: "touch", button: 0, buttons: 1, clientX: 120, clientY: 140 });
+    const palmUp = new Event("pointerup", { bubbles: true, cancelable: true });
+    Object.assign(palmUp, { pointerId: 22, pointerType: "touch", button: 0, buttons: 0, clientX: 120, clientY: 140 });
+
+    fireEvent(canvas, penDown);
+    fireEvent(canvas, penUp);
+    fireEvent(canvas, palmDown);
+    fireEvent(canvas, palmUp);
+
+    expect(surface.getAttribute("data-pencil-only")).toBe("true");
+    expect(surface.getAttribute("data-stroke-count")).toBe("1");
+  });
+
   it("supports Apple Pencil barrel eraser, 2-finger Undo / 3-finger Redo, and Cmd/Ctrl+Z shortcuts", () => {
     render(<ScratchpadCanvas paper="blank" onPaperChange={vi.fn()} problemKey="p-gestures" />);
     const surface = screen.getByTestId("scratchpad-paper-surface");
