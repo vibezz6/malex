@@ -78,11 +78,17 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
     open: scratchpadOpen,
     paper: scratchpadPaper,
     tab: workbenchTab,
+    splitPct: workbenchSplitPct,
+    side: workbenchSide,
+    dockHeight: workbenchDockHeight,
     setOpen: setScratchpadOpen,
     setPaper: setScratchpadPaper,
     setTab: setWorkbenchTab,
     toggleOpen: toggleScratchpad,
-  } = useWorkbenchPrefs();
+    setSplitPct: setWorkbenchSplitPct,
+    toggleSide: toggleWorkbenchSide,
+    setDockHeight: setWorkbenchDockHeight,
+  } = useWorkbenchPrefs({ defaultClosed: true });
 
   const [seed, setSeed] = useState<number>(() => initialSeed ?? 1);
   const [variationCount, setVariationCount] = useState(0);
@@ -425,6 +431,12 @@ export function ClinicPlayer({ slug, initialSeed }: ClinicPlayerProps) {
     <WorkbenchLayout
       open={scratchpadOpen}
       spacing="space-y-5"
+      splitPct={workbenchSplitPct}
+      onSplitPctChange={setWorkbenchSplitPct}
+      side={workbenchSide}
+      onToggleSide={toggleWorkbenchSide}
+      dockHeight={workbenchDockHeight}
+      onDockHeightChange={setWorkbenchDockHeight}
       onClose={() => setScratchpadOpen(false)}
       promptRecap={problem ? <MathText text={problem.problemStatement} /> : undefined}
       header={

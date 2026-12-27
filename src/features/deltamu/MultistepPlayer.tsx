@@ -95,10 +95,16 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
     open: scratchpadOpen,
     paper: scratchpadPaper,
     tab: workbenchTab,
+    splitPct: workbenchSplitPct,
+    side: workbenchSide,
+    dockHeight: workbenchDockHeight,
     setOpen: setScratchpadOpen,
     setPaper: setScratchpadPaper,
     setTab: setWorkbenchTab,
     toggleOpen: toggleScratchpad,
+    setSplitPct: setWorkbenchSplitPct,
+    toggleSide: toggleWorkbenchSide,
+    setDockHeight: setWorkbenchDockHeight,
   } = useWorkbenchPrefs();
 
   const [seed, setSeed] = useState<number>(() => initialSeed ?? 1);
@@ -506,6 +512,12 @@ export function MultistepPlayer({ slug, initialSeed }: MultistepPlayerProps) {
     <WorkbenchLayout
       open={scratchpadOpen}
       spacing="space-y-5"
+      splitPct={workbenchSplitPct}
+      onSplitPctChange={setWorkbenchSplitPct}
+      side={workbenchSide}
+      onToggleSide={toggleWorkbenchSide}
+      dockHeight={workbenchDockHeight}
+      onDockHeightChange={setWorkbenchDockHeight}
       onClose={() => setScratchpadOpen(false)}
       promptRecap={activePart ? <MathText text={activePart.prompt} /> : undefined}
       header={

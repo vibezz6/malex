@@ -107,10 +107,16 @@ export function SessionPlayer({
     open: scratchpadOpen,
     paper: scratchpadPaper,
     tab: workbenchTab,
+    splitPct: workbenchSplitPct,
+    side: workbenchSide,
+    dockHeight: workbenchDockHeight,
     setOpen: setScratchpadOpen,
     setPaper: setScratchpadPaper,
     setTab: setWorkbenchTab,
     toggleOpen: toggleScratchpad,
+    setSplitPct: setWorkbenchSplitPct,
+    toggleSide: toggleWorkbenchSide,
+    setDockHeight: setWorkbenchDockHeight,
   } = useWorkbenchPrefs();
   const node = nodeId ? getNode(nodeId) : undefined;
 
@@ -645,6 +651,12 @@ export function SessionPlayer({
         onToggleScratchpad={toggleScratchpad}
         onCloseScratchpad={() => setScratchpadOpen(false)}
         onApplyStepAnswer={applyStepAnswer}
+        splitPct={workbenchSplitPct}
+        onSplitPctChange={setWorkbenchSplitPct}
+        side={workbenchSide}
+        onToggleSide={toggleWorkbenchSide}
+        dockHeight={workbenchDockHeight}
+        onDockHeightChange={setWorkbenchDockHeight}
         onStartPractice={() => setPhase("drill")}
       />
     );
@@ -664,6 +676,12 @@ export function SessionPlayer({
         onToggleScratchpad={toggleScratchpad}
         onCloseScratchpad={() => setScratchpadOpen(false)}
         onApplyStepAnswer={applyStepAnswer}
+        splitPct={workbenchSplitPct}
+        onSplitPctChange={setWorkbenchSplitPct}
+        side={workbenchSide}
+        onToggleSide={toggleWorkbenchSide}
+        dockHeight={workbenchDockHeight}
+        onDockHeightChange={setWorkbenchDockHeight}
         onContinueInterlude={handleContinueInterlude}
       />
     );
@@ -746,6 +764,12 @@ export function SessionPlayer({
     <WorkbenchLayout
       open={scratchpadOpen}
       spacing="space-y-5"
+      splitPct={workbenchSplitPct}
+      onSplitPctChange={setWorkbenchSplitPct}
+      side={workbenchSide}
+      onToggleSide={toggleWorkbenchSide}
+      dockHeight={workbenchDockHeight}
+      onDockHeightChange={setWorkbenchDockHeight}
       workbench={
         <MathWorkbench
           paper={scratchpadPaper}

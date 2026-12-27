@@ -15,7 +15,7 @@ import { LessonDiagram } from "../LessonDiagram";
 import type { InterludeStage } from "../lessonStages";
 import { MathWorkbench, ScratchpadToggle, WorkbenchLayout } from "../MathWorkbench";
 import type { KnowledgeNode } from "../types";
-import type { WorkbenchPrefs, WorkbenchTab } from "../workbenchPrefs";
+import type { WorkbenchDockHeight, WorkbenchPrefs, WorkbenchSide, WorkbenchTab } from "../workbenchPrefs";
 import { WorkedExampleCard } from "../WorkedExampleCard";
 import { CommonTrapCallout, StudioHud, type StudioMobileAction } from "./SessionChrome";
 
@@ -30,6 +30,12 @@ interface SharedStageProps {
   onToggleScratchpad: () => void;
   onCloseScratchpad: () => void;
   onApplyStepAnswer: (answer: string) => void;
+  splitPct?: number;
+  onSplitPctChange?: (pct: number) => void;
+  side?: WorkbenchSide;
+  onToggleSide?: () => void;
+  dockHeight?: WorkbenchDockHeight;
+  onDockHeightChange?: (height: WorkbenchDockHeight) => void;
 }
 
 export function SessionLearnStage({
@@ -43,6 +49,12 @@ export function SessionLearnStage({
   onToggleScratchpad,
   onCloseScratchpad,
   onApplyStepAnswer,
+  splitPct,
+  onSplitPctChange,
+  side,
+  onToggleSide,
+  dockHeight,
+  onDockHeightChange,
   onStartPractice,
   nextNodeId,
 }: SharedStageProps & { onStartPractice: () => void; nextNodeId?: string }) {
@@ -95,6 +107,12 @@ export function SessionLearnStage({
     <WorkbenchLayout
       open={scratchpadOpen}
       spacing="space-y-5"
+      splitPct={splitPct}
+      onSplitPctChange={onSplitPctChange}
+      side={side}
+      onToggleSide={onToggleSide}
+      dockHeight={dockHeight}
+      onDockHeightChange={onDockHeightChange}
       workbench={
         <MathWorkbench
           paper={scratchpadPaper}
@@ -299,6 +317,12 @@ export function SessionInterludeStage({
   onToggleScratchpad,
   onCloseScratchpad,
   onApplyStepAnswer,
+  splitPct,
+  onSplitPctChange,
+  side,
+  onToggleSide,
+  dockHeight,
+  onDockHeightChange,
   onContinueInterlude,
 }: SharedStageProps & {
   interludeStage: InterludeStage;
@@ -322,6 +346,12 @@ export function SessionInterludeStage({
     <WorkbenchLayout
       open={scratchpadOpen}
       spacing="space-y-5"
+      splitPct={splitPct}
+      onSplitPctChange={onSplitPctChange}
+      side={side}
+      onToggleSide={onToggleSide}
+      dockHeight={dockHeight}
+      onDockHeightChange={onDockHeightChange}
       workbench={
         <MathWorkbench
           paper={scratchpadPaper}
