@@ -254,16 +254,24 @@ describe("PR 4 — WCAG 2.2 AA Contrast, WAI-ARIA Tablists, Landmarks & Live Reg
       join(process.cwd(), "src/features/deltamu/ClinicPlayer.tsx"),
       "utf8",
     );
+    const clinicFeedbackSrc = readFileSync(
+      join(process.cwd(), "src/features/deltamu/clinic/ClinicFeedbackPanel.tsx"),
+      "utf8",
+    );
     expect(clinicSrc).toContain("Mistake spotted on Line");
-    expect(clinicSrc).toContain('data-testid="clinic-feedback"');
-    expect(clinicSrc).toContain('aria-live="polite"');
+    expect(clinicFeedbackSrc).toContain('data-testid="clinic-feedback"');
+    expect(clinicFeedbackSrc).toContain('aria-live="polite"');
 
     const multistepSrc = readFileSync(
       join(process.cwd(), "src/features/deltamu/MultistepPlayer.tsx"),
       "utf8",
     );
+    const multistepFeedbackSrc = readFileSync(
+      join(process.cwd(), "src/features/deltamu/multistep/MultistepFeedbackPanel.tsx"),
+      "utf8",
+    );
     expect(multistepSrc).toContain("Now on Part (");
-    expect(multistepSrc).toContain('data-testid="multistep-feedback"');
+    expect(multistepFeedbackSrc).toContain('data-testid="multistep-feedback"');
 
     const mentorMessageSrc = readFileSync(
       join(process.cwd(), "src/features/deltamu/mentor/MentorMessageCard.tsx"),

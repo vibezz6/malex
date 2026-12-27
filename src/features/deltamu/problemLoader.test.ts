@@ -43,6 +43,14 @@ describe("PR 2 Lazy Unit-Partitioned Loaders & Bundle Isolation", () => {
         "src/features/deltamu/ClinicPlayer.tsx",
         ['"./generators"', '"./mentor"', "curriculumEnrichment"],
       ],
+      [
+        "src/features/deltamu/multistep/MultistepCompletionView.tsx",
+        ['"../generators"', '"../multistepExam"', '"../mentor"', "curriculumEnrichment"],
+      ],
+      [
+        "src/features/deltamu/clinic/ClinicCompletionView.tsx",
+        ['"../generators"', '"../mentor"', "curriculumEnrichment"],
+      ],
       ["src/features/deltamu/clinicGenerators.ts", ['"./generators"']],
       ["src/features/deltamu/PrereqRescueCard.tsx", ['"./generators"']],
       ["src/features/deltamu/QuickCheck.tsx", ['"./generators"', '"./lessonTransfer"']],
