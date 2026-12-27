@@ -106,7 +106,7 @@ describe("Wave 5 PR 1 — Pointer-aware tokens, iPad 44px touch targets & MapToo
       expect(tab.className).toContain("tablet-touch:min-h-11");
     }
 
-    for (const label of ["Pen", "Eraser", "Blank", "Dot grid", "XY axes", "Undo", "Redo", "Clear"]) {
+    for (const label of ["Pen", "Eraser", "Black ink", "Rose ink", "Green ink", "Stroke weight: Medium", "Paper: Blank", "Undo", "Redo", "Clear"]) {
       const btn = screen.getByRole("button", { name: label });
       expect(btn.className).toContain("sm:min-h-9");
       expect(btn.className).toContain("tablet-touch:min-h-11");
