@@ -30,10 +30,11 @@ export function PalettePicker() {
     if (typeof MutationObserver === "undefined") return;
     const observer = new MutationObserver(() => {
       setIsDark(readIsDarkMode());
+      setPalette(readStoredPalette());
     });
     observer.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ["data-theme", "class"],
+      attributeFilter: ["data-theme", "data-palette", "class"],
     });
     return () => observer.disconnect();
   }, []);

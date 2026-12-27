@@ -3,25 +3,38 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Search } from "lucide-react";
+import { Moon, Search, Sun } from "lucide-react";
 import { useOptionalDeltaMuContext } from "@/features/deltamu/DeltaMuContext";
+import { prefetchStudyTopic } from "@/features/deltamu/adaptivePrefetch";
 import { isClinicUnlocked, listClinicCatalog } from "@/features/deltamu/clinicRegistry";
 import type { ClinicCatalogItem } from "@/features/deltamu/clinicTypes";
+import { CONCEPT_LAB_PRIMARY_NODE_IDS } from "@/features/deltamu/conceptLabRegistry";
 import {
   DOMAIN_LABELS,
+  getNode,
   KNOWLEDGE_GRAPH,
   TIER_LABELS,
 } from "@/features/deltamu/graph";
 import { createInitialState } from "@/features/deltamu/mastery";
 import { isMultistepUnlocked, listMultistepCatalog } from "@/features/deltamu/multistepRegistry";
 import type { MultistepCatalogItem } from "@/features/deltamu/multistepTypes";
+import { getDueReviewNodes } from "@/features/deltamu/taskFeed";
 import type { KnowledgeNode } from "@/features/deltamu/types";
 import {
   computeFogSummary,
+  getTierUnlockSummary,
   getUnlockHint,
   type NodeVisibility,
 } from "@/features/deltamu/unlocks";
-import { applyThemeClass, storeTheme } from "@/lib/theme/theme";
+import {
+  applyPalette,
+  applyThemeClass,
+  PALETTE_OPTIONS,
+  readStoredPalette,
+  storePalette,
+  storeTheme,
+  type ColorPalette,
+} from "@/lib/theme/theme";
 import { cn } from "@/lib/cn";
 import { useDialogFocus } from "@/lib/a11y/useDialogFocus";
 
@@ -32,11 +45,12 @@ const VISIBILITY_LABEL: Record<NodeVisibility, string> = {
   sealed: "Locked",
 };
 
-interface ConceptItem {
-  kind: "concept";
+interface DueReviewItem {
+  kind: "review";
   id: string;
   node: KnowledgeNode;
-  visibility: NodeVisibility;
+  retentionPct: number;
+  needsRepair: boolean;
   score: number;
 }
 
@@ -47,6 +61,27 @@ interface ActionItem {
   hint: string;
   score: number;
   run: () => void;
+}
+
+interface AppearanceItem {
+  kind: "appearance";
+  id: string;
+  title: string;
+  hint: string;
+  swatch?: string;
+  active?: boolean;
+  isThemeToggle?: boolean;
+  score: number;
+  run: () => void;
+}
+
+interface VisualItem {
+  kind: "visual";
+  id: string;
+  node: KnowledgeNode;
+  unlocked: boolean;
+  href: string;
+  score: number;
 }
 
 interface DepthItem {
@@ -60,7 +95,26 @@ interface DepthItem {
   score: number;
 }
 
-type PaletteItem = ActionItem | DepthItem | ConceptItem;
+interface ConceptItem {
+  kind: "concept";
+  id: string;
+  node: KnowledgeNode;
+  visibility: NodeVisibility;
+  score: number;
+}
+
+type PaletteItem =
+  | DueReviewItem
+  | ActionItem
+  | AppearanceItem
+  | VisualItem
+  | DepthItem
+  | ConceptItem;
+
+const ALL_VISUAL_NODES: readonly KnowledgeNode[] = CONCEPT_LAB_PRIMARY_NODE_IDS.flatMap((id) => {
+  const node = getNode(id);
+  return node ? [node] : [];
+});
 
 function isSubsequence(needle: string, haystack: string): boolean {
   let at = 0;
@@ -86,17 +140,37 @@ function fuzzyScore(query: string, fields: readonly string[]): number {
   }
   if (best >= 0) return best;
   const tokens = needle.split(" ").filter(Boolean);
-  if (tokens.length > 1 && tokens.every((token) => fields.some((f) => f.toLowerCase().includes(token)))) {
+  if (
+    tokens.length > 1 &&
+    tokens.every((token) => fields.some((f) => f.toLowerCase().includes(token)))
+  ) {
     return 5;
   }
   return -1;
 }
 
-function toggleThemePersisted(): void {
-  const currentlyDark = document.documentElement.classList.contains("dark");
+function toggleThemePersisted(): "light" | "dark" {
+  const currentlyDark =
+    typeof document !== "undefined" &&
+    (document.documentElement.classList.contains("dark") ||
+      document.documentElement.dataset.theme === "dark");
   const next = currentlyDark ? "light" : "dark";
   applyThemeClass(next);
   storeTheme(next);
+  return next;
+}
+
+function selectPalettePersisted(palette: ColorPalette): void {
+  applyPalette(palette);
+  storePalette(palette);
+}
+
+function readIsDark(): boolean {
+  if (typeof document === "undefined") return false;
+  return (
+    document.documentElement.classList.contains("dark") ||
+    document.documentElement.dataset.theme === "dark"
+  );
 }
 
 export function CommandPalette({
@@ -111,6 +185,8 @@ export function CommandPalette({
   const state = context?.state ?? createInitialState(0);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
+  const [isDark, setIsDark] = useState(false);
+  const [activePalette, setActivePalette] = useState<ColorPalette>("sakura");
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const rowRefs = useRef(new Map<number, HTMLLIElement>());
@@ -147,31 +223,61 @@ export function CommandPalette({
     if (open) {
       setQuery("");
       setActiveIndex(0);
+      setIsDark(readIsDark());
+      setActivePalette(readStoredPalette());
       inputRef.current?.focus();
     }
   }, [open]);
 
   const items = useMemo<PaletteItem[]>(() => {
     const fog = computeFogSummary(state.mastery);
-    const nextFrontier =
+    const nextReadyTopic =
       KNOWLEDGE_GRAPH.filter((node) => fog.byNode[node.id] === "frontier").sort(
         (a, b) => a.tier - b.tier,
       )[0] ?? null;
 
+    const searching = query.trim().length > 0;
+
+    // 1. Live due reviews
+    const dueNodes = getDueReviewNodes(state);
+    const scoredReviews: DueReviewItem[] = dueNodes
+      .map((due) => ({
+        kind: "review" as const,
+        id: `due-${due.node.id}`,
+        node: due.node,
+        retentionPct: Math.round(due.retrievability * 100),
+        needsRepair: due.needsRepair,
+        score: searching
+          ? fuzzyScore(query, [
+              due.node.title,
+              due.node.shortTitle,
+              due.node.id,
+              `Unit ${due.node.tier}`,
+              DOMAIN_LABELS[due.node.domain],
+              "due review",
+              due.needsRepair ? "repair mistake" : "spaced review",
+            ])
+          : 0,
+      }))
+      .filter((item) => !searching || item.score >= 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, searching ? 6 : 3);
+
+    // 2. Navigation & core study actions
     const actions: ActionItem[] = [
       {
         kind: "action",
         id: "action-next-lesson",
         title: "Continue Next Lesson",
-        hint: nextFrontier ? nextFrontier.shortTitle : "Today",
+        hint: nextReadyTopic ? nextReadyTopic.shortTitle : "Today",
         score: 0,
-        run: () => router.push(nextFrontier ? `/session/${nextFrontier.id}` : "/today"),
+        run: () => router.push(nextReadyTopic ? `/session/${nextReadyTopic.id}` : "/today"),
       },
       {
         kind: "action",
         id: "action-review",
         title: "Smart Review",
-        hint: "Due topics & past mistakes",
+        hint: dueNodes.length > 0 ? `${dueNodes.length} due now` : "Due topics & past mistakes",
         score: 0,
         run: () => router.push("/review"),
       },
@@ -203,7 +309,7 @@ export function CommandPalette({
         kind: "action",
         id: "action-labs",
         title: "Visuals",
-        hint: "Interactive math visuals",
+        hint: "42 interactive math visuals",
         score: 0,
         run: () => router.push("/labs"),
       },
@@ -247,17 +353,8 @@ export function CommandPalette({
         score: 0,
         run: () => router.push("/settings"),
       },
-      {
-        kind: "action",
-        id: "action-theme",
-        title: "Toggle Light / Dark Theme",
-        hint: "Sakura Light / Obsidian Rose",
-        score: 0,
-        run: toggleThemePersisted,
-      },
     ];
 
-    const searching = query.trim().length > 0;
     const scoredActions = actions
       .map((action) => ({
         ...action,
@@ -266,6 +363,82 @@ export function CommandPalette({
       .filter((action) => !searching || action.score >= 0)
       .sort((a, b) => b.score - a.score);
 
+    // 3. Appearance actions: Dark/Light toggle + all 4 Atelier palettes
+    const appearanceActions: AppearanceItem[] = [
+      {
+        kind: "appearance",
+        id: "appearance-theme-toggle",
+        title: isDark ? "Switch to Light Mode" : "Switch to Dark Mode",
+        hint: isDark ? "Return to Light Atelier" : "Obsidian Rose Dark",
+        isThemeToggle: true,
+        score: 0,
+        run: () => {
+          const next = toggleThemePersisted();
+          setIsDark(next === "dark");
+        },
+      },
+      ...PALETTE_OPTIONS.map((option) => ({
+        kind: "appearance" as const,
+        id: `appearance-palette-${option.id}`,
+        title: `Palette: ${option.label}`,
+        hint: option.id === activePalette ? "Active" : option.description,
+        swatch: option.swatch,
+        active: option.id === activePalette,
+        score: 0,
+        run: () => {
+          selectPalettePersisted(option.id);
+          setActivePalette(option.id);
+        },
+      })),
+    ];
+
+    const scoredAppearance = appearanceActions
+      .map((item) => ({
+        ...item,
+        score: searching
+          ? fuzzyScore(query, [
+              item.title,
+              item.hint,
+              "appearance",
+              "theme",
+              "palette",
+              item.isThemeToggle ? "dark light mode toggle" : "color pink minimal ink",
+            ])
+          : 0,
+      }))
+      .filter((item) => !searching || item.score >= 0)
+      .sort((a, b) => b.score - a.score);
+
+    // 4. All 42 Interactive Visuals
+    const scoredVisuals: VisualItem[] = searching
+      ? ALL_VISUAL_NODES.map((node) => {
+          const tierReached = getTierUnlockSummary(node.tier, state.mastery).isTierReached;
+          const visibility = fog.byNode[node.id] ?? "sealed";
+          const unlocked = tierReached || visibility === "mastered" || visibility === "frontier";
+          return {
+            kind: "visual" as const,
+            id: `visual-${node.id}`,
+            node,
+            unlocked,
+            href: unlocked
+              ? `/labs?lab=${encodeURIComponent(node.id)}`
+              : `/labs?lab=${encodeURIComponent(node.id)}&peek=1`,
+            score: fuzzyScore(query, [
+              node.shortTitle,
+              node.title,
+              node.id.replace(/-/g, " "),
+              `Unit ${node.tier}`,
+              DOMAIN_LABELS[node.domain],
+              "visual interactive graph explorer",
+            ]),
+          };
+        })
+          .filter((item) => item.score >= 0)
+          .sort((a, b) => b.score - a.score || a.node.tier - b.node.tier)
+          .slice(0, 8)
+      : [];
+
+    // 5. Extra Practice (Spot the Mistake & Multi-Step)
     const scoredDepth: DepthItem[] = searching
       ? [
           ...listClinicCatalog().map((clinic: ClinicCatalogItem) => {
@@ -280,7 +453,15 @@ export function CommandPalette({
               href: unlocked
                 ? `/session/clinic/${encodeURIComponent(clinic.slug)}`
                 : "/session/clinic",
-              score: fuzzyScore(query, [clinic.title, clinic.flawTag, clinic.subtitle, "mistake", "spot", "clinic", "flaw"]),
+              score: fuzzyScore(query, [
+                clinic.title,
+                clinic.flawTag,
+                clinic.subtitle,
+                "mistake",
+                "spot",
+                "clinic",
+                "flaw",
+              ]),
             };
           }),
           ...listMultistepCatalog().map((task: MultistepCatalogItem) => {
@@ -295,7 +476,13 @@ export function CommandPalette({
               href: unlocked
                 ? `/session/multistep/${encodeURIComponent(task.slug)}`
                 : "/map?view=tree&filter=has-multistep",
-              score: fuzzyScore(query, [task.title, task.subtitle, "multi-step", "multistep", "synthesis"]),
+              score: fuzzyScore(query, [
+                task.title,
+                task.subtitle,
+                "multi-step",
+                "multistep",
+                "synthesis",
+              ]),
             };
           }),
         ]
@@ -304,6 +491,7 @@ export function CommandPalette({
           .slice(0, 8)
       : [];
 
+    // 6. All 90 Math Topics
     const scoredConcepts: ConceptItem[] = KNOWLEDGE_GRAPH.map((node) => ({
       kind: "concept" as const,
       id: `concept-${node.id}`,
@@ -314,17 +502,25 @@ export function CommandPalette({
             node.title,
             node.shortTitle,
             node.id,
-            `Unit ${node.tier}`, TIER_LABELS[node.tier].title,
+            `Unit ${node.tier}`,
+            TIER_LABELS[node.tier].title.replace(/^Tier \d+ · /, ""),
             DOMAIN_LABELS[node.domain],
           ])
         : 0,
     }))
       .filter((item) => !searching || item.score >= 0)
       .sort((a, b) => b.score - a.score || a.node.tier - b.node.tier)
-      .slice(0, searching ? 16 : 24);
+      .slice(0, searching ? 16 : 20);
 
-    return [...scoredActions, ...scoredDepth, ...scoredConcepts];
-  }, [query, router, state]);
+    return [
+      ...scoredReviews,
+      ...scoredActions,
+      ...scoredAppearance,
+      ...scoredVisuals,
+      ...scoredDepth,
+      ...scoredConcepts,
+    ];
+  }, [activePalette, isDark, query, router, state]);
 
   useEffect(() => {
     setActiveIndex(0);
@@ -338,11 +534,15 @@ export function CommandPalette({
 
   const execute = (item: PaletteItem) => {
     close();
-    if (item.kind === "action") {
+    if (item.kind === "review") {
+      router.push(`/session/${item.node.id}?mode=review`);
+      return;
+    }
+    if (item.kind === "action" || item.kind === "appearance") {
       item.run();
       return;
     }
-    if (item.kind === "depth") {
+    if (item.kind === "visual" || item.kind === "depth") {
       router.push(item.href);
       return;
     }
@@ -362,6 +562,12 @@ export function CommandPalette({
       if (items.length > 0) {
         setActiveIndex((prev) => (prev - 1 + items.length) % items.length);
       }
+    } else if (event.key === "Home" && items.length > 0) {
+      event.preventDefault();
+      setActiveIndex(0);
+    } else if (event.key === "End" && items.length > 0) {
+      event.preventDefault();
+      setActiveIndex(items.length - 1);
     } else if (event.key === "Enter") {
       event.preventDefault();
       const item = items[activeIndex];
@@ -372,7 +578,12 @@ export function CommandPalette({
     }
   };
 
+  const reviewItems = items.filter((item): item is DueReviewItem => item.kind === "review");
   const actionItems = items.filter((item): item is ActionItem => item.kind === "action");
+  const appearanceItems = items.filter(
+    (item): item is AppearanceItem => item.kind === "appearance",
+  );
+  const visualItems = items.filter((item): item is VisualItem => item.kind === "visual");
   const depthItems = items.filter((item): item is DepthItem => item.kind === "depth");
   const conceptItems = items.filter((item): item is ConceptItem => item.kind === "concept");
 
@@ -385,7 +596,55 @@ export function CommandPalette({
         : "border-transparent bg-transparent",
     );
     const linkClass =
-      "inline-flex min-h-10 shrink-0 items-center rounded-[var(--radius)] px-2 text-xs font-medium text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]";
+      "inline-flex min-h-10 shrink-0 items-center rounded-[var(--radius)] px-2 text-xs font-medium text-[var(--muted)] hover:text-[var(--ink)]";
+
+    if (item.kind === "review") {
+      return (
+        <li
+          key={item.id}
+          ref={(el) => {
+            if (el) rowRefs.current.set(index, el);
+            else rowRefs.current.delete(index);
+          }}
+          data-palette-index={index}
+          data-active={active ? "true" : undefined}
+          aria-current={active ? "true" : undefined}
+          className={rowClass}
+          onMouseEnter={() => {
+            setActiveIndex(index);
+            prefetchStudyTopic(item.node.id, { includeLab: false, includeTransfer: true });
+          }}
+        >
+          <button
+            type="button"
+            id={`palette-item-${item.id}`}
+            data-active={active ? "true" : undefined}
+            aria-current={active ? "true" : undefined}
+            onFocus={() =>
+              prefetchStudyTopic(item.node.id, { includeLab: false, includeTransfer: true })
+            }
+            onClick={() => execute(item)}
+            className="flex min-h-9 min-w-0 flex-1 items-center gap-3 text-left"
+          >
+            <span className="min-w-0 flex-1">
+              <span className="block break-words text-sm text-[var(--ink)]">{item.node.title}</span>
+              <span className="block break-words text-xs text-[var(--muted)]">
+                Unit {item.node.tier} · {DOMAIN_LABELS[item.node.domain]}
+              </span>
+            </span>
+            <span
+              className={
+                item.needsRepair
+                  ? "shrink-0 rounded-full border border-[color-mix(in_srgb,var(--warn)_35%,var(--hairline))] bg-[var(--surface)] px-2 py-0.5 font-mono text-[10px] font-medium text-[var(--warn)]"
+                  : "tabular shrink-0 rounded-full border border-[color-mix(in_srgb,var(--ochre)_35%,var(--hairline))] bg-[var(--surface)] px-2 py-0.5 font-mono text-[10px] font-medium text-[var(--ochre)]"
+              }
+            >
+              {item.needsRepair ? "Needs repair" : `Due · ${item.retentionPct}%`}
+            </span>
+          </button>
+        </li>
+      );
+    }
 
     if (item.kind === "action") {
       return (
@@ -407,11 +666,103 @@ export function CommandPalette({
             data-active={active ? "true" : undefined}
             aria-current={active ? "true" : undefined}
             onClick={() => execute(item)}
-            className="flex min-h-8 min-w-0 flex-1 items-center gap-3 text-left outline-none focus-visible:shadow-[var(--focus-ring)]"
+            className="flex min-h-8 min-w-0 flex-1 items-center gap-3 text-left"
           >
             <span className="min-w-0 flex-1 break-words text-sm text-[var(--ink)]">{item.title}</span>
             <span className="shrink-0 truncate font-mono text-[11px] text-[var(--muted)]">
               {item.hint}
+            </span>
+          </button>
+        </li>
+      );
+    }
+
+    if (item.kind === "appearance") {
+      return (
+        <li
+          key={item.id}
+          ref={(el) => {
+            if (el) rowRefs.current.set(index, el);
+            else rowRefs.current.delete(index);
+          }}
+          data-palette-index={index}
+          data-active={active ? "true" : undefined}
+          aria-current={active ? "true" : undefined}
+          className={rowClass}
+          onMouseEnter={() => setActiveIndex(index)}
+        >
+          <button
+            type="button"
+            id={`palette-item-${item.id}`}
+            data-testid={item.id}
+            data-active={active ? "true" : undefined}
+            aria-current={active ? "true" : undefined}
+            onClick={() => execute(item)}
+            className="flex min-h-8 min-w-0 flex-1 items-center gap-2.5 text-left"
+          >
+            {item.isThemeToggle ? (
+              isDark ? (
+                <Sun className="h-3.5 w-3.5 shrink-0 text-[var(--accent-text)]" aria-hidden />
+              ) : (
+                <Moon className="h-3.5 w-3.5 shrink-0 text-[var(--accent-text)]" aria-hidden />
+              )
+            ) : item.swatch ? (
+              <span
+                className="h-3.5 w-3.5 shrink-0 rounded-full border border-black/15 dark:border-white/20"
+                style={{ backgroundColor: item.swatch }}
+                aria-hidden
+              />
+            ) : null}
+            <span className="min-w-0 flex-1 break-words text-sm text-[var(--ink)]">{item.title}</span>
+            <span
+              className={
+                item.active
+                  ? "shrink-0 rounded-full bg-[var(--accent-soft)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--accent-text)]"
+                  : "shrink-0 truncate font-mono text-[11px] text-[var(--muted)]"
+              }
+            >
+              {item.active ? "Active" : item.hint}
+            </span>
+          </button>
+        </li>
+      );
+    }
+
+    if (item.kind === "visual") {
+      return (
+        <li
+          key={item.id}
+          ref={(el) => {
+            if (el) rowRefs.current.set(index, el);
+            else rowRefs.current.delete(index);
+          }}
+          data-palette-index={index}
+          data-active={active ? "true" : undefined}
+          aria-current={active ? "true" : undefined}
+          className={rowClass}
+          onMouseEnter={() => setActiveIndex(index)}
+        >
+          <button
+            type="button"
+            id={`palette-item-${item.id}`}
+            data-active={active ? "true" : undefined}
+            aria-current={active ? "true" : undefined}
+            onClick={() => execute(item)}
+            className="flex min-h-9 min-w-0 flex-1 items-center gap-3 text-left"
+          >
+            <span className="shrink-0 rounded-full border border-[var(--hairline)] bg-[var(--surface-2)] px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--accent-text)]">
+              Visual
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block break-words text-sm text-[var(--ink)]">
+                {item.node.shortTitle}
+              </span>
+              <span className="block break-words text-xs text-[var(--muted)]">
+                Unit {item.node.tier} · {DOMAIN_LABELS[item.node.domain]}
+              </span>
+            </span>
+            <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--muted)]">
+              {item.unlocked ? "Open →" : "Preview →"}
             </span>
           </button>
         </li>
@@ -438,7 +789,7 @@ export function CommandPalette({
             data-active={active ? "true" : undefined}
             aria-current={active ? "true" : undefined}
             onClick={() => execute(item)}
-            className="flex min-h-9 min-w-0 flex-1 items-center gap-3 text-left outline-none focus-visible:shadow-[var(--focus-ring)]"
+            className="flex min-h-9 min-w-0 flex-1 items-center gap-3 text-left"
           >
             <span className="shrink-0 rounded-full border border-[var(--hairline)] bg-[var(--surface-2)] px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--accent-text)]">
               {item.badge}
@@ -476,11 +827,11 @@ export function CommandPalette({
             data-active={active ? "true" : undefined}
             aria-current={active ? "true" : undefined}
             onClick={() => execute(item)}
-            className="flex min-w-0 flex-1 items-center gap-3 text-left outline-none focus-visible:shadow-[var(--focus-ring)]"
+            className="flex min-w-0 flex-1 items-center gap-3 text-left"
           >
             <span className="min-w-0 flex-1">
               <span className="block break-words text-sm text-[var(--muted)]">
-                Locked topic · Unit {node.tier}
+                {node.title} · Unit {node.tier}
               </span>
               <span className="block break-words text-xs text-[var(--muted)]">
                 {getUnlockHint(node.id, state.mastery)}
@@ -505,15 +856,19 @@ export function CommandPalette({
         data-active={active ? "true" : undefined}
         aria-current={active ? "true" : undefined}
         className={rowClass}
-        onMouseEnter={() => setActiveIndex(index)}
+        onMouseEnter={() => {
+          setActiveIndex(index);
+          prefetchStudyTopic(node.id, { includeLab: true });
+        }}
       >
         <button
           type="button"
           id={`palette-item-${item.id}`}
           data-active={active ? "true" : undefined}
           aria-current={active ? "true" : undefined}
+          onFocus={() => prefetchStudyTopic(node.id, { includeLab: true })}
           onClick={() => execute(item)}
-          className="flex min-w-0 flex-1 items-center gap-3 text-left outline-none focus-visible:shadow-[var(--focus-ring)]"
+          className="flex min-w-0 flex-1 items-center gap-3 text-left"
         >
           <span className="min-w-0 flex-1">
             <span className="block break-words text-sm text-[var(--ink)]">{node.title}</span>
@@ -568,7 +923,7 @@ export function CommandPalette({
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={onInputKeyDown}
-            placeholder="Search topics, visuals, multi-step, or actions…"
+            placeholder="Search 90 topics, 42 visuals, due reviews, or themes…"
             className="min-h-12 min-w-0 flex-1 bg-transparent text-sm text-[var(--ink)] outline-none ring-0 placeholder:text-[var(--muted)] focus:outline-none focus:ring-0 focus-visible:outline-none"
           />
           <kbd className="shrink-0 rounded-[5px] border border-[var(--hairline)] bg-[var(--surface-2)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--muted)]">
@@ -577,12 +932,36 @@ export function CommandPalette({
         </div>
 
         <div className="max-h-[56vh] overflow-y-auto p-1.5">
+          {reviewItems.length > 0 ? (
+            <div>
+              <p className="px-3 pb-1 pt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--ochre)]">
+                Due for review
+              </p>
+              <ul>{reviewItems.map((item) => renderItem(item, items.indexOf(item)))}</ul>
+            </div>
+          ) : null}
           {actionItems.length > 0 ? (
             <div>
               <p className="px-3 pb-1 pt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
                 Quick actions
               </p>
               <ul>{actionItems.map((item) => renderItem(item, items.indexOf(item)))}</ul>
+            </div>
+          ) : null}
+          {appearanceItems.length > 0 ? (
+            <div>
+              <p className="px-3 pb-1 pt-2.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
+                Appearance
+              </p>
+              <ul>{appearanceItems.map((item) => renderItem(item, items.indexOf(item)))}</ul>
+            </div>
+          ) : null}
+          {visualItems.length > 0 ? (
+            <div>
+              <p className="px-3 pb-1 pt-2.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
+                Interactive visuals
+              </p>
+              <ul>{visualItems.map((item) => renderItem(item, items.indexOf(item)))}</ul>
             </div>
           ) : null}
           {depthItems.length > 0 ? (

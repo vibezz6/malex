@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Search, X } from "lucide-react";
 import { DOMAIN_LABELS, getNode } from "./graph";
-import { getConceptLabKind, type ConceptLabKind } from "./conceptLabRegistry";
+import { CONCEPT_LAB_PRIMARY_NODE_IDS, getConceptLabKind, type ConceptLabKind } from "./conceptLabRegistry";
 import {
   getCompletedLabMissionIdSet,
   getLabMissionProgress,
@@ -34,51 +34,7 @@ const UNIT_BANDS: readonly {
   { id: "u10", label: "Unit 10", match: (t) => t === 10 },
 ];
 
-/** Complete 42-visual suite covering 90/90 Knowledge Graph nodes (100%). */
-const LAB_IDS = [
-  "place-value",
-  "factors-multiples",
-  "order-of-ops",
-  "integers-negatives",
-  "fraction-meaning",
-  "ratios-rates",
-  "exponents-roots",
-  "like-terms-distributive",
-  "one-step-equations",
-  "linear-inequalities",
-  "slope-intercept",
-  "linear-systems",
-  "perimeter-area",
-  "pythagorean-theorem",
-  "right-triangle-trig",
-  "stats-probability",
-  "polynomial-operations",
-  "quadratic-formula",
-  "rational-radical-expressions",
-  "exponentials-logarithms",
-  "complex-numbers",
-  "binomial-probability-theorem",
-  "unit-circle-radians",
-  "function-composition-inverses",
-  "conic-sections",
-  "law-of-sines-cosines",
-  "parametric-polar-curves",
-  "logic-sets-proofs",
-  "limits-continuity",
-  "derivatives-power-chain",
-  "product-quotient-rules",
-  "linear-approximation-differentials",
-  "derivative-applications",
-  "definite-integrals",
-  "u-substitution-integrals",
-  "area-between-curves-volumes",
-  "separable-first-order-odes",
-  "infinite-series-convergence",
-  "taylor-maclaurin-series",
-  "matrix-operations",
-  "orthogonality-projections",
-  "partial-derivatives-gradients",
-] as const;
+const LAB_IDS = CONCEPT_LAB_PRIMARY_NODE_IDS;
 
 interface LabCard {
   nodeId: string;
