@@ -2,9 +2,15 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Compass } from "lucide-react";
+import { ArrowRight, Compass, Map as MapIcon } from "lucide-react";
+import { prefetchStudyTopic } from "./adaptivePrefetch";
 import { buildFogOfWarConstellation, type FogStarNode } from "./fogOfWar";
-import type { DiagnosticResult } from "./types";
+import { TIER_LABELS } from "./graph";
+import type { DiagnosticResult, MathTier } from "./types";
+
+function plainUnitName(tier: MathTier): string {
+  return TIER_LABELS[tier].title.replace(/^Tier \d+ · /, "");
+}
 
 export function FogOfWarReveal({ result }: { result: DiagnosticResult }) {
   const constellation = useMemo(() => buildFogOfWarConstellation(result), [result]);
@@ -22,15 +28,23 @@ export function FogOfWarReveal({ result }: { result: DiagnosticResult }) {
   const selected: FogStarNode | null =
     frontierNodes.find((n) => n.id === selectedId) ?? frontierNodes[0] ?? null;
 
+  const breachUnitName = plainUnitName(constellation.breachTier);
+  const totalCount = constellation.nodes.length;
+  const creditedPct =
+    totalCount > 0 ? Math.round((constellation.creditedCount / totalCount) * 100) : 0;
+
   return (
     <div
-      aria-label="Fog of war frontier map"
+      data-testid="fog-of-war-reveal"
+      aria-label="Placement progress map"
       className="mt-5 overflow-hidden rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface-2)]"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] px-4 py-2.5">
-        <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--ink)]">
-          <Compass className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden />
-          <span>Starting Point · Unit {constellation.breachTier}</span>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] px-3.5 py-2.5 sm:px-4">
+        <span className="inline-flex min-w-0 items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--ink)]">
+          <Compass className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" aria-hidden />
+          <span className="truncate">
+            Starting Point · Unit {constellation.breachTier} ({breachUnitName})
+          </span>
         </span>
         <div className="flex flex-wrap items-center gap-3 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
           <span className="inline-flex items-center gap-1.5">
@@ -56,7 +70,7 @@ export function FogOfWarReveal({ result }: { result: DiagnosticResult }) {
           viewBox={`0 0 ${constellation.width} ${constellation.height}`}
           className="h-auto w-full select-none"
           role="img"
-          aria-label={`Course placement map showing ${constellation.creditedCount} credited topics, ${constellation.frontierCount} ready topics at Unit ${constellation.breachTier}, and ${constellation.unchartedCount} upcoming topics.`}
+          aria-label={`Course placement map showing ${constellation.creditedCount} credited topics, ${constellation.frontierCount} ready topics at Unit ${constellation.breachTier} (${breachUnitName}), and ${constellation.unchartedCount} upcoming topics.`}
         >
           <defs>
             <linearGradient id="malex-fog-veil" x1="0%" y1="0%" x2="100%" y2="0%">
@@ -66,7 +80,7 @@ export function FogOfWarReveal({ result }: { result: DiagnosticResult }) {
             </linearGradient>
           </defs>
 
-          {/* Subtle fog veil beyond the breach frontier */}
+          {/* Subtle veil beyond the starting unit */}
           <rect
             x={constellation.breachX + 12}
             y={8}
@@ -76,7 +90,7 @@ export function FogOfWarReveal({ result }: { result: DiagnosticResult }) {
             fill="url(#malex-fog-veil)"
           />
 
-          {/* Vertical breach line */}
+          {/* Vertical starting-point marker */}
           <line
             x1={constellation.breachX}
             y1={14}
@@ -132,7 +146,7 @@ export function FogOfWarReveal({ result }: { result: DiagnosticResult }) {
             );
           })}
 
-          {/* Fogged unexplored stars */}
+          {/* Upcoming topics */}
           {constellation.nodes
             .filter((n) => n.status === "fog")
             .map((node) => (
@@ -146,7 +160,7 @@ export function FogOfWarReveal({ result }: { result: DiagnosticResult }) {
               />
             ))}
 
-          {/* Credited foundation stars */}
+          {/* Credited topics */}
           {constellation.nodes
             .filter((n) => n.status === "credited")
             .map((node) => (
@@ -162,7 +176,7 @@ export function FogOfWarReveal({ result }: { result: DiagnosticResult }) {
               </g>
             ))}
 
-          {/* Active frontier breach beacons (interactive) */}
+          {/* Ready starting topics (interactive) */}
           {frontierNodes.map((node) => {
             const isSelected = selected?.id === node.id;
             return (
@@ -172,8 +186,14 @@ export function FogOfWarReveal({ result }: { result: DiagnosticResult }) {
                 tabIndex={0}
                 aria-label={`Select ready topic: Unit ${node.tier} ${node.title}`}
                 onClick={() => setSelectedId(node.id)}
-                onMouseEnter={() => setSelectedId(node.id)}
-                onFocus={() => setSelectedId(node.id)}
+                onMouseEnter={() => {
+                  setSelectedId(node.id);
+                  prefetchStudyTopic(node.id, { includeLab: true });
+                }}
+                onFocus={() => {
+                  setSelectedId(node.id);
+                  prefetchStudyTopic(node.id, { includeLab: true });
+                }}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
@@ -203,7 +223,7 @@ export function FogOfWarReveal({ result }: { result: DiagnosticResult }) {
             );
           })}
 
-          {/* Tier axis labels T1..T10 */}
+          {/* Unit axis labels U1..U10 */}
           {constellation.tiers.map((col) => (
             <text
               key={col.tier}
@@ -226,22 +246,60 @@ export function FogOfWarReveal({ result }: { result: DiagnosticResult }) {
         </svg>
       </div>
 
-      {/* Selected frontier beacon readout */}
+      {/* Plain-English unit progress summary */}
+      <div
+        data-testid="fog-unit-progress"
+        className="border-t border-[var(--hairline)] bg-[var(--shelf)] px-3.5 py-2.5 sm:px-4"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span className="text-[var(--ink)]">
+            {constellation.creditedCount > 0
+              ? `${constellation.creditedCount} of ${totalCount} topics credited — starting at Unit ${constellation.breachTier} (${breachUnitName})`
+              : `Fresh start in Unit ${constellation.breachTier} (${breachUnitName}) · ${constellation.frontierCount} ${constellation.frontierCount === 1 ? "topic" : "topics"} ready`}
+          </span>
+          <span className="tabular font-mono text-[11px] text-[var(--muted)]">
+            {creditedPct}% placed
+          </span>
+        </div>
+        <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--sunken)]">
+          <div
+            className="malex-progress-glide h-full rounded-full bg-[var(--ok)]"
+            style={{ width: `${Math.max(constellation.creditedCount > 0 ? 4 : 0, creditedPct)}%` }}
+          />
+        </div>
+      </div>
+
+      {/* Selected ready topic readout + 1-tap launch or Course Map */}
       {selected ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hairline)] bg-[var(--surface)] px-4 py-2.5 text-xs">
+        <div
+          data-testid="fog-reveal-selected"
+          className="flex flex-col gap-2.5 border-t border-[var(--hairline)] bg-[var(--surface)] px-3.5 py-3 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-4"
+        >
           <div className="min-w-0">
             <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--accent-text)]">
-              Unit {selected.tier} · Ready
+              Unit {selected.tier} · {plainUnitName(selected.tier)} · Ready
             </span>
-            <p className="truncate font-medium text-[var(--ink)]">{selected.title}</p>
+            <p className="truncate text-sm font-medium text-[var(--ink)]">{selected.title}</p>
           </div>
-          <Link
-            href={`/session/${selected.id}`}
-            className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-[var(--radius)] border border-[var(--accent)]/40 bg-[var(--accent-soft)]/70 px-3 font-medium text-[var(--accent-text)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--accent-fg)]"
-          >
-            <span>Open topic</span>
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-          </Link>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <Link
+              href={`/session/${selected.id}`}
+              data-prefetch-node={selected.id}
+              onPointerEnter={() => prefetchStudyTopic(selected.id, { includeLab: true })}
+              onFocus={() => prefetchStudyTopic(selected.id, { includeLab: true })}
+              className="atelier-press inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--accent)_40%,var(--hairline))] bg-[var(--accent-soft)]/70 px-3.5 font-medium text-[var(--accent-text)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--accent-fg)] sm:min-h-9 sm:flex-none"
+            >
+              <span>Open topic</span>
+              <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden />
+            </Link>
+            <Link
+              href="/map"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)] sm:min-h-9"
+            >
+              <MapIcon className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              <span>Course Map</span>
+            </Link>
+          </div>
         </div>
       ) : null}
     </div>

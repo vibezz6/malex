@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { preloadCopilotPad, ScratchpadToggle } from "../MathWorkbench";
 import { formatQuizCountdown, type WholeQuizClock } from "../quizClock";
+import { KeyboardShortcutsPopover } from "./KeyboardShortcutsPopover";
 import { StudioHud, type StudioMobileAction } from "./SessionChrome";
 
 export interface SessionDrillHudProps {
@@ -29,6 +30,8 @@ export interface SessionDrillHudProps {
   onToggleScratchpad: () => void;
   onToggleSound: () => void;
   onFlagProblem: () => void;
+  shortcutsOpen?: boolean;
+  onShortcutsOpenChange?: (next: boolean) => void;
 }
 
 export function SessionDrillHud({
@@ -47,6 +50,8 @@ export function SessionDrillHud({
   onToggleScratchpad,
   onToggleSound,
   onFlagProblem,
+  shortcutsOpen = false,
+  onShortcutsOpenChange,
 }: SessionDrillHudProps) {
   const mobileActions: StudioMobileAction[] = [
     {
@@ -123,7 +128,7 @@ export function SessionDrillHud({
               type="button"
               onClick={onOpenExamples}
               aria-label="View Examples"
-              className="inline-flex min-h-9 shrink-0 items-center rounded-[var(--radius)] px-2.5 text-xs font-medium text-[var(--muted)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)]"
+              className="inline-flex min-h-9 shrink-0 items-center rounded-[var(--radius)] px-2.5 text-xs font-medium text-[var(--muted)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)] tablet-touch:min-h-11 tablet-touch:min-w-11"
             >
               Examples
             </button>
@@ -138,8 +143,8 @@ export function SessionDrillHud({
               aria-pressed={tutorDrawerOpen}
               className={
                 tutorDrawerOpen
-                  ? "inline-flex min-h-9 shrink-0 items-center gap-1 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--accent)_40%,var(--hairline))] bg-[var(--accent-soft)] px-2.5 text-xs font-medium text-[var(--accent-text)] transition-colors"
-                  : "inline-flex min-h-9 shrink-0 items-center gap-1 rounded-[var(--radius)] px-2.5 text-xs font-medium text-[var(--muted)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)]"
+                  ? "inline-flex min-h-9 shrink-0 items-center gap-1 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--accent)_40%,var(--hairline))] bg-[var(--accent-soft)] px-2.5 text-xs font-medium text-[var(--accent-text)] transition-colors tablet-touch:min-h-11 tablet-touch:min-w-11"
+                  : "inline-flex min-h-9 shrink-0 items-center gap-1 rounded-[var(--radius)] px-2.5 text-xs font-medium text-[var(--muted)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)] tablet-touch:min-h-11 tablet-touch:min-w-11"
               }
             >
               <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden />
@@ -147,12 +152,19 @@ export function SessionDrillHud({
             </button>
           ) : null}
           <ScratchpadToggle pressed={scratchpadDrawerActive} onClick={onToggleScratchpad} />
+          {onShortcutsOpenChange ? (
+            <KeyboardShortcutsPopover
+              open={shortcutsOpen}
+              onOpenChange={onShortcutsOpenChange}
+              isQuiz={isQuiz}
+            />
+          ) : null}
           <button
             type="button"
             onClick={onToggleSound}
             aria-label={soundMuted ? "Unmute studio audio" : "Mute studio audio"}
             title={soundMuted ? "Unmute chimes" : "Mute chimes"}
-            className="inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-[var(--radius)] px-2 text-[var(--muted)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)]"
+            className="inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-[var(--radius)] px-2 text-[var(--muted)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)] tablet-touch:min-h-11 tablet-touch:min-w-11"
           >
             {soundMuted ? (
               <VolumeX className="h-3.5 w-3.5 shrink-0" aria-hidden />
@@ -165,7 +177,7 @@ export function SessionDrillHud({
               type="button"
               onClick={onFlagProblem}
               aria-label="Flag problem"
-              className="inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-[var(--radius)] px-2 text-[var(--muted)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)]"
+              className="inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-[var(--radius)] px-2 text-[var(--muted)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)] tablet-touch:min-h-11 tablet-touch:min-w-11"
             >
               <Flag className="h-3.5 w-3.5 shrink-0" aria-hidden />
             </button>

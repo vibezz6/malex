@@ -132,8 +132,8 @@ export function MapToolbar({
             onClick={() => onViewModeChange("tree")}
             className={
               view === "tree"
-                ? "inline-flex min-h-9 items-center justify-center rounded-[6px] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--ink)] shadow-2xs"
-                : "inline-flex min-h-9 items-center justify-center rounded-[6px] px-2.5 text-xs text-[var(--muted)] hover:text-[var(--ink)]"
+                ? "inline-flex min-h-9 items-center justify-center rounded-[6px] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--ink)] shadow-2xs tablet-touch:min-h-11"
+                : "inline-flex min-h-9 items-center justify-center rounded-[6px] px-2.5 text-xs text-[var(--muted)] hover:text-[var(--ink)] tablet-touch:min-h-11"
             }
           >
             Course Path
@@ -144,8 +144,8 @@ export function MapToolbar({
             onClick={() => onViewModeChange("universe")}
             className={
               view === "universe"
-                ? "inline-flex min-h-9 items-center justify-center rounded-[6px] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--ink)] shadow-2xs"
-                : "inline-flex min-h-9 items-center justify-center rounded-[6px] px-2.5 text-xs text-[var(--muted)] hover:text-[var(--ink)]"
+                ? "inline-flex min-h-9 items-center justify-center rounded-[6px] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--ink)] shadow-2xs tablet-touch:min-h-11"
+                : "inline-flex min-h-9 items-center justify-center rounded-[6px] px-2.5 text-xs text-[var(--muted)] hover:text-[var(--ink)] tablet-touch:min-h-11"
             }
           >
             Star Map
@@ -162,7 +162,7 @@ export function MapToolbar({
           aria-label="Units 1–9 only"
           data-testid="map-spine-focus-toggle"
           onClick={onToggleSpineFocus}
-          className="flex min-h-10 w-full items-center justify-between gap-2 rounded-[var(--radius)] px-2 text-left text-xs font-medium text-[var(--ink)] transition-colors hover:bg-[var(--surface-2)]"
+          className="flex min-h-10 w-full items-center justify-between gap-2 rounded-[var(--radius)] px-2 text-left text-xs font-medium text-[var(--ink)] transition-colors hover:bg-[var(--surface-2)] tablet-touch:min-h-11"
         >
           <span>Units 1–9 only</span>
           <span
@@ -184,7 +184,7 @@ export function MapToolbar({
           aria-label="Show locked topics"
           data-testid="map-show-locked-toggle"
           onClick={onTogglePeekFullSyllabus}
-          className="flex min-h-10 w-full items-center justify-between gap-2 rounded-[var(--radius)] px-2 text-left text-xs font-medium text-[var(--ink)] transition-colors hover:bg-[var(--surface-2)]"
+          className="flex min-h-10 w-full items-center justify-between gap-2 rounded-[var(--radius)] px-2 text-left text-xs font-medium text-[var(--ink)] transition-colors hover:bg-[var(--surface-2)] tablet-touch:min-h-11"
         >
           <span>Show locked topics</span>
           <span
@@ -208,7 +208,7 @@ export function MapToolbar({
             <button
               type="button"
               onClick={() => onFilterChange("all")}
-              className="text-[11px] font-medium text-[var(--accent-text)] hover:underline"
+              className="inline-flex items-center text-[11px] font-medium text-[var(--accent-text)] hover:underline tablet-touch:min-h-11 tablet-touch:px-2"
             >
               Reset
             </button>
@@ -226,8 +226,8 @@ export function MapToolbar({
                 onClick={() => onFilterChange(active ? "all" : opt.id)}
                 className={
                   active
-                    ? "inline-flex min-h-9 items-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent-soft)] px-2.5 text-xs font-medium text-[var(--accent-text)]"
-                    : "inline-flex min-h-9 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-xs text-[var(--ink)] hover:border-[var(--accent)]"
+                    ? "inline-flex min-h-9 items-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent-soft)] px-2.5 text-xs font-medium text-[var(--accent-text)] tablet-touch:min-h-11"
+                    : "inline-flex min-h-9 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-xs text-[var(--ink)] hover:border-[var(--accent)] tablet-touch:min-h-11"
                 }
               >
                 {opt.label}
@@ -241,10 +241,13 @@ export function MapToolbar({
 
   return (
     <>
-      <div className="flex w-full min-w-0 flex-col gap-2 border-b border-[var(--hairline)] bg-[var(--surface)] px-3 py-2 md:flex-row md:items-center md:justify-between md:px-4">
-        {/* Primary Row: Search · Unit · Status · Expand/Collapse · View popover */}
-        <div className="flex min-w-0 items-center gap-2 md:flex-1">
-          <div className="min-w-0 flex-1 md:max-w-[220px]">
+      <div
+        data-testid="map-toolbar"
+        className="flex w-full min-w-0 flex-col gap-2 border-b border-[var(--hairline)] bg-[var(--surface)] px-3 py-2 md:flex-row md:flex-wrap md:items-center md:justify-between md:px-4 lg:flex-nowrap"
+      >
+        {/* Row 1 (mobile & md) / Left search slot (lg): Search + Mobile View trigger */}
+        <div className="flex min-w-0 items-center gap-2 md:order-1 md:min-w-[240px] md:max-w-[360px] md:flex-1 lg:min-w-[200px] lg:max-w-[220px]">
+          <div className="min-w-0 flex-1">
             <input
               type="search"
               value={query}
@@ -252,7 +255,7 @@ export function MapToolbar({
               aria-label="Find a topic"
               placeholder={`Search ${KNOWLEDGE_GRAPH.length} topics...`}
               autoComplete="off"
-              className="atelier-field min-h-11 w-full min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3 text-xs text-[var(--ink)] outline-none placeholder:text-[var(--muted)] focus:border-[var(--focus-color)] md:min-h-9"
+              className="atelier-field min-h-11 w-full min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3 text-xs text-[var(--ink)] outline-none placeholder:text-[var(--muted)] focus:border-[var(--focus-color)] md:min-h-9 tablet-touch:min-h-11"
             />
           </div>
 
@@ -272,9 +275,13 @@ export function MapToolbar({
             <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden />
             <span>View{mobileActiveFilterCount > 0 ? ` (${mobileActiveFilterCount})` : ""}</span>
           </button>
+        </div>
 
-          {/* Desktop Inline Controls: Unit · Status · Expand/Collapse · View popover */}
-          <div className="hidden items-center gap-2 md:flex">
+        {/* Tablet Row 2 (md) / Desktop Inline Controls (lg): Unit · Status · Expand/Collapse · View popover */}
+        <div
+          data-testid="map-tablet-filter-row"
+          className="hidden items-center gap-2 md:order-3 md:flex md:w-full md:flex-wrap lg:order-2 lg:w-auto lg:flex-1 lg:flex-nowrap"
+        >
             <select
               aria-label="Unit filter"
               value={String(tierFilter)}
@@ -282,7 +289,7 @@ export function MapToolbar({
                 const raw = event.target.value;
                 onTierFilterChange(raw === "all" ? "all" : (Number(raw) as MathTier));
               }}
-              className="h-9 max-w-[185px] shrink-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-xs text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus-color)]"
+              className="h-9 max-w-[185px] shrink-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-xs text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus-color)] lg:max-w-[168px] xl:max-w-[185px] tablet-touch:h-11"
             >
               <option value="all">{spineFocus ? "Units 1–9" : "All Units"}</option>
               {activeTiers.map((tier) => {
@@ -303,7 +310,7 @@ export function MapToolbar({
               aria-label="Status filter"
               value={statusSelectValue}
               onChange={(event) => onFilterChange(event.target.value as CoreStatusFilter)}
-              className="h-9 max-w-[132px] shrink-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-xs text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus-color)]"
+              className="h-9 max-w-[132px] shrink-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-xs text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus-color)] lg:max-w-[120px] xl:max-w-[132px] tablet-touch:h-11"
             >
               <option value="all">All ({KNOWLEDGE_GRAPH.length})</option>
               <option value="ready">Ready ({readyCount})</option>
@@ -316,7 +323,7 @@ export function MapToolbar({
                 type="button"
                 data-testid="map-expand-collapse-toggle"
                 onClick={onToggleExpandCollapse}
-                className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--muted)] outline-none transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus-color)]"
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--muted)] outline-none transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus-color)] tablet-touch:h-11"
               >
                 {allUnitsCollapsed ? (
                   <>
@@ -342,8 +349,8 @@ export function MapToolbar({
                 onClick={onToggleViewMenu}
                 className={
                   viewMenuOpen || secondaryOptionCount > 0
-                    ? "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent-soft)] px-3 text-xs font-medium text-[var(--accent-text)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus-color)]"
-                    : "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus-color)]"
+                    ? "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent-soft)] px-3 text-xs font-medium text-[var(--accent-text)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus-color)] tablet-touch:h-11"
+                    : "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus-color)] tablet-touch:h-11"
                 }
               >
                 <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden />
@@ -363,7 +370,6 @@ export function MapToolbar({
                 </div>
               ) : null}
             </div>
-          </div>
         </div>
 
         {/* Mobile Row 2: Quick mastery summary + Expand/Collapse + Continue CTA */}
@@ -439,7 +445,7 @@ export function MapToolbar({
         ) : null}
 
         {/* Desktop Right Controls: quiet count + Continue */}
-        <div className="hidden shrink-0 items-center gap-3 md:flex">
+        <div className="hidden shrink-0 items-center gap-3 md:order-2 md:flex lg:order-3">
           <div className="flex flex-col items-end leading-tight">
             <span
               data-testid="map-mastery-count"
@@ -461,7 +467,7 @@ export function MapToolbar({
           </div>
           <Link
             href={`/session/${frontierTargetId}`}
-            className="atelier-press inline-flex h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-[var(--radius)] bg-[var(--accent)] px-4 text-xs font-semibold text-[var(--accent-fg)] shadow-[var(--sheet-shadow)] transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-color)]"
+            className="atelier-press inline-flex h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-[var(--radius)] bg-[var(--accent)] px-4 text-xs font-semibold text-[var(--accent-fg)] shadow-[var(--sheet-shadow)] transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-color)] tablet-touch:h-11"
           >
             Continue →
           </Link>
@@ -481,7 +487,7 @@ export function MapToolbar({
           <button
             type="button"
             onClick={() => onFilterChange("all")}
-            className="font-medium text-[var(--accent-text)] hover:underline"
+            className="inline-flex items-center font-medium text-[var(--accent-text)] hover:underline tablet-touch:min-h-11 tablet-touch:px-2"
           >
             Clear filter
           </button>
@@ -496,7 +502,7 @@ export function MapToolbar({
           <button
             type="button"
             onClick={onRevealNext}
-            className="inline-flex min-h-10 items-center rounded-[var(--radius)] bg-[var(--accent)] px-3 text-xs font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] sm:min-h-8"
+            className="inline-flex min-h-10 items-center rounded-[var(--radius)] bg-[var(--accent)] px-3 text-xs font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] sm:min-h-8 tablet-touch:min-h-11"
           >
             Show next
           </button>

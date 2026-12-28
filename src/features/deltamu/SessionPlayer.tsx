@@ -80,6 +80,7 @@ import {
 } from "./session/useSessionProblem";
 import { useSessionRecoveryController } from "./session/useSessionRecoveryController";
 import { useSessionToolsController } from "./session/useSessionToolsController";
+import { useTabletInputMode } from "./session/useTabletInputMode";
 
 interface SessionPlayerProps {
   mode: SessionMode;
@@ -107,10 +108,16 @@ export function SessionPlayer({
     open: scratchpadOpen,
     paper: scratchpadPaper,
     tab: workbenchTab,
+    splitPct: workbenchSplitPct,
+    side: workbenchSide,
+    dockHeight: workbenchDockHeight,
     setOpen: setScratchpadOpen,
     setPaper: setScratchpadPaper,
     setTab: setWorkbenchTab,
     toggleOpen: toggleScratchpad,
+    setSplitPct: setWorkbenchSplitPct,
+    toggleSide: toggleWorkbenchSide,
+    setDockHeight: setWorkbenchDockHeight,
   } = useWorkbenchPrefs();
   const node = nodeId ? getNode(nodeId) : undefined;
 
@@ -133,19 +140,17 @@ export function SessionPlayer({
   }, []);
   const [kpGate, setKpGate] = useState<KpGateState>(() => createKpGateState(0));
   const kpGateInitializedRef = useRef<string | null>(null);
-  const [useThumbPad, setUseThumbPad] = useState(false);
-
-  useEffect(() => {
-    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
-    if (window.matchMedia("(pointer: coarse)").matches) {
-      setUseThumbPad(true);
-    }
-  }, []);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
   const [showHint, setShowHint] = useState(false);
   const [formatNudge, setFormatNudge] = useState<string | null>(null);
   const [formatNudgeUsed, setFormatNudgeUsed] = useState(false);
   const [feedback, setFeedback] = useState<FeedbackState | null>(null);
+  const {
+    useThumbPad,
+    hardwareKeyboardDetected,
+    toggleThumbPad,
+  } = useTabletInputMode(phase === "drill" && !feedback && answerMode === "type");
   const [questionIndex, setQuestionIndex] = useState(0);
   const [sessionXp, setSessionXp] = useState(0);
   const [sessionCorrect, setSessionCorrect] = useState(0);
@@ -596,7 +601,15 @@ export function SessionPlayer({
     onNextProblem: handleNextProblem,
     onContinueInterlude: handleContinueInterlude,
     onToggleHint: toggleHint,
+    onGuideStep: () =>
+      setGuideCursor((n) =>
+        problem.steps.length > 0 ? Math.min(problem.steps.length, n + 1) : n,
+      ),
     onToggleScratchpad: tools.toggleScratchpadDrawer,
+    onToggleTutor: tools.toggleTutorDrawer,
+    onToggleVisual: tools.toggleVisualDrawer,
+    onToggleReference: tools.toggleReferenceDrawer,
+    onToggleShortcuts: () => setShortcutsOpen((open) => !open),
   });
 
   const applyStepAnswer = (value: string) => {
@@ -645,6 +658,12 @@ export function SessionPlayer({
         onToggleScratchpad={toggleScratchpad}
         onCloseScratchpad={() => setScratchpadOpen(false)}
         onApplyStepAnswer={applyStepAnswer}
+        splitPct={workbenchSplitPct}
+        onSplitPctChange={setWorkbenchSplitPct}
+        side={workbenchSide}
+        onToggleSide={toggleWorkbenchSide}
+        dockHeight={workbenchDockHeight}
+        onDockHeightChange={setWorkbenchDockHeight}
         onStartPractice={() => setPhase("drill")}
       />
     );
@@ -664,6 +683,12 @@ export function SessionPlayer({
         onToggleScratchpad={toggleScratchpad}
         onCloseScratchpad={() => setScratchpadOpen(false)}
         onApplyStepAnswer={applyStepAnswer}
+        splitPct={workbenchSplitPct}
+        onSplitPctChange={setWorkbenchSplitPct}
+        side={workbenchSide}
+        onToggleSide={toggleWorkbenchSide}
+        dockHeight={workbenchDockHeight}
+        onDockHeightChange={setWorkbenchDockHeight}
         onContinueInterlude={handleContinueInterlude}
       />
     );
@@ -746,6 +771,12 @@ export function SessionPlayer({
     <WorkbenchLayout
       open={scratchpadOpen}
       spacing="space-y-5"
+      splitPct={workbenchSplitPct}
+      onSplitPctChange={setWorkbenchSplitPct}
+      side={workbenchSide}
+      onToggleSide={toggleWorkbenchSide}
+      dockHeight={workbenchDockHeight}
+      onDockHeightChange={setWorkbenchDockHeight}
       workbench={
         <MathWorkbench
           paper={scratchpadPaper}
@@ -795,6 +826,8 @@ export function SessionPlayer({
           onToggleScratchpad={tools.toggleScratchpadDrawer}
           onToggleSound={tools.toggleSoundMute}
           onFlagProblem={() => tools.saveFlag("")}
+          shortcutsOpen={shortcutsOpen}
+          onShortcutsOpenChange={setShortcutsOpen}
         />
       }
     >
@@ -813,7 +846,7 @@ export function SessionPlayer({
           <p className="font-mono text-[11px] text-[var(--muted)]">Preparing problem…</p>
         </section>
       ) : (
-        <section className="atelier-hero-sheet malex-card-enter mx-auto w-full min-w-0 max-w-[660px] border-t-2 border-t-[color-mix(in_srgb,var(--accent)_45%,var(--hairline))] p-3.5 sm:p-8">
+        <section className="atelier-hero-sheet malex-card-enter mx-auto w-full min-w-0 max-w-[660px] border-t-2 border-t-[color-mix(in_srgb,var(--accent)_45%,var(--hairline))] p-3.5 sm:p-8 landscape-compact:p-4">
           <div
             data-testid="session-drill-header"
             className="flex flex-nowrap items-center justify-between gap-2"
@@ -863,8 +896,8 @@ export function SessionPlayer({
                   onClick={() => setAnswerMode("type")}
                   className={
                     answerMode === "type"
-                      ? "inline-flex min-h-11 items-center rounded-[calc(var(--radius)-2px)] bg-[var(--surface)] px-2.5 font-medium text-[var(--ink)] shadow-2xs sm:min-h-9 sm:px-3"
-                      : "inline-flex min-h-11 items-center rounded-[calc(var(--radius)-2px)] px-2.5 text-[var(--muted)] hover:text-[var(--ink)] sm:min-h-9 sm:px-3"
+                      ? "inline-flex min-h-11 items-center justify-center rounded-[calc(var(--radius)-2px)] bg-[var(--surface)] px-2.5 font-medium text-[var(--ink)] shadow-2xs sm:min-h-9 sm:px-3 tablet-touch:min-h-11 tablet-touch:min-w-11"
+                      : "inline-flex min-h-11 items-center justify-center rounded-[calc(var(--radius)-2px)] px-2.5 text-[var(--muted)] hover:text-[var(--ink)] sm:min-h-9 sm:px-3 tablet-touch:min-h-11 tablet-touch:min-w-11"
                   }
                 >
                   Type
@@ -878,8 +911,8 @@ export function SessionPlayer({
                   onClick={() => setAnswerMode("choice")}
                   className={
                     answerMode === "choice"
-                      ? "inline-flex min-h-11 items-center rounded-[calc(var(--radius)-2px)] bg-[var(--surface)] px-2.5 font-medium text-[var(--ink)] shadow-2xs sm:min-h-9 sm:px-3"
-                      : "inline-flex min-h-11 items-center rounded-[calc(var(--radius)-2px)] px-2.5 text-[var(--muted)] hover:text-[var(--ink)] sm:min-h-9 sm:px-3"
+                      ? "inline-flex min-h-11 items-center justify-center rounded-[calc(var(--radius)-2px)] bg-[var(--surface)] px-2.5 font-medium text-[var(--ink)] shadow-2xs sm:min-h-9 sm:px-3 tablet-touch:min-h-11 tablet-touch:min-w-11"
+                      : "inline-flex min-h-11 items-center justify-center rounded-[calc(var(--radius)-2px)] px-2.5 text-[var(--muted)] hover:text-[var(--ink)] sm:min-h-9 sm:px-3 tablet-touch:min-h-11 tablet-touch:min-w-11"
                   }
                 >
                   Choices
@@ -923,7 +956,8 @@ export function SessionPlayer({
             }}
             inputRef={inputRef}
             useThumbPad={useThumbPad}
-            onToggleThumbPad={() => setUseThumbPad((prev) => !prev)}
+            hardwareKeyboardDetected={hardwareKeyboardDetected}
+            onToggleThumbPad={toggleThumbPad}
             formatCue={formatCue}
             formatNudge={formatNudge}
             keypadMode={keypadMode}

@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { handleTabListKeyDown } from "@/lib/a11y/tabKeyNav";
 import { MathText } from "@/features/stem/desk/StemMath";
+import { prefetchStudyTopic, scheduleIdlePrefetch } from "./adaptivePrefetch";
 import { checkMathAnswer } from "./answerCheck";
 import {
   advanceDiagnostic,
@@ -38,6 +39,7 @@ import {
 } from "./mathInputModel";
 import { MathKeypad } from "./MathKeypad";
 import { keypadModeForProblem } from "./session/SessionChrome";
+import { useTabletInputMode } from "./session/useTabletInputMode";
 import { MathWorkbench, ScratchpadToggle, WorkbenchLayout } from "./MathWorkbench";
 import type { DiagnosticResult, GeneratedProblem } from "./types";
 import { isTextEntryTarget, type SessionKeyTarget } from "./sessionKeys";
@@ -74,11 +76,17 @@ export function DiagnosticClient() {
     open: scratchpadOpen,
     paper: scratchpadPaper,
     tab: workbenchTab,
+    splitPct: workbenchSplitPct,
+    side: workbenchSide,
+    dockHeight: workbenchDockHeight,
     setOpen: setScratchpadOpen,
     setPaper: setScratchpadPaper,
     setTab: setWorkbenchTab,
     toggleOpen: toggleScratchpad,
-  } = useWorkbenchPrefs();
+    setSplitPct: setWorkbenchSplitPct,
+    toggleSide: toggleWorkbenchSide,
+    setDockHeight: setWorkbenchDockHeight,
+  } = useWorkbenchPrefs({ defaultClosed: true });
   const [engine, setEngine] = useState<DiagnosticEngineState>(() =>
     createDiagnosticSession(),
   );
@@ -90,15 +98,12 @@ export function DiagnosticClient() {
   const setTyped = useCallback((next: string) => {
     setMathDoc(next ? parseExpressionToMathDoc(next) : createEmptyMathDoc());
   }, []);
-  const [useThumbPad, setUseThumbPad] = useState(false);
-
-  useEffect(() => {
-    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
-    if (window.matchMedia("(pointer: coarse)").matches) {
-      setUseThumbPad(true);
-    }
-  }, []);
   const [result, setResult] = useState<DiagnosticResult | null>(null);
+  const {
+    useThumbPad,
+    hardwareKeyboardDetected,
+    toggleThumbPad,
+  } = useTabletInputMode(!result && answerMode === "type");
   const [warmupBanked, setWarmupBanked] = useState(false);
   const [calibrationPulse, setCalibrationPulse] = useState<CalibrationPulse | null>(null);
   const questionStartRef = useRef<number>(Date.now());
@@ -288,6 +293,19 @@ export function DiagnosticClient() {
     requestAnimationFrame(() => inputRef.current?.focus());
   };
 
+  const firstResultLessonId = useMemo(
+    () => (result ? (summarizePlacement(result).frontier[0]?.id ?? null) : null),
+    [result],
+  );
+
+  useEffect(() => {
+    if (!firstResultLessonId) return;
+    return scheduleIdlePrefetch(
+      () => prefetchStudyTopic(firstResultLessonId, { includeLab: true }),
+      { dwellMs: 250 },
+    );
+  }, [firstResultLessonId]);
+
   const restartDiagnostic = () => {
     setEngine(createDiagnosticSession());
     setSeedNonce((n) => n + 1);
@@ -314,7 +332,7 @@ export function DiagnosticClient() {
           <div className="mx-auto flex h-14 w-full max-w-4xl items-center justify-between gap-3 px-4 sm:px-6">
             <Link
               href="/today"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] px-2 text-sm text-[var(--muted)] transition-colors hover:text-[var(--ink)] sm:min-h-10"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] px-2 text-sm text-[var(--muted)] transition-colors hover:text-[var(--ink)] sm:min-h-10 tablet-touch:min-h-11"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden />
               <span>Today</span>
@@ -325,7 +343,7 @@ export function DiagnosticClient() {
             <button
               type="button"
               onClick={restartDiagnostic}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] px-2 text-xs text-[var(--muted)] transition-colors hover:text-[var(--ink)] sm:min-h-10"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] px-2 text-xs text-[var(--muted)] transition-colors hover:text-[var(--ink)] sm:min-h-10 tablet-touch:min-h-11"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden />
               <span>Retake</span>
@@ -333,10 +351,10 @@ export function DiagnosticClient() {
           </div>
         </header>
 
-        <div className="mx-auto flex w-full min-w-0 max-w-2xl flex-1 items-center px-4 py-8 sm:px-6 sm:py-12">
+        <div className="mx-auto flex w-full min-w-0 max-w-2xl flex-1 items-center px-3.5 py-5 sm:px-6 sm:py-10">
           <section
             aria-label="Placement result"
-            className="w-full min-w-0 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-6 shadow-[var(--sheet-shadow)] sm:p-8"
+            className="atelier-hero-sheet malex-card-enter w-full min-w-0 border-t-2 border-t-[color-mix(in_srgb,var(--ok)_60%,var(--hairline))] p-4 sm:p-8"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-xs font-medium text-[var(--accent-text)]">
@@ -413,7 +431,10 @@ export function DiagnosticClient() {
                       <Link
                         key={item.id}
                         href={`/session/${item.id}`}
-                        className="inline-flex min-h-11 max-w-full items-center gap-1 rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-3 py-1 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] sm:min-h-8 sm:px-2.5"
+                        data-prefetch-node={item.id}
+                        onPointerEnter={() => prefetchStudyTopic(item.id, { includeLab: true })}
+                        onFocus={() => prefetchStudyTopic(item.id, { includeLab: true })}
+                        className="inline-flex min-h-11 max-w-full items-center gap-1 rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-3 py-1 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] sm:min-h-8 sm:px-2.5 tablet-touch:min-h-11"
                       >
                         <span className="truncate">{item.title}</span>
                       </Link>
@@ -464,41 +485,46 @@ export function DiagnosticClient() {
               </p>
             ) : null}
 
-            {/* One clear primary pink CTA + calm secondary links */}
-            <div className="mt-7 flex flex-wrap items-center gap-3">
+            {/* One clear primary CTA + calm secondary links */}
+            <div className="mt-6 flex flex-wrap items-center gap-2.5 border-t border-[var(--hairline)] pt-5 sm:mt-7 sm:gap-3 sm:pt-6">
               {firstLesson ? (
                 <Link
                   href={`/session/${firstLesson.id}`}
-                  className="inline-flex min-h-12 items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-6 py-2.5 text-sm font-semibold text-[var(--accent-fg)] shadow-[var(--sheet-shadow)] transition-colors hover:bg-[var(--accent-hover)]"
+                  data-testid="diagnostic-start-first-lesson"
+                  data-prefetch-node={firstLesson.id}
+                  onPointerEnter={() => prefetchStudyTopic(firstLesson.id, { includeLab: true })}
+                  onFocus={() => prefetchStudyTopic(firstLesson.id, { includeLab: true })}
+                  className="atelier-press inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-6 py-2.5 text-sm font-semibold text-[var(--accent-fg)] shadow-[var(--sheet-shadow)] transition-colors hover:bg-[var(--accent-hover)] sm:w-auto"
                 >
                   <span>Start First Lesson</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden />
+                  <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
                 </Link>
               ) : (
                 <Link
                   href="/today"
-                  className="inline-flex min-h-12 items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-6 py-2.5 text-sm font-semibold text-[var(--accent-fg)] shadow-[var(--sheet-shadow)] transition-colors hover:bg-[var(--accent-hover)]"
+                  data-testid="diagnostic-start-first-lesson"
+                  className="atelier-press inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-6 py-2.5 text-sm font-semibold text-[var(--accent-fg)] shadow-[var(--sheet-shadow)] transition-colors hover:bg-[var(--accent-hover)] sm:w-auto"
                 >
                   <span>Go to Today</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden />
+                  <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
                 </Link>
               )}
+
+              <Link
+                href="/map"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2 text-sm font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+              >
+                <span>Explore Map</span>
+              </Link>
 
               {firstLesson ? (
                 <Link
                   href="/today"
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2 text-sm font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
+                  className="inline-flex min-h-11 items-center px-2.5 text-sm font-medium text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
                 >
                   <span>Go to Today</span>
                 </Link>
               ) : null}
-
-              <Link
-                href="/map"
-                className="inline-flex min-h-11 items-center px-2.5 text-xs font-medium text-[var(--muted)] underline decoration-[var(--hairline)] underline-offset-4 transition-colors hover:text-[var(--ink)] hover:decoration-[var(--accent)] sm:min-h-10"
-              >
-                Explore Map
-              </Link>
             </div>
           </section>
         </div>
@@ -513,7 +539,13 @@ export function DiagnosticClient() {
   return (
     <WorkbenchLayout
       open={scratchpadOpen}
-      spacing="space-y-6"
+      spacing="space-y-5"
+      splitPct={workbenchSplitPct}
+      onSplitPctChange={setWorkbenchSplitPct}
+      side={workbenchSide}
+      onToggleSide={toggleWorkbenchSide}
+      dockHeight={workbenchDockHeight}
+      onDockHeightChange={setWorkbenchDockHeight}
       onClose={() => setScratchpadOpen(false)}
       promptRecap={problem ? <MathText text={problem.prompt} /> : undefined}
       workbench={
@@ -531,7 +563,7 @@ export function DiagnosticClient() {
         <div className="mx-auto flex w-full min-w-0 max-w-4xl items-center justify-between gap-3 py-1 sm:gap-5">
           <Link
             href="/today"
-            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-[var(--radius)] px-2 text-sm text-[var(--muted)] transition-colors hover:text-[var(--ink)] sm:min-h-10 sm:min-w-0"
+            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-[var(--radius)] px-2 text-sm text-[var(--muted)] transition-colors hover:text-[var(--ink)] sm:min-h-10 sm:min-w-0 tablet-touch:min-h-11 tablet-touch:min-w-11"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden />
             <span>Exit</span>
@@ -567,18 +599,18 @@ export function DiagnosticClient() {
       }
     >
       {problem && currentNode ? (
-        <div className="mx-auto w-full min-w-0 max-w-2xl py-2 sm:py-6">
-          <section className="atelier-hero-sheet malex-card-enter min-w-0 border-t-2 border-t-[color-mix(in_srgb,var(--accent)_48%,var(--hairline))] p-6 sm:p-8">
+        <div className="mx-auto w-full min-w-0 max-w-[660px] py-0 sm:py-4 landscape-compact:py-0">
+          <section className="atelier-hero-sheet malex-card-enter min-w-0 border-t-2 border-t-[color-mix(in_srgb,var(--accent)_45%,var(--hairline))] p-3.5 sm:p-8 landscape-compact:p-4">
             {calibrationPulse ? (
               <div
                 role="status"
                 aria-live="polite"
                 className={
                   calibrationPulse.tone === "ok"
-                    ? "mb-4 flex items-center justify-between gap-2 rounded-[var(--radius)] border border-[var(--ok)]/35 bg-[color-mix(in_srgb,var(--ok)_8%,var(--surface))] px-3 py-1.5 text-xs"
+                    ? "mb-2.5 flex items-center justify-between gap-2 rounded-[var(--radius)] border border-[var(--ok)]/35 bg-[color-mix(in_srgb,var(--ok)_8%,var(--surface))] px-3 py-1.5 text-xs sm:mb-4"
                     : calibrationPulse.tone === "accent"
-                      ? "mb-4 flex items-center justify-between gap-2 rounded-[var(--radius)] border border-[var(--accent)]/35 bg-[var(--accent-soft)]/60 px-3 py-1.5 text-xs"
-                      : "mb-4 flex items-center justify-between gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 py-1.5 text-xs"
+                      ? "mb-2.5 flex items-center justify-between gap-2 rounded-[var(--radius)] border border-[var(--accent)]/35 bg-[var(--accent-soft)]/60 px-3 py-1.5 text-xs sm:mb-4"
+                      : "mb-2.5 flex items-center justify-between gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 py-1.5 text-xs sm:mb-4"
                 }
               >
                 <span
@@ -596,10 +628,13 @@ export function DiagnosticClient() {
               </div>
             ) : null}
 
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h1 className="text-xs font-medium text-[var(--muted)]">
-                Unit {currentNode.tier} · {DOMAIN_LABELS[currentNode.domain]} ·{" "}
-                {currentNode.shortTitle}
+            <div className="flex flex-nowrap items-center justify-between gap-2">
+              <h1
+                title={`Unit ${currentNode.tier} · ${DOMAIN_LABELS[currentNode.domain]} · ${currentNode.shortTitle}`}
+                className="min-w-0 flex-1 truncate text-xs font-medium text-[var(--muted)] sm:text-sm"
+              >
+                Unit {currentNode.tier} · {currentNode.shortTitle}
+                <span className="hidden sm:inline"> · {DOMAIN_LABELS[currentNode.domain]}</span>
               </h1>
               <div
                 role="tablist"
@@ -613,7 +648,7 @@ export function DiagnosticClient() {
                     "diagnostic-mode-tab",
                   )
                 }
-                className="flex rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-0.5 text-xs"
+                className="flex shrink-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-0.5 text-xs"
               >
                 <button
                   id="diagnostic-mode-tab-type"
@@ -624,8 +659,8 @@ export function DiagnosticClient() {
                   onClick={() => setAnswerMode("type")}
                   className={
                     answerMode === "type"
-                      ? "inline-flex min-h-11 min-w-11 items-center justify-center rounded-[calc(var(--radius)-2px)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-medium text-[var(--ink)] shadow-xs sm:min-h-9 sm:min-w-10"
-                      : "inline-flex min-h-11 min-w-11 items-center justify-center rounded-[calc(var(--radius)-2px)] border border-transparent px-3 text-[var(--muted)] hover:text-[var(--ink)] sm:min-h-9 sm:min-w-10"
+                      ? "inline-flex min-h-11 min-w-11 items-center justify-center rounded-[calc(var(--radius)-2px)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-medium text-[var(--ink)] shadow-xs sm:min-h-9 sm:min-w-10 tablet-touch:min-h-11 tablet-touch:min-w-11"
+                      : "inline-flex min-h-11 min-w-11 items-center justify-center rounded-[calc(var(--radius)-2px)] border border-transparent px-3 text-[var(--muted)] hover:text-[var(--ink)] sm:min-h-9 sm:min-w-10 tablet-touch:min-h-11 tablet-touch:min-w-11"
                   }
                 >
                   Type
@@ -639,8 +674,8 @@ export function DiagnosticClient() {
                   onClick={() => setAnswerMode("choice")}
                   className={
                     answerMode === "choice"
-                      ? "inline-flex min-h-11 min-w-11 items-center justify-center rounded-[calc(var(--radius)-2px)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-medium text-[var(--ink)] shadow-xs sm:min-h-9 sm:min-w-10"
-                      : "inline-flex min-h-11 min-w-11 items-center justify-center rounded-[calc(var(--radius)-2px)] border border-transparent px-3 text-[var(--muted)] hover:text-[var(--ink)] sm:min-h-9 sm:min-w-10"
+                      ? "inline-flex min-h-11 min-w-11 items-center justify-center rounded-[calc(var(--radius)-2px)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-medium text-[var(--ink)] shadow-xs sm:min-h-9 sm:min-w-10 tablet-touch:min-h-11 tablet-touch:min-w-11"
+                      : "inline-flex min-h-11 min-w-11 items-center justify-center rounded-[calc(var(--radius)-2px)] border border-transparent px-3 text-[var(--muted)] hover:text-[var(--ink)] sm:min-h-9 sm:min-w-10 tablet-touch:min-h-11 tablet-touch:min-w-11"
                   }
                 >
                   Choices
@@ -648,12 +683,16 @@ export function DiagnosticClient() {
               </div>
             </div>
 
-            <div className="malex-problem-stem mt-5 text-center text-xl font-medium leading-snug tracking-tight text-[var(--ink)] sm:mt-7 sm:text-2xl">
+            <div
+              key={`diag-prompt-${problem.id}-${engine.records.length}`}
+              data-testid="diagnostic-problem-stem"
+              className="malex-sheet-swap malex-problem-stem mt-3 mb-3.5 min-w-0 max-w-full overflow-x-auto text-center text-[1.35rem] font-medium leading-snug tracking-tight text-[var(--ink)] sm:mt-7 sm:mb-6 sm:text-[1.75rem] landscape-compact:mt-2 landscape-compact:mb-2 landscape-compact:text-[1.35rem]"
+            >
               <MathText text={problem.prompt} />
             </div>
 
             {problem.diagram ? (
-              <div className="mt-5" data-testid="diagnostic-problem-diagram">
+              <div className="mb-3.5 sm:mb-5 landscape-compact:mb-2" data-testid="diagnostic-problem-diagram">
                 <LessonDiagram diagram={problem.diagram} />
               </div>
             ) : null}
@@ -664,7 +703,7 @@ export function DiagnosticClient() {
                   e.preventDefault();
                   if (typed.trim()) handleStep({});
                 }}
-                className="mx-auto mt-6 w-full min-w-0 max-w-md space-y-3.5"
+                className="mx-auto w-full min-w-0 max-w-md space-y-2.5 sm:space-y-3.5 landscape-compact:space-y-2"
               >
                 <div className="space-y-2">
                   <MathInputBox
@@ -694,44 +733,52 @@ export function DiagnosticClient() {
                   showDigits={useThumbPad}
                 />
 
-                <div className="flex flex-col gap-2.5 border-t border-[var(--hairline)] pt-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
-                  <div className="order-2 flex flex-wrap items-center justify-center gap-2 sm:order-1 sm:justify-start">
+                <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:border-t sm:border-[var(--hairline)] sm:pt-4 landscape-compact:pt-2">
+                  <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 sm:justify-start">
                     <button
                       type="button"
                       onClick={() => handleStep({ skipped: true })}
-                      className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)]/50 hover:text-[var(--ink)] sm:w-auto sm:justify-start"
+                      className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3 py-2 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)]/50 hover:text-[var(--ink)] sm:flex-none sm:justify-start sm:px-3.5"
                     >
-                      <HelpCircle className="h-3.5 w-3.5" aria-hidden />
+                      <HelpCircle className="h-3.5 w-3.5 shrink-0" aria-hidden />
                       <span>I haven&rsquo;t learned this yet</span>
                     </button>
                     <button
                       type="button"
                       data-testid="diagnostic-inputmode-toggle"
                       aria-pressed={useThumbPad}
-                      onClick={() => setUseThumbPad((prev) => !prev)}
-                      className={`inline-flex min-h-11 items-center gap-1 px-2 font-mono text-[11px] text-[var(--muted)] transition-colors hover:text-[var(--ink)] sm:min-h-10 ${useThumbPad ? "" : "sm:hidden"}`}
+                      onClick={toggleThumbPad}
+                      className={`inline-flex min-h-11 shrink-0 items-center gap-1 rounded-[var(--radius)] px-2 font-mono text-[11px] text-[var(--muted)] transition-colors hover:text-[var(--ink)] sm:min-h-10 tablet-touch:min-h-11 ${useThumbPad || hardwareKeyboardDetected ? "" : "sm:hidden"}`}
                     >
-                      <span>{useThumbPad ? "Thumb Pad" : "OS Keys"}</span>
+                      <span>
+                        {useThumbPad
+                          ? "Thumb Pad"
+                          : hardwareKeyboardDetected
+                            ? "Show Keypad"
+                            : "OS Keys"}
+                      </span>
                     </button>
                   </div>
                   <button
                     type="submit"
+                    data-testid="diagnostic-submit-btn"
                     disabled={!canSubmit}
                     data-can-submit={canSubmit ? "true" : "false"}
-                    style={{ transition: "none" }}
-                    className={
-                      canSubmit
-                        ? "order-1 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent)] px-6 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] sm:order-2 sm:w-auto"
-                        : "order-1 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--disabled-bg)] px-6 py-2.5 text-sm font-medium text-[var(--disabled-fg)] disabled:cursor-not-allowed sm:order-2 sm:w-auto"
-                    }
+                    className="atelier-press inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-[var(--radius)] border border-transparent bg-[var(--accent)] px-6 py-2.5 text-sm font-semibold text-[var(--accent-fg)] shadow-[0_1px_2px_rgba(27,21,24,0.12),0_4px_12px_-4px_color-mix(in_srgb,var(--accent)_45%,transparent)] transition-[background-color,border-color,color,box-shadow] hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:border-[var(--hairline)] disabled:bg-[var(--disabled-bg)] disabled:text-[var(--disabled-fg)] disabled:shadow-none sm:w-auto"
                   >
                     <span>Submit</span>
-                    <ArrowRight className="h-4 w-4" aria-hidden />
+                    <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
+                    <kbd
+                      aria-hidden="true"
+                      className="hidden items-center rounded border border-current/25 px-1 font-mono text-[10px] leading-tight opacity-75 desktop-fine:inline-flex"
+                    >
+                      ↵
+                    </kbd>
                   </button>
                 </div>
               </form>
             ) : (
-              <div className="mt-7 space-y-4">
+              <div className="mt-2 space-y-3 sm:mt-4 sm:space-y-4">
                 <div className="grid gap-2.5 sm:grid-cols-2">
                   {problem.choices.map((ch, idx) => (
                     <button
@@ -766,7 +813,7 @@ export function DiagnosticClient() {
               </div>
             )}
 
-            <p className="mt-5 text-xs text-[var(--muted)]">
+            <p className="mt-2.5 text-center text-[11px] leading-snug text-[var(--muted)] sm:mt-4 sm:text-left sm:text-xs landscape-compact:mt-2">
               Don&rsquo;t guess if you aren&rsquo;t sure — clicking &ldquo;I haven&rsquo;t learned
               this yet&rdquo; keeps your placement accurate.
             </p>

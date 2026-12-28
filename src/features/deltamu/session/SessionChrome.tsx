@@ -122,7 +122,7 @@ export function FlagProblemBar({
       <button
         type="button"
         onClick={onSaveNote}
-        className="inline-flex min-h-10 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)]"
+        className="inline-flex min-h-10 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)] tablet-touch:min-h-11"
       >
         Save note
       </button>
@@ -261,7 +261,7 @@ export function StudioHud({
       <Link
         href={exitHref}
         aria-label={exitAria}
-        className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[var(--radius)] px-2 text-sm font-medium text-[var(--muted)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)] sm:min-h-10 sm:min-w-0 sm:justify-start"
+        className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[var(--radius)] px-2 text-sm font-medium text-[var(--muted)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)] sm:min-h-10 sm:min-w-0 sm:justify-start tablet-touch:min-h-11 tablet-touch:min-w-11"
       >
         <span className="sm:hidden" aria-hidden>
           ←
@@ -524,7 +524,7 @@ export function QuizDiagnosticBreakdown({
               </span>
               <Link
                 href={topic.href}
-                className="inline-flex min-h-10 items-center rounded-[var(--radius)] bg-[var(--accent)] px-3 text-xs font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)]"
+                className="inline-flex min-h-10 items-center rounded-[var(--radius)] bg-[var(--accent)] px-3 text-xs font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] tablet-touch:min-h-11"
               >
                 {topic.band === "needs-repair" ? "Repair Now →" : "Practice"}
               </Link>

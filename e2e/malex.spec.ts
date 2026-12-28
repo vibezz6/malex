@@ -142,7 +142,7 @@ test.describe("Malex core UI", () => {
 
     // Walk placement cleanly via "I haven't learned this yet" until Fog-of-War Reveal renders
     for (let i = 0; i < 10; i += 1) {
-      const reveal = page.getByLabel("Fog of war frontier map");
+      const reveal = page.getByLabel("Placement progress map");
       if (await reveal.isVisible().catch(() => false)) break;
       const skipBtn = page.getByRole("button", { name: /haven.?t learned this yet/i });
       await expect(skipBtn).toBeVisible({ timeout: 10_000 });
@@ -150,7 +150,7 @@ test.describe("Malex core UI", () => {
       await page.waitForTimeout(280);
     }
 
-    await expect(page.getByLabel("Fog of war frontier map")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByLabel("Placement progress map")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByRole("link", { name: /start first lesson/i })).toBeVisible();
     await expect(page.locator(".katex-error")).toHaveCount(0);
     expect(pageErrors).toEqual([]);
