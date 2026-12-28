@@ -29,7 +29,7 @@ import {
  * app (landing + ConnectSupabaseCard) must keep rendering with no redirects.
  *
  * Lives in `src/` (alongside `app/`) because this project uses a `src`
- * directory; that is the canonical location for Next.js middleware here.
+ * directory; that is the canonical location for Next.js 16 proxy here.
  */
 function nextWithPathname(request: NextRequest): NextResponse {
   const requestHeaders = new Headers(request.headers);
@@ -39,7 +39,7 @@ function nextWithPathname(request: NextRequest): NextResponse {
   });
 }
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   if (pathname.startsWith("/api/")) {

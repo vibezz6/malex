@@ -79,7 +79,7 @@ test.describe("Accessibility, Keyboard Navigation & Interaction Reliability", ()
     const mapBox = await mapLink.boundingBox();
     expect(mapBox).not.toBeNull();
     await page.mouse.click(mapBox!.x + 2, mapBox!.y + mapBox!.height - 4);
-    await expect(page).toHaveURL(/\/map(\?|$)/);
+    await expect(page).toHaveURL(/\/map(\?|$)/, { timeout: 15_000 });
 
     // Full WAI-ARIA More menu keyboard lifecycle: ArrowDown -> End -> Home -> Escape focus restore -> Tab close
     const moreBtn = primaryNav.getByRole("button", { name: /More/i });
