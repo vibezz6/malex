@@ -1,64 +1,37 @@
-# Simplework
+# Malex
 
-A paper-first math desk. Simplework strips studying down to one thing: one
-problem on screen, worked on paper, then a check — no live scoreboard, no feed.
+A calm, high-craft **Personal Math Vault** and adaptive mastery studio — from foundational arithmetic through Algebra, Geometry, Trigonometry & Precalculus, Calculus, and Linear Algebra.
 
-## Philosophy
+**Live app:** [malex-app.vercel.app](https://malex-app.vercel.app)
 
-> Stop building a document. Build an instrument.
+## What's Inside
 
-- **Paper-first.** The screen sets you up, then gets out of the way so you can think on paper.
-- **One block at a time.** You commit to a single deep-work session, not an endless feed.
-- **Quiet by default.** No live timer, no streak confetti mid-session. Calm focus, honest debrief.
-- **Math only.** A single subject, studied deeply.
+- **90-Topic Adaptive Curriculum:** Prerequisite-aware skill map spanning Foundations through Calculus & Linear Algebra, with a quick 3-minute placement diagnostic to unlock what you already know.
+- **42 Interactive Concept Visuals (126 Guided Checks):** Hands-on manipulatives and interactive diagrams embedded directly inside lessons and browsable in `/labs`.
+- **Mentor-First Lesson Studio:** Warm-up → Core → Mastery problem ramps, step-by-step worked examples, specific mistake diagnosis with fresh variations, multi-step applied problems, and mistake-repair clinics.
+- **PC, iPad & Mobile Study Desk:** Dual-pane resizable/swappable workbench on desktop & iPad Landscape, non-modal docked study deck on iPad Portrait, Apple Pencil scratchpad with palm rejection, unified keyboard shortcuts, and full mobile support.
+- **Spaced Review & Optional Cloud Sync:** Smart review scheduling keeps mastered skills sharp; guest study works offline on-device with zero account required, and signing in syncs your Personal Math Vault across devices via Supabase.
 
-## Design — Ink & Paper
+## Stack
 
-A calm "serious instrument" aesthetic: a warm paper canvas, ink-dark text, a deep
-indigo accent, hairline rules over shadows, small radii, and generous whitespace.
-Inter for the UI; JetBrains Mono for numbers and metadata. Light and dark themes
-follow the OS, with a manual `.dark` override.
+- **Framework:** Next.js 16 (App Router, Turbopack, `src/proxy.ts`), React 19, TypeScript
+- **Styling & Math:** Tailwind CSS v4 (4 light palettes + dark themes), KaTeX
+- **Data & Auth:** Supabase (`@supabase/ssr`, Postgres + RLS + Storage), optional offline-first local persistence
+- **Testing & CI:** Vitest (unit/integration), Playwright (end-to-end), embedded Postgres migration verifier (`npm run db:verify`), GitHub Actions + Vercel
 
-## Develop
+## Local Development
 
 ```bash
 npm install
-npm run dev        # http://127.0.0.1:8080
+npm run dev          # http://127.0.0.1:8080
 ```
 
-## Quality gate
+## Quality Gate
 
 ```bash
-npm run doctor     # lint && test && build
-npm run test:e2e   # Playwright end-to-end (Chromium)
+npm run doctor       # eslint . && vitest run && next build
+npm run test:e2e     # Playwright end-to-end suite (Chromium)
+npm run db:verify    # Embedded Postgres schema, RLS & storage verifier
 ```
 
-`npm run doctor` must exit 0 before any commit.
-
-## Tech
-
-Next.js 15 (App Router) + React 19 + TypeScript, Tailwind CSS v4, Supabase
-(Postgres + auth + storage) for the optional account cloud, Vitest for unit
-tests, and Playwright for end-to-end tests. Deployed on Vercel. Guest study
-works with no account.
-
-## How a lesson teaches
-
-Continue (or Lessons) opens one sitting — four desk steps:
-
-1. **Idea** — one move, with a picture when we have one.
-2. **Worked** — the method in view. Study it, then copy it on paper.
-3. **Try** — one paper attempt. A miss can insert one repair.
-4. **Check** — one multiple-choice check. Immediate feedback. A miss asks
-   Still shaky / I see it.
-
-Close is **That’s the sitting.** Misses go on this-device Review (expanding
-1→3→7→16). Sign in only if you want the same progress on another browser. No
-gamification — no points, badges, or streak-as-currency.
-
-## Status
-
-Production at https://simplework-one.vercel.app. Guest study is first-class
-(Continue → Lessons → Review). The curriculum spans seven topics — number sense
-through introductory algebra, geometry, and statistics. The earlier
-Vite/React-Router release is preserved at tag `v1.0.0-vite`.
+`npm run doctor` must exit `0` before opening a pull request. See [AGENTS.md](./AGENTS.md) for architecture conventions and invariants.
